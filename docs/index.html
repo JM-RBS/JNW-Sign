@@ -318,12 +318,13 @@
           <div class="muted" style="margin-top:4px">ถ้ารหัสอยู่ในรายชื่อที่ Manager เพิ่มไว้ จะใช้งานได้ทันที · ถ้ายังไม่อยู่ในรายชื่อ ต้องรอ Manager อนุมัติ</div></div>
         <div class="row" style="gap:12px">
           <div style="flex:1;min-width:200px"><label class="f">ชื่อ-นามสกุล</label><input id="regName" type="text" maxlength="80" placeholder="เช่น นายสมชาย ใจดี"></div>
-          <div style="flex:1;min-width:200px"><label class="f">ตำแหน่ง</label><input id="regPos" type="text" maxlength="60" placeholder="เช่น เจ้าหน้าที่คลังสินค้า"></div>
+          <div style="flex:1;min-width:200px"><label class="f">ตำแหน่ง</label><select id="regPos"><option value="">กำลังโหลด…</option></select></div>
         </div>
         <div class="muted" style="margin-top:6px">ชื่อและตำแหน่งใช้ระบุตัวตนในระบบหลังบ้านเท่านั้น</div>
-        <label class="f" style="margin-top:16px">ลายเซ็น <span class="muted">· เซ็นในกรอบด้านล่าง</span></label>
-        <canvas id="regSig" class="sigbox"></canvas>
-        <div class="row" style="margin-top:8px"><button class="light sm" id="regClear">ล้างลายเซ็น</button><span class="spacer"></span><span class="muted">ตัวอย่างบนเอกสาร</span>
+        <div class="muted sigpart2" id="adminNoSig" style="margin-top:12px;display:none">ตำแหน่ง Admin ไม่ต้องมีลายเซ็น — เลือกผู้ส่งเองได้ตอนอัปโหลด</div>
+        <label class="f sigpart" style="margin-top:16px">ลายเซ็น <span class="muted">· เซ็นในกรอบด้านล่าง</span></label>
+        <canvas id="regSig" class="sigbox sigpart"></canvas>
+        <div class="row sigpart" style="margin-top:8px"><button class="light sm" id="regClear">ล้างลายเซ็น</button><span class="spacer"></span><span class="muted">ตัวอย่างบนเอกสาร</span>
           <canvas id="regPreview" style="height:48px;width:auto;border:1px dashed #ddd;border-radius:8px;background:#fff"></canvas></div>
         <div id="regPwBox" style="margin-top:16px">
           <label class="f">ตั้งรหัสผ่าน</label>
@@ -918,7 +919,7 @@ var DemoApi = (function () {
 <script>(function () {
 
     var APP_URL = new URL('./', location.href).href, BRANCH = APP_CONFIG.BRANCH;   // ลิงก์ให้ร้านค้า = หน้าแรกของเว็บ + ?inv=
-    var token = SS.getItem('staffToken'), me = null, all = [], dash = null, shopFilter = '', regPad = null, upCtx = null, selected = {};
+    var upSender = '', token = SS.getItem('staffToken'), me = null, all = [], dash = null, shopFilter = '', regPad = null, upCtx = null, selected = {};
     $('sbrand').innerHTML = brandBar(BRANCH); $('brand2').innerHTML = brandBar(BRANCH);
 
     function shopName(n) { return String(n || '').replace(/^Dealer\s+/, ''); }
@@ -930,13 +931,26 @@ var DemoApi = (function () {
     }
     Array.prototype.forEach.call(document.querySelectorAll('.nav button'), function (b) { b.onclick = function () { tab(b.dataset.tab); }; });
 
+    /* ---------- ตำแหน่ง (ดรอปดาวน์ — ตำแหน่งที่มีคนลงแล้วจะถูกเอาออก) ---------- */
+    function syncSig() { var noSig = $('regPos').value === 'Admin'; Array.prototype.forEach.call(document.querySelectorAll('#vRegister .sigpart'), function (el) { el.classList.toggle('hidden', noSig); }); $('adminNoSig').style.display = noSig ? '' : 'none'; }
+    $('regPos').onchange = syncSig;
+    async function loadPositions(code, cur) {
+      var sel = $('regPos'); sel.innerHTML = '<option value="">กำลังโหลด…</option>';
+      try {
+        var r = await api('staffPositions', code || '');
+        sel.innerHTML = '<option value="">— เลือกตำแหน่ง —</option>' + r.all.filter(function (p) { return r.available.indexOf(p) >= 0 || p === cur; }).map(function (p) { return '<option>' + esc(p) + '</option>'; }).join('');
+        if (cur) sel.value = cur;
+        syncSig();
+        if (!r.available.length) sel.options[0].textContent = 'ตำแหน่งเต็มทั้งหมด — แจ้ง Manager';
+      } catch (e) { sel.innerHTML = '<option value="">โหลดตำแหน่งไม่สำเร็จ</option>'; }
+    }
     /* ---------- เข้าระบบ ---------- */
     async function doLogin() {
       $('loginErr').style.color = ''; $('loginErr').textContent = '';
       var bt = $('btnLogin'), t0 = bt.textContent; bt.disabled = true; bt.innerHTML = '<i class="spin2"></i> กำลังเข้าระบบ…'; $('loginErr').style.color = 'var(--muted)'; $('loginErr').textContent = 'กำลังตรวจสอบรหัสพนักงาน อาจใช้เวลาสักครู่…';
       try {
         var r = await api('staffLogin', $('user').value, $('pw').value, deviceId());
-        token = r.token; SS.setItem('staffToken', token); $('pw').value = ''; me = r.me; route();
+        token = r.token; SS.setItem('staffToken', token); $('pw').value = ''; me = r.me; upSender = ''; upCtx = null; route();
       } catch (e) {
         if (e.message === 'NEED_PASSWORD') { $('loginErr').textContent = ''; $('pwBox').classList.remove('hidden'); $('pw').focus(); $('loginErr').textContent = 'บัญชี Manager ต้องใส่รหัสผ่าน'; }
         else { $('loginErr').style.color = ''; $('loginErr').textContent = e.message; }
@@ -944,7 +958,7 @@ var DemoApi = (function () {
     }
     function route() {
       $('meName').textContent = me.fullName || me.username; $('meRole').textContent = (me.role === 'MANAGER' ? 'Manager' : 'พนักงาน') + (me.position ? ' · ' + me.position : ''); $('meAv').textContent = (me.fullName || me.username || '?').replace(/^(นาย|นางสาว|นาง|น\.ส\.)\s*/, '').charAt(0).toUpperCase();
-      Array.prototype.forEach.call(document.querySelectorAll('.mgr'), function (el) { el.classList.toggle('hidden', me.role !== 'MANAGER'); });
+      Array.prototype.forEach.call(document.querySelectorAll('.mgr'), function (el) { el.classList.toggle('hidden', !me.canApprove); });
       if (!me.registered || me.mustChangePassword) return showRegister(false);
       view('vMain'); tab('dash');
     }
@@ -956,7 +970,7 @@ var DemoApi = (function () {
     function showRegister(isRedo) {
       view('vRegister');
       $('regSlot').textContent = me.role === 'MANAGER' ? 'ผู้มีอำนาจลงนาม' : 'ผู้รับสินค้า/Receiver';
-      $('regName').value = me.fullName || ''; $('regPos').value = me.position || '';
+      $('regName').value = me.fullName || ''; loadPositions(me.username, me.position);
       $('regPwBox').classList.toggle('hidden', !me.mustChangePassword);
       $('regCancel').classList.toggle('hidden', !isRedo); $('regErr').textContent = '';
       regPad = new SigPad($('regSig'), drawPreview);
@@ -978,7 +992,7 @@ var DemoApi = (function () {
     $('goSignup').onclick = function (e) {
       e.preventDefault(); signupMode = true; view('vRegister');
       $('regSlot').textContent = 'ผู้รับสินค้า/Receiver'; $('regTitle').textContent = 'ลงทะเบียนพนักงาน';
-      $('regCodeBox').classList.remove('hidden'); $('regCode').value = $('user').value; $('regName').value = ''; $('regPos').value = '';
+      $('regCodeBox').classList.remove('hidden'); $('regCode').value = $('user').value; $('regName').value = ''; loadPositions('', '');
       $('regPwBox').classList.add('hidden'); $('regPw1').value = $('regPw2').value = '';
       $('regCancel').classList.remove('hidden'); $('regErr').textContent = '';
       regPad = new SigPad($('regSig'), drawPreview); $('regClear').onclick = function () { regPad.clear(); };
@@ -986,19 +1000,20 @@ var DemoApi = (function () {
     $('regCancel').onclick = function () { if (signupMode) { signupMode = false; $('regCodeBox').classList.add('hidden'); $('regTitle').textContent = 'ลงทะเบียนครั้งแรก'; view('sLogin'); } else { view('vMain'); tab('me'); } };
     $('regSave').onclick = async function () {
       $('regErr').textContent = '';
-      if (regPad.isEmpty()) { $('regErr').textContent = 'กรุณาเซ็นลายมือชื่อ'; return; }
+      var noSig = $('regPos').value === 'Admin';
+      if (!noSig && regPad.isEmpty()) { $('regErr').textContent = 'กรุณาเซ็นลายมือชื่อ'; return; }
       if (!$('regPwBox').classList.contains('hidden') && $('regPw1').value !== $('regPw2').value) { $('regErr').textContent = 'รหัสผ่านใหม่ทั้งสองช่องไม่ตรงกัน'; return; }
       busy(true, 'กำลังบันทึก…');
       try {
         await document.fonts.ready;
         if (signupMode) {
-          var r = await api('staffSignup', $('regCode').value, $('regName').value, $('regPos').value, bytesToB64(canvasToPng(makeSigCard())), $('regPw1').value, deviceId());
+          var r = await api('staffSignup', $('regCode').value, $('regName').value, $('regPos').value, (noSig ? '' : bytesToB64(canvasToPng(makeSigCard()))), $('regPw1').value, deviceId());
           signupMode = false; $('regCodeBox').classList.add('hidden'); $('regTitle').textContent = 'ลงทะเบียนครั้งแรก';
           if (r.status === 'ACTIVE') { token = r.token; SS.setItem('staffToken', token); me = r.me; toast('ลงทะเบียนเรียบร้อย — เข้าใช้งานได้ทันที'); route(); }
           else { view('sLogin'); $('loginErr').style.color = '#b45309'; $('loginErr').textContent = r.status === 'PENDING' ? 'ส่งคำขอแล้ว — รอ Manager อนุมัติ จึงจะเข้าระบบได้' : 'บัญชีนี้ถูกปิดใช้งาน กรุณาติดต่อ Manager'; }
           return;
         }
-        me = await api('staffRegister', token, $('regName').value, $('regPos').value, bytesToB64(canvasToPng(makeSigCard())), me.mustChangePassword ? $('regPw1').value : '');
+        me = await api('staffRegister', token, $('regName').value, $('regPos').value, (noSig ? '' : bytesToB64(canvasToPng(makeSigCard()))), me.mustChangePassword ? $('regPw1').value : '');
         upCtx = null; toast('ลงทะเบียนเรียบร้อย'); route();
       } catch (e) {
         if (e.message === 'NEED_PASSWORD') { $('regPwBox').classList.remove('hidden'); $('regErr').textContent = 'บัญชี Manager ต้องตั้งรหัสผ่านด้วย'; }
@@ -1173,10 +1188,14 @@ var DemoApi = (function () {
     async function ensureUploadCtx(throwErr) {
       if (upCtx) return upCtx;
       try {
-        upCtx = await api('adminUploadContext', token);
+        upCtx = await api('adminUploadContext', token, upSender);
         upCtx.receiver = b64ToBytes(upCtx.receiverPng); upCtx.manager = b64ToBytes(upCtx.managerPng);
         $('upCtx').innerHTML = '<div><img src="data:image/png;base64,' + upCtx.receiverPng + '"> Receiver: ' + esc(upCtx.me.fullName) + '</div><div><img src="data:image/png;base64,' + upCtx.managerPng + '"> ผู้มีอำนาจลงนาม: ' + esc(upCtx.manager.fullName) + '</div><div>📅 วันที่ในเอกสาร: <b>' + esc(upCtx.today) + '</b></div>';
-        $('upCtx').style.color = '';
+        if (upCtx.canPick) {
+          $('upCtx').innerHTML += '<div style="margin-top:8px"><label class="f" style="margin-bottom:4px">เลือกผู้ส่ง (Receiver)</label><select id="upSender">' + upCtx.senders.map(function (u) { return '<option value="' + esc(u.username) + '"' + (u.username === upCtx.sender ? ' selected' : '') + '>' + esc(u.fullName) + (u.position ? ' · ' + esc(u.position) : '') + '</option>'; }).join('') + '</select></div>';
+          $('upSender').onchange = function () { upSender = this.value; upCtx = null; ensureUploadCtx(false); };
+        }
+        upSender = upCtx.sender; $('upCtx').style.color = '';
         return upCtx;
       } catch (e) { $('upCtx').innerHTML = '⚠ ' + esc(e.message); $('upCtx').style.color = 'var(--red)'; if (throwErr) throw e; }
     }
@@ -1190,7 +1209,7 @@ var DemoApi = (function () {
           var bytes = new Uint8Array(await f.arrayBuffer());
           var meta = await PdfLogic.extract(pdfjsLib, bytes.slice());
           var prepared = await PdfLogic.stamp(PDFLib, bytes, { receiver: ctx.receiver, manager: ctx.manager }, meta.anchors, ctx.today);
-          var r = await api('adminUpload', token, f.name, bytesToB64(bytes), bytesToB64(prepared), meta, ctx.today);
+          var r = await api('adminUpload', token, f.name, bytesToB64(bytes), bytesToB64(prepared), meta, ctx.today, upSender);
           line.innerHTML = '✅ ' + esc(f.name) + ' → INV <b>' + esc(r.invoice.invoiceNo) + '</b> · ' +
             (r.dealerFound ? esc(r.invoice.dealerName) : '<span class="badge warn">ไม่พบ Customer Code ' + esc(r.invoice.customerCode) + ' ในคอลัมน์ C</span>');
         } catch (e) { line.innerHTML = '❌ ' + esc(f.name) + ' — <span style="color:var(--red)">' + esc(e.message) + '</span>'; }
