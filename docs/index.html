@@ -1279,12 +1279,11 @@ var DemoApi = (function () {
       return ({ REVIEW: '<span class="badge warn">✎ ร้านกำลังตรวจทาน</span>', WAITING: '<span class="badge yellow">⏳ รอยืนยัน</span>', DONE: '<span class="badge signed">✓ เสร็จสมบูรณ์</span>' }[i.stage] || '<span class="badge signed">✓ เซ็นแล้ว</span>');
     }
     /* ปุ่มจัดการ เปลี่ยนตามการ์ดที่เลือก: [ชื่อปุ่มหัวแถว, สี, ชื่อปุ่มรายใบ] */
-    /* คำขอล้างเซ็น/ลบ ที่รอ Manager/Admin ยืนยัน (ครบ 5 นาทีระบบทำให้อัตโนมัติ) */
-    function rmLeft(i) { return Math.max(0, 5 - Math.floor((Date.now() - new Date(String(i.delReqAt) + '+07:00').getTime()) / 60000)); }
+    /* คำขอล้างเซ็น/ลบ ที่รอ Manager/Admin ยืนยัน (ไม่ทำอัตโนมัติ) */
     function rmBadge(i, mode) {   // mode 'a' = data-act (ตารางเอกสาร) · 'r' = data-ra (ภาพรวม)
       if (!i.delReqKind) return '';
       var at = mode === 'a' ? 'data-act' : 'data-ra', nm = i.delReqKind === 'del' ? 'ลบเอกสาร' : 'ล้างเซ็น';
-      return '<div class="rmreq" style="font-size:12px;color:#B45309;margin:2px 0">⏳ ' + esc(i.delReqBy || 'พนักงาน') + ' ขอ' + nm + (i.delReqReason ? ' — “' + esc(i.delReqReason) + '”' : '') + ' · เหลือ ~' + rmLeft(i) + ' นาที (ครบแล้วระบบทำให้เอง)</div>' +
+      return '<div class="rmreq" style="font-size:12px;color:#B45309;margin:2px 0">⏳ ' + esc(i.delReqBy || 'พนักงาน') + ' ขอ' + nm + (i.delReqReason ? ' — “' + esc(i.delReqReason) + '”' : '') + ' · รอ Manager/Admin ยืนยัน</div>' + (me.canApprove ? '' : '<div style="font-size:12px;color:#B45309;margin:0 0 4px">📞 รบกวนติดต่อ Manager หรือ Admin เพื่อกดยืนยัน (พนักงานทั่วไปอนุมัติเองไม่ได้)</div>') +
         (me.canApprove ? '<button class="sm" ' + at + '="rmok" data-id="' + esc(i.id) + '" style="background:#16a34a">✔ อนุมัติ' + nm + '</button> <button class="sm light" ' + at + '="rmno" data-id="' + esc(i.id) + '">✕ ปฏิเสธ</button> ' : '');
     }
     function dBtn(k) {
@@ -1551,13 +1550,13 @@ var DemoApi = (function () {
           var isDel = a === 'del', nm = isDel ? 'ลบเอกสาร' : 'ล้างประวัติเซ็น/ยืนยัน', reason = '';
           if (!isDel) {
             reason = await askReason(me.canApprove ? 'ล้างเซ็น — ส่งกลับให้ร้านเซ็นใหม่' : 'ขอล้างเซ็น (รอ Manager/Admin ยืนยัน)',
-              'INV ' + inv.invoiceNo + ' · ไฟล์ที่เซ็นไว้จะถูกล้าง ร้านจะต้องเซ็นใหม่ และจะเห็นเหตุผลที่ระบุนี้' + (me.canApprove ? '' : ' · ถ้าไม่มีใครตอบใน 5 นาที ระบบจะทำให้อัตโนมัติ'), me.canApprove ? 'ล้างเซ็น' : 'ส่งคำขอ');
+              'INV ' + inv.invoiceNo + ' · ไฟล์ที่เซ็นไว้จะถูกล้าง ร้านจะต้องเซ็นใหม่ และจะเห็นเหตุผลที่ระบุนี้' + (me.canApprove ? '' : ''), me.canApprove ? 'ล้างเซ็น' : 'ส่งคำขอ');
             if (!reason) return;
           } else if (me.canApprove) { if (!confirm('ลบเอกสาร INV ' + inv.invoiceNo + ' ?\nไฟล์จะถูกย้ายไปถังขยะ')) return; }
-          else if (!confirm('ขอลบเอกสาร INV ' + inv.invoiceNo + ' ?\nรอ Manager/Admin กดยืนยัน — ถ้าไม่มีใครตอบภายใน 5 นาที ระบบจะทำให้อัตโนมัติ')) return;
+          else if (!confirm('ขอลบเอกสาร INV ' + inv.invoiceNo + ' ?\nต้องรอ Manager หรือ Admin กดยืนยันเท่านั้น (รบกวนติดต่อ 2 ตำแหน่งนี้)')) return;
           busy(true);
           if (me.canApprove) { await api(isDel ? 'adminDelete' : 'adminResetSign', token, id, reason); toast(isDel ? 'ลบแล้ว' : 'ล้างแล้ว — ส่งลิงก์ให้ร้านเซ็นใหม่ได้ (ร้านจะเห็นเหตุผล)'); }
-          else { await api('adminRequestRemoval', token, id, isDel ? 'del' : 'reset', reason); toast('ส่งคำขอแล้ว — รอ Manager/Admin ยืนยัน (ครบ 5 นาทีทำให้อัตโนมัติ)'); }
+          else { await api('adminRequestRemoval', token, id, isDel ? 'del' : 'reset', reason); alert('ส่งคำขอแล้ว\nรบกวนติดต่อ Manager หรือ Admin เพื่อกดยืนยัน — พนักงานทั่วไปอนุมัติเองไม่ได้ และระบบจะไม่ทำให้อัตโนมัติ'); }
           await loadDocs();
         }
         else if (a === 'rmok' || a === 'rmno') { busy(true); await api('adminResolveRemoval', token, id, a === 'rmok'); toast(a === 'rmok' ? 'อนุมัติแล้ว' : 'ปฏิเสธคำขอแล้ว'); await loadDocs(); }
