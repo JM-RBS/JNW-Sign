@@ -345,6 +345,7 @@
       <nav class="nav">
         <button data-tab="dash" class="on"><span class="ic">▦</span>ภาพรวม</button>
         <button data-tab="docs"><span class="ic">▤</span>เอกสาร<span class="cnt hidden" id="navPending">0</span></button>
+        <button data-tab="upload"><span class="ic">⬆</span>อัปโหลด</button>
         <button data-tab="users" class="mgr hidden"><span class="ic">☺</span>พนักงาน</button>
         <button data-tab="me"><span class="ic">✎</span>ลายเซ็นฉัน</button>
       </nav>
@@ -355,23 +356,27 @@
       <!-- ภาพรวม -->
       <div id="tab-dash">
         <div class="pagehead"><div><h2>ภาพรวมร้านค้า</h2><p class="sub" id="dashNote"></p></div><span class="spacer" style="flex:1"></span>
-          <select id="dashFilter" style="width:auto"><option value="">ทุกร้าน</option><option value="overdue">มีรายการเกินกำหนด</option><option value="pending">ยังไม่เซ็น</option><option value="done">เซ็นครบแล้ว</option></select>
-          <button class="light" id="dashRefresh">↻ รีเฟรช</button></div>
+          <select id="dashFilter" style="width:auto"><option value="">ทุกร้าน</option><option value="overdue">มีรายการเกินกำหนด</option><option value="pending">ยังไม่เซ็น</option><option value="done">เซ็นครบแล้ว</option></select></div>
         <div class="tiles" id="tiles"></div>
         <div class="card" style="padding:6px 14px 14px"><div style="overflow:auto"><table>
           <thead><tr><th>ร้านค้า</th><th>สถานะ</th><th style="min-width:130px">ความคืบหน้า</th><th class="num">ยังไม่เซ็น</th><th class="num">เกินกำหนด</th><th class="num">ค้างนานสุด</th><th>อัปโหลดล่าสุด</th><th>เซ็นล่าสุด</th><th></th></tr></thead>
           <tbody id="shopRows"></tbody></table></div></div>
       </div>
 
-      <!-- เอกสาร -->
-      <div id="tab-docs" class="hidden">
-        <div class="pagehead"><div><h2>เอกสาร</h2><p class="sub">อัปโหลดใบส่งของ ติดตามสถานะ และพิมพ์สำเนา</p></div></div>
+      <!-- อัปโหลด -->
+      <div id="tab-upload" class="hidden">
+        <div class="pagehead"><div><h2>อัปโหลด</h2><p class="sub">อัปโหลดใบส่งของ (PDF) ระบบจับคู่ร้านและวางลายเซ็นให้อัตโนมัติ</p></div></div>
         <div class="card accent upload">
           <label class="drop" id="drop"><div style="font-size:26px">⬆</div><b>ลากไฟล์ PDF มาวาง</b> หรือ <u>คลิกเพื่อเลือกไฟล์</u><div class="muted">เลือกได้หลายไฟล์ · ระบบจับคู่ร้านจาก Customer Code ให้อัตโนมัติ</div>
             <input type="file" id="file" accept="application/pdf" multiple class="hidden"></label>
           <div class="sigstat" id="upCtxBox"><div class="muted">ช่องที่ระบบเซ็นให้อัตโนมัติ</div><div id="upCtx" class="muted"></div></div>
           <div id="uploadLog" style="grid-column:1/-1;font-size:14px"></div>
         </div>
+      </div>
+
+      <!-- เอกสาร -->
+      <div id="tab-docs" class="hidden">
+        <div class="pagehead"><div><h2>เอกสาร</h2><p class="sub">ติดตามสถานะ พิมพ์สำเนา และคัดลอกข้อความส่งร้านค้า</p></div></div>
         <div class="card" style="padding:14px">
           <div class="row" style="margin-bottom:12px">
             <input type="search" id="sq" placeholder="🔍 ค้นหา INV / ร้านค้า / รหัส" style="width:260px">
@@ -383,7 +388,6 @@
             <button id="btnShopCopy" class="soft sm hidden">📋 คัดลอกข้อความค้างเซ็นของร้านนี้</button>
             <span class="muted" id="counts"></span><span class="spacer"></span>
             <button id="btnPrintSel" disabled>🖨 พิมพ์สำเนา (<span id="selCount">0</span>)</button>
-            <button class="light" id="btnDlSel" disabled>ดาวน์โหลด</button>
           </div>
           <div class="muted" style="margin:-4px 0 8px">การพิมพ์ = เฉพาะหน้า <b>สำเนาบัญชี / สำเนาคลังสินค้า</b> (ไม่รวมต้นฉบับลูกค้า)</div>
           <div style="overflow:auto;max-height:68vh"><table class="tbl">
@@ -948,8 +952,8 @@ var DemoApi = (function () {
     function view(v) { $('vGate').classList.toggle('hidden', v === 'vMain'); ['sLogin', 'vRegister', 'vMain'].forEach(function (x) { $(x).classList.toggle('hidden', x !== v); }); window.scrollTo(0, 0); }
     function tab(t) {
       Array.prototype.forEach.call(document.querySelectorAll('.nav button'), function (b) { b.classList.toggle('on', b.dataset.tab === t); });
-      ['dash', 'docs', 'users', 'me'].forEach(function (x) { $('tab-' + x).classList.toggle('hidden', x !== t); });
-      if (t === 'dash') loadDash(); if (t === 'docs') loadDocs(); if (t === 'users') loadUsers(); if (t === 'me') renderMe();
+      ['dash', 'docs', 'upload', 'users', 'me'].forEach(function (x) { $('tab-' + x).classList.toggle('hidden', x !== t); });
+      if (t === 'dash') loadDash(); if (t === 'docs') loadDocs(); if (t === 'upload') ensureUploadCtx(false); if (t === 'users') loadUsers(); if (t === 'me') renderMe();
     }
     Array.prototype.forEach.call(document.querySelectorAll('.nav button'), function (b) { b.onclick = function () { tab(b.dataset.tab); }; });
 
@@ -1058,8 +1062,8 @@ var DemoApi = (function () {
     }
     function renderDash() {
       var t = dash.totals;
-      var tiles = [['อัปโหลดวันนี้', t.uploadedToday, '', '', '⬆'], ['เอกสารทั้งหมด', t.total, '', '', '▤'], ['เซ็นแล้ว', t.signed, 'green', 'SIGNED', '✓'],
-        ['ยังไม่เซ็น', t.pending, 'red', 'NEW', '●'], ['เกิน ' + dash.overdueDays + ' วัน', t.overdue, 'amber', 'OVERDUE', '⚠'], ['รอยืนยันเสร็จสมบูรณ์', t.waiting, 'amber', 'WAITING', '⏳'], ['เซ็นแล้ว · รอพิมพ์', t.toPrint, '', 'TOPRINT', '🖨']];
+      var tiles = [['เอกสารทั้งหมด', t.total, '', '', '▤'], ['ยังไม่เซ็น', t.pending, 'red', 'NEW', '●'], ['เกิน ' + dash.overdueDays + ' วัน', t.overdue, 'amber', 'OVERDUE', '⚠'],
+        ['รอยืนยันเสร็จสมบูรณ์', t.waiting, 'amber', 'WAITING', '⏳'], ['รอพิมพ์สำเนา', t.toPrint, '', 'TOPRINT', '🖨']];
       $('navPending').textContent = t.pending; $('navPending').classList.toggle('hidden', !t.pending);
       $('tiles').innerHTML = tiles.map(function (x) { return '<div class="tile ' + x[2] + '" data-f="' + x[3] + '"><div class="ico">' + x[4] + '</div><div><div class="n">' + x[1] + '</div><div class="l">' + x[0] + '</div></div></div>'; }).join('');
       Array.prototype.forEach.call(document.querySelectorAll('.tile'), function (el) { el.onclick = function () { shopFilter = ''; $('fMonth').value = ''; $('fMonth').dataset.init = '1'; $('fStatus').value = el.dataset.f; tab('docs'); }; });
@@ -1076,13 +1080,12 @@ var DemoApi = (function () {
       }).join('') || '<tr><td colspan="10" class="muted" style="text-align:center">ยังไม่มีข้อมูล</td></tr>';
       Array.prototype.forEach.call(document.querySelectorAll('#shopRows tr.click'), function (tr) { tr.onclick = function (e) { if (e.target.closest('[data-copy]')) { e.stopPropagation(); copyShopPending(e.target.closest('[data-copy]').dataset.copy).catch(function (er) { toast(er.message); }); return; } shopFilter = tr.dataset.code; $('fMonth').value = ''; $('fMonth').dataset.init = '1'; $('fStatus').value = ''; tab('docs'); }; });
     }
-    $('dashFilter').onchange = renderDash; $('dashRefresh').onclick = loadDash;
+    $('dashFilter').onchange = renderDash;
 
     /* ---------- เอกสาร ---------- */
     async function loadDocs() {
       if (all.length) { fillMonths(); renderDocs(); } else busy(true);   // มีข้อมูลเดิม → โชว์ทันที แล้วรีเฟรชเบื้องหลัง
       try { all = await api('adminListInvoices', token); selected = {}; fillMonths(); renderDocs(); } catch (e) { toast(e.message); } finally { busy(false); }
-      ensureUploadCtx(false);
     }
     var THM = ['', 'ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
     function monthOf(i) { return String(i.uploadDate || '').slice(3); }   // MM/yyyy
@@ -1135,7 +1138,7 @@ var DemoApi = (function () {
     }
     function updateSel() {
       var n = Object.keys(selected).length; $('selCount').textContent = n;
-      $('btnPrintSel').disabled = $('btnDlSel').disabled = !n;
+      $('btnPrintSel').disabled = !n;
     }
     $('rows').onchange = function (e) {
       var tr = e.target.closest('tr'); if (!tr) return; var id = tr.dataset.id;
@@ -1226,7 +1229,6 @@ var DemoApi = (function () {
       } finally { busy(false); }
     }
     $('btnPrintSel').onclick = function () { printCopies(Object.keys(selected), true).catch(function (e) { toast(e.message); }); };
-    $('btnDlSel').onclick = function () { printCopies(Object.keys(selected), false).catch(function (e) { toast(e.message); }); };
 
     /* ---------- อัปโหลด ---------- */
     async function ensureUploadCtx(throwErr) {
