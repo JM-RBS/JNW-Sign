@@ -211,6 +211,8 @@
       <div id="signArea" class="card accent hidden" style="margin-top:14px">
         <b>ลงลายมือชื่อในกรอบด้านล่าง</b>
         <div class="muted">ลายเซ็นจะถูกวางในช่อง “ผู้ส่งสินค้า/Deliver” ทุกหน้าของเอกสาร</div>
+        <div id="emailBox" class="hidden" style="margin-top:12px"><label class="f" for="dEmail">อีเมลของร้าน <span class="muted">· สำหรับรับต้นฉบับลูกค้าและการแจ้งเตือน</span></label>
+          <input id="dEmail" type="email" inputmode="email" autocomplete="email" autocapitalize="off" placeholder="example@email.com"></div>
         <canvas id="sig" class="sigbox" style="margin-top:10px"></canvas>
         <div class="row" style="margin-top:10px"><button class="light sm" id="btnClear">ล้างลายเซ็น</button></div>
         <label class="row" style="margin-top:14px;gap:8px;font-size:14px"><input type="checkbox" id="agree"> ข้าพเจ้ารับทราบและยืนยันความถูกต้องของเอกสารฉบับนี้</label>
@@ -678,7 +680,7 @@ if (typeof module !== 'undefined') module.exports = PdfLogic;
         $('docTitle').textContent = 'INV ' + (inv.invoiceNo || '-');
         $('docBadge').innerHTML = signed ? '<span class="badge signed">✓ รับทราบแล้ว</span>' : '<span class="badge new">● ยังไม่รับทราบ</span>';
         $('docSub').textContent = 'วันที่เอกสาร ' + (inv.docDate || '-') + (inv.total ? ' · ยอดรวม ' + inv.total + ' บาท' : '');
-        $('signArea').classList.toggle('hidden', signed);
+        $('signArea').classList.toggle('hidden', signed); $('emailBox').classList.toggle('hidden', !r.needEmail); $('dEmail').value = '';
         $('signedArea').classList.toggle('hidden', !signed);
         $('signedWhen').textContent = fmtTime(inv.signedAt);
         $('emailInfo').textContent = inv.emailStatus === 'SENT' ? 'ส่งต้นฉบับลูกค้าไปที่อีเมลของร้านแล้ว' : '';
@@ -686,7 +688,9 @@ if (typeof module !== 'undefined') module.exports = PdfLogic;
         if (!signed) { $('agree').checked = false; pad = new SigPad($('sig'), update); $('btnClear').onclick = function () { pad.clear(); }; }
       } catch (e) { toast(e.message); await loadList(); } finally { busy(false); }
     }
-    function update() { $('btnSign').disabled = !(pad && !pad.isEmpty() && $('agree').checked); }
+    function emailOk() { return $('emailBox').classList.contains('hidden') || /^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test($('dEmail').value.trim()); }
+    function update() { $('btnSign').disabled = !(pad && !pad.isEmpty() && $('agree').checked && emailOk()); }
+    $('dEmail').oninput = update;
     async function doSign() {
       $('signErr').textContent = '';
       if (!current.anchors.length) { $('signErr').textContent = 'ไม่พบตำแหน่งช่องเซ็นในเอกสาร กรุณาติดต่อเจ้าหน้าที่'; return; }
@@ -695,7 +699,7 @@ if (typeof module !== 'undefined') module.exports = PdfLogic;
         var png = pad.toPngBytes();
         var signed = await PdfLogic.stamp(PDFLib, current.bytes, { deliver: png }, current.anchors, null);
         var custPdf = await PdfLogic.subset(PDFLib, [signed], [PdfLogic.customerPages(current.pageLabels)]);
-        var r = await api('dealerSubmitSigned', token, current.invoice.id, bytesToB64(signed), bytesToB64(custPdf), bytesToB64(png), { ua: navigator.userAgent });
+        var r = await api('dealerSubmitSigned', token, current.invoice.id, bytesToB64(signed), bytesToB64(custPdf), bytesToB64(png), { ua: navigator.userAgent }, $('emailBox').classList.contains('hidden') ? '' : $('dEmail').value.trim());
         toast(r.email && r.email.sent ? 'ลงนามเรียบร้อย · ส่งต้นฉบับลูกค้าเข้าอีเมลแล้ว' : 'ลงนามเรียบร้อย');
         await openDoc(current.invoice.id);
       } catch (e) { $('signErr').textContent = e.message; update(); } finally { busy(false); }
