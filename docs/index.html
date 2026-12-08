@@ -742,7 +742,7 @@ var DemoApi = (function () {
     }
     function drawList() {
       $('results').innerHTML = shopAll === null ? '<div class="muted" style="padding:12px">กำลังโหลดรายชื่อร้าน…</div>' : shopList.length ? shopList.map(function (d, i) {
-        return '<div class="shop' + (i === hi ? ' hi' : '') + '" data-i="' + i + '"><span class="nm">' + esc(d.name) + '</span><span class="code">' + esc(d.sgMasked) + '</span></div>';
+        return '<div class="shop' + (i === hi ? ' hi' : '') + '" data-i="' + i + '"><span class="nm">' + esc(d.name) + '</span></div>';
       }).join('') : '<div class="muted" style="padding:12px">ไม่พบร้านค้า</div>';
       $('results').classList.remove('hidden');
       Array.prototype.forEach.call(document.querySelectorAll('#results .shop'), function (el) { el.onmousedown = function (e) { e.preventDefault(); pick(shopList[el.dataset.i]); }; });
