@@ -589,6 +589,7 @@
     </main>
   </div>
   <div id="printArea"></div>
+  <div class="modal-bg hidden" id="pvModal"><div class="modal big" style="max-width:820px"><div class="row" style="margin-bottom:10px;position:sticky;top:-16px;background:#eceef1;padding:6px 0;z-index:2"><b id="pvTitle" style="flex:1;min-width:200px"></b><button class="light sm" id="pvClose">ปิด</button><button class="sm" id="pvPrint">🖨 พิมพ์</button></div><div id="pvBody"></div></div></div>
 
 
   
@@ -1221,21 +1222,23 @@ var DemoApi = (function () {
 
     /* ---------- ภาพรวมร้านค้า ---------- */
     var dFilter = '', dOpen = {}, dKeep = {}, dArm = null, dArmTimer = 0;
-    var D_CARDS = [['ALL', 'เอกสารทั้งหมด', '▤'], ['NEW', 'ยังไม่เซ็น', '●'], ['OVERDUE', '', '⚠'], ['WAITING', 'รอยืนยันเสร็จสมบูรณ์', '⏳'], ['DONE', 'ดำเนินการเสร็จสิ้น', '✔']];
+    var D_CARDS = [['ALL', 'เอกสารทั้งหมด', '▤'], ['NEW', 'ยังไม่เซ็น', '✍'], ['OVERDUE', '', '⚠'], ['WAITING', 'รอยืนยันเสร็จสมบูรณ์', '⏳'], ['DONE', 'ดำเนินการเสร็จสิ้น', '✔']];
     function dMatch(i, k) {
       return k === 'NEW' ? i.status === 'NEW' : k === 'OVERDUE' ? !!i.overdue : k === 'WAITING' ? i.stage === 'WAITING' : k === 'DONE' ? i.stage === 'DONE'
         : k === 'TOPRINT' ? (i.status === 'SIGNED' && !i.printCount) : true;
     }
+    function cacheGet() { try { var j = SS.getItem('invCache'); return j ? JSON.parse(j) : null; } catch (e) { return null; } }
+    async function refreshAll() {   // โหลดรายการเอกสารจากเซิร์ฟเวอร์ แล้วเก็บแคชไว้โชว์ทันทีในครั้งถัดไป
+      var r = await api('adminListInvoices', token); all = r; try { SS.setItem('invCache', JSON.stringify(r)); } catch (e) {} return r;
+    }
     async function loadDash() {
-      if (dash && all.length) renderDash();   // มีข้อมูลเดิม → โชว์ทันที แล้วรีเฟรชเบื้องหลัง (ไม่ขึ้นตัวโหลด)
-      else busy(true);
-      try {
-        var r = await Promise.all([api('adminDashboard', token), api('adminListInvoices', token)]);
-        dash = r[0]; all = r[1]; renderDash();
-      } catch (e) { toast(e.message); } finally { busy(false); }
+      dash = dash || { overdueDays: 3 };
+      if (!all.length) { var c = cacheGet(); if (c) all = c; }
+      if (all.length) renderDash(); else busy(true);   // มีข้อมูลเดิม/แคช → โชว์ทันที แล้วรีเฟรชเบื้องหลัง
+      try { await refreshAll(); renderDash(); } catch (e) { toast(e.message); } finally { busy(false); }
     }
     function invBadge(i) {
-      if (i.status !== 'SIGNED') return i.overdue ? '<span class="badge warn">⚠ เกินกำหนด</span>' : '<span class="badge new">● ยังไม่เซ็น</span>';
+      if (i.status !== 'SIGNED') return i.overdue ? '<span class="badge warn">⚠ เกินกำหนด</span>' : '<span class="badge new">✍ ยังไม่เซ็น</span>';
       return ({ REVIEW: '<span class="badge warn">✎ ร้านกำลังตรวจทาน</span>', WAITING: '<span class="badge yellow">⏳ รอยืนยัน</span>', DONE: '<span class="badge signed">✓ เสร็จสมบูรณ์</span>' }[i.stage] || '<span class="badge signed">✓ เซ็นแล้ว</span>');
     }
     /* ปุ่มจัดการ เปลี่ยนตามการ์ดที่เลือก: [ชื่อปุ่มหัวแถว, สี, ชื่อปุ่มรายใบ] */
@@ -1282,11 +1285,11 @@ var DemoApi = (function () {
       $('dashView').innerHTML = '<span>กำลังดู: ' + esc(c0 ? (f === 'OVERDUE' ? 'เกิน ' + od + ' วัน' : c0[1]) : 'ทุกร้านค้า') + ' · ' + shops.length + ' ร้าน · ' + docs + ' รายการ</span>' +
         (wIds.length ? '<button class="sm dbtn dbtn-amber" id="btnCompleteAll" title="ยืนยันเสร็จสมบูรณ์ทุกใบที่รอยืนยัน ในทุกร้านค้า">✔ ยืนยันทั้งหมด (' + wIds.length + ' ใบ · ' + shops.length + ' ร้าน)</button>' : '');
       var pAll = f === 'DONE' ? all.filter(function (i) { return i.stage === 'DONE' && !i.printCount; }) : [];
-      if (pAll.length) { var pShops = {}; pAll.forEach(function (i) { pShops[i.customerCode] = 1; }); $('dashView').insertAdjacentHTML('beforeend', '<button class="sm dbtn dbtn-green" id="btnPrintAll" title="พิมพ์สำเนาบัญชี + สำเนาคลังสินค้า ของทุกใบที่ยังไม่เคยพิมพ์ ในทุกร้านค้า">🖨 พิมพ์ทั้งหมด (' + pAll.length + ' ใบ · ' + Object.keys(pShops).length + ' ร้าน)</button>'); $('btnPrintAll').onclick = function () { printCopies(pAll.map(function (i) { return i.id; }), true).catch(function (er) { toast(er.message); }); }; }
+      if (pAll.length) { var pShops = {}; pAll.forEach(function (i) { pShops[i.customerCode] = 1; }); $('dashView').insertAdjacentHTML('beforeend', '<button class="sm dbtn dbtn-green" id="btnPrintAll" title="พิมพ์สำเนาบัญชี + สำเนาคลังสินค้า ของทุกใบที่ยังไม่เคยพิมพ์ ในทุกร้านค้า">🖨 พิมพ์ทั้งหมด (' + pAll.length + ' ใบ · ' + Object.keys(pShops).length + ' ร้าน)</button>'); $('btnPrintAll').onclick = function () { previewCopies(pAll.map(function (i) { return i.id; })).catch(function (er) { toast(er.message); }); }; }
       if ($('btnCompleteAll')) $('btnCompleteAll').onclick = function () { dComplete(wIds.map(function (i) { return i.id; })); };
       $('shopRows').innerHTML = shops.map(function (s, idx) {
         var open = !!dOpen[s.code];
-        var st = !s.allPending ? '<span class="badge signed">✓ เซ็นครบ</span>' : s.allOverdue ? '<span class="badge warn">⚠ เกิน ' + od + ' วัน</span>' : '<span class="badge new">● ค้างเซ็น</span>';
+        var st = !s.allPending ? '<span class="badge signed">✓ เซ็นครบ</span>' : s.allOverdue ? '<span class="badge warn">⚠ เกิน ' + od + ' วัน</span>' : '<span class="badge new">✍ ค้างเซ็น</span>';
         if (!s.found) st += ' <span class="badge grey">ไม่พบใน Col C</span>';
         var showHead = f === 'WAITING' ? s.list.some(function (i) { return i.stage === 'WAITING'; }) : f === 'DONE' ? s.list.some(function (i) { return i.stage === 'DONE' && !i.printCount; }) : !!s.allPending;
         var main = '<tr class="click shoprow' + (idx % 2 ? ' alt' : '') + (open ? ' open' : '') + '" data-code="' + esc(s.code) + '" aria-expanded="' + open + '"><td><span class="car">' + (open ? '▾' : '▸') + '</span> <b>' + esc(shopName(s.name)) + '</b><div class="muted dcode">' + esc(s.code) + '</div></td><td class="hm">' + st + '</td>' +
@@ -1301,7 +1304,7 @@ var DemoApi = (function () {
           return '<tr data-id="' + esc(i.id) + '"><td><b>' + esc(i.invoiceNo || '-') + '</b><div class="muted">' + esc(i.docDate || '') + (i.total ? ' · ' + esc(i.total) + ' บาท' : '') + '</div>' +
             '<div class="muted only-m">อัปโหลด ' + esc(fmtTime(i.uploadedAt)) + (i.status === 'SIGNED' ? ' · เซ็น ' + esc(fmtTime(i.signedAt)) : ' · ค้าง ' + (i.ageDays || 0) + ' วัน') + '</div></td>' +
             '<td>' + invBadge(i) + '</td><td class="hm">' + esc(fmtTime(i.uploadedAt)) + '</td><td class="num hm">' + (i.status === 'SIGNED' ? '-' : (i.ageDays || 0) + ' วัน') + '</td><td class="hm">' + esc(i.status === 'SIGNED' ? fmtTime(i.signedAt) : '-') + '</td>' +
-            '<td style="text-align:right;white-space:nowrap">' + (show ? '<button class="sm dbtn ' + b.cls + '" data-ra="' + b.act + '" data-id="' + esc(i.id) + '">' + (b.act === 'print' ? (i.printCount ? '🖨 พิมพ์ซ้ำ' : '🖨 ' + b.row) : b.row) + '</button>' : '') + '</td></tr>';
+            '<td style="text-align:right;white-space:nowrap">' + (b.act === 'print' && i.stage === 'DONE' ? '<button class="sm light" data-ra="view" data-id="' + esc(i.id) + '" title="ดูเอกสารที่จะพิมพ์">👁 ดู</button> ' : '') + (show ? '<button class="sm dbtn ' + b.cls + '" data-ra="' + b.act + '" data-id="' + esc(i.id) + '">' + (b.act === 'print' ? (i.printCount ? '🖨 พิมพ์ซ้ำ' : '🖨 ' + b.row) : b.row) + '</button>' : '') + '</td></tr>';
         }).join('');
         return main + '<tr class="subrow" data-sub="' + esc(s.code) + '"><td colspan="9"><div style="overflow:auto"><table class="dsub"><thead><tr><th>เลขที่ Invoice</th><th>สถานะ</th><th class="hm">อัปโหลด</th><th class="num hm">ค้าง</th><th class="hm">เซ็นเมื่อ</th><th></th></tr></thead><tbody>' + sub + '</tbody></table></div></td></tr>';
       }).join('') || '<tr><td colspan="9" class="muted" style="text-align:center">ไม่มีร้านค้าที่ตรงเงื่อนไข</td></tr>';
@@ -1338,11 +1341,11 @@ var DemoApi = (function () {
           else if (a === 'complete') { dComplete(list.filter(function (i) { return i.stage === 'WAITING'; }).map(function (i) { return i.id; })); }
           else if (a === 'print') {
             var pids = list.filter(function (i) { return i.stage === 'DONE' && !i.printCount; }).map(function (i) { return i.id; });
-            printCopies(pids, true).catch(function (er) { toast(er.message); });
+            previewCopies(pids).catch(function (er) { toast(er.message); });
           }
         } else {
           var id = rb.dataset.id, ra = rb.dataset.ra;
-          if (ra === 'copy') act(id, 'link'); else if (ra === 'print') act(id, 'print'); else if (ra === 'complete') dComplete([id]);
+          if (ra === 'copy') act(id, 'link'); else if (ra === 'print') act(id, 'print'); else if (ra === 'view') previewCopies([id]).catch(function (er) { toast(er.message); }); else if (ra === 'complete') dComplete([id]);
         }
         return;
       }
@@ -1352,8 +1355,9 @@ var DemoApi = (function () {
 
     /* ---------- เอกสาร ---------- */
     async function loadDocs() {
-      if (all.length) { fillMonths(); fillShops(); renderDocs(); } else busy(true);   // มีข้อมูลเดิม → โชว์ทันที แล้วรีเฟรชเบื้องหลัง
-      try { all = await api('adminListInvoices', token); selected = {}; fillMonths(); fillShops(); renderDocs(); } catch (e) { toast(e.message); } finally { busy(false); }
+      if (!all.length) { var c = cacheGet(); if (c) all = c; }
+      if (all.length) { fillMonths(); fillShops(); renderDocs(); } else busy(true);   // มีข้อมูลเดิม/แคช → โชว์ทันที แล้วรีเฟรชเบื้องหลัง
+      try { await refreshAll(); selected = {}; fillMonths(); fillShops(); renderDocs(); } catch (e) { toast(e.message); } finally { busy(false); }
     }
     var THM = ['', 'ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
     function monthOf(i) { return String(i.uploadDate || '').slice(3); }   // MM/yyyy
@@ -1399,7 +1403,7 @@ var DemoApi = (function () {
       $('counts').textContent = '· แสดง ' + list.length + ' จาก ' + all.length + ' รายการ';
       $('rows').innerHTML = list.map(function (i) {
         var signed = i.status === 'SIGNED';
-        var st = signed ? ({ REVIEW: '<span class="badge warn">✎ ร้านกำลังตรวจทาน</span>', WAITING: '<span class="badge yellow">⏳ รอยืนยัน</span>', DONE: '<span class="badge signed">✓ เสร็จสมบูรณ์</span>' }[i.stage] || '') + (i.stage === 'DONE' && i.completedBy ? '<div class="muted">โดย ' + esc(i.completedBy) + '</div>' : '') : (i.overdue ? '<span class="badge warn">⚠ เกินกำหนด</span>' : '<span class="badge new">● ยังไม่เซ็น</span>') + (i.viewedAt ? '<div class="muted">เปิดดูแล้ว</div>' : '');
+        var st = signed ? ({ REVIEW: '<span class="badge warn">✎ ร้านกำลังตรวจทาน</span>', WAITING: '<span class="badge yellow">⏳ รอยืนยัน</span>', DONE: '<span class="badge signed">✓ เสร็จสมบูรณ์</span>' }[i.stage] || '') + (i.stage === 'DONE' && i.completedBy ? '<div class="muted">โดย ' + esc(i.completedBy) + '</div>' : '') : (i.overdue ? '<span class="badge warn">⚠ เกินกำหนด</span>' : '<span class="badge new">✍ ยังไม่เซ็น</span>') + (i.viewedAt ? '<div class="muted">เปิดดูแล้ว</div>' : '');
         var mail = signed ? ({ SENT: '<span class="badge signed">ส่งแล้ว</span>', NO_EMAIL: '<span class="badge grey">ไม่มีอีเมล</span>', ERROR: '<span class="badge warn">ส่งไม่สำเร็จ</span>' }[i.emailStatus] || '-')
           : (i.reminderCount ? '<span class="muted">เตือนแล้ว ' + i.reminderCount + ' ครั้ง</span>' : '-');
         return '<tr data-id="' + esc(i.id) + '"><td>' + (signed ? '<input type="checkbox" class="sel"' + (selected[i.id] ? ' checked' : '') + '>' : '') + '</td><td>' + st + '</td>' +
@@ -1476,32 +1480,51 @@ var DemoApi = (function () {
 
     /* ---------- พิมพ์ เฉพาะสำเนาบัญชี / สำเนาคลังสินค้า ---------- */
     async function buildCopiesPdf(ids) {
-      var bytesList = [], pagesList = [];
-      for (var k = 0; k < ids.length; k++) {
-        busy(true, 'กำลังเตรียมเอกสาร ' + (k + 1) + '/' + ids.length + '…');
-        var f = await api('adminGetPdf', token, ids[k], 'signed'), bytes = b64ToBytes(f.base64);
-        var n = (await PDFLib.PDFDocument.load(bytes, { updateMetadata: false })).getPageCount();
-        var idx = PdfLogic.copyPages(f.pageLabels, n);
-        if (idx.length) { bytesList.push(bytes); pagesList.push(idx); }
+      var out = new Array(ids.length), done = 0, next = 0;
+      busy(true, 'กำลังเตรียมเอกสาร 0/' + ids.length + '…');
+      async function worker() {   // ดึงไฟล์พร้อมกันหลายใบ (เดิมทีละใบ ช้า)
+        while (next < ids.length) {
+          var k = next++, f = await api('adminGetPdf', token, ids[k], 'signed'), bytes = b64ToBytes(f.base64);
+          var n = (await PDFLib.PDFDocument.load(bytes, { updateMetadata: false })).getPageCount();
+          out[k] = { bytes: bytes, idx: PdfLogic.copyPages(f.pageLabels, n) };
+          busy(true, 'กำลังเตรียมเอกสาร ' + (++done) + '/' + ids.length + '…');
+        }
       }
+      var ws = []; for (var w = 0; w < Math.min(4, ids.length); w++) ws.push(worker());
+      await Promise.all(ws);
+      var bytesList = [], pagesList = [];
+      out.forEach(function (o) { if (o && o.idx.length) { bytesList.push(o.bytes); pagesList.push(o.idx); } });
       if (!bytesList.length) throw new Error('ไม่พบหน้าสำเนาบัญชี/สำเนาคลังสินค้า');
       return PdfLogic.subset(PDFLib, bytesList, pagesList);
     }
-    document.body.appendChild($('printArea'));   // ต้องเป็นลูกตรงของ body ไม่งั้นกฎ @media print จะซ่อนหน้าพิมพ์ไปด้วย (หน้าขาว)
-    async function printCopies(ids, doPrint) {
+    /* ดูตัวอย่างก่อนพิมพ์ */
+    var pvPdf = null, pvIds = [];
+    async function previewCopies(ids) {
       busy(true, 'กำลังเตรียมเอกสาร…');
       try {
-        var pdf = await buildCopiesPdf(ids);
+        pvPdf = await buildCopiesPdf(ids); pvIds = ids;
+        $('pvTitle').textContent = 'ตัวอย่างก่อนพิมพ์ · ' + ids.length + ' ใบ (สำเนาบัญชี + สำเนาคลังสินค้า)';
+        $('pvModal').classList.remove('hidden');
+        await renderPdf(pvPdf, $('pvBody'));
+      } finally { busy(false); }
+    }
+    $('pvClose').onclick = function () { $('pvModal').classList.add('hidden'); $('pvBody').innerHTML = ''; pvPdf = null; };
+    $('pvPrint').onclick = function () { var ids = pvIds, pdf = pvPdf; $('pvClose').onclick(); printCopies(ids, true, pdf).catch(function (e) { toast(e.message); }); };
+    document.body.appendChild($('printArea'));   // ต้องเป็นลูกตรงของ body ไม่งั้นกฎ @media print จะซ่อนหน้าพิมพ์ไปด้วย (หน้าขาว)
+    async function printCopies(ids, doPrint, pre) {
+      busy(true, 'กำลังเตรียมเอกสาร…');
+      try {
+        var pdf = pre || await buildCopiesPdf(ids);
         if (!doPrint) { downloadBytes(pdf, 'สำเนาบัญชี-คลัง_' + ids.length + 'ใบ.pdf'); }
         else {
           busy(true, 'กำลังเตรียมหน้าพิมพ์…');
           var area = $('printArea'); area.innerHTML = '';
           var doc = await pdfjsLib.getDocument({ data: pdf.slice() }).promise;
           for (var p = 1; p <= doc.numPages; p++) {
-            var page = await doc.getPage(p), vp = page.getViewport({ scale: 2.5 });
+            var page = await doc.getPage(p), vp = page.getViewport({ scale: 2 });
             var c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height;
             await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
-            var img = new Image(); img.src = c.toDataURL('image/jpeg', 0.92); area.appendChild(img);
+            var img = new Image(); img.src = c.toDataURL('image/jpeg', 0.9); area.appendChild(img);
             await img.decode();
           }
           busy(false);
