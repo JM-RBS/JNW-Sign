@@ -1480,7 +1480,7 @@ var DemoApi = (function () {
           '<td style="white-space:nowrap">' + (i.stage === 'WAITING' ? '<button class="sm" data-act="complete" style="background:#16a34a">✔ ยืนยันเสร็จสมบูรณ์</button> ' : '') + (signed ? '<button class="light sm" data-act="print" title="พิมพ์สำเนาบัญชี + สำเนาคลังสินค้า">🖨 พิมพ์</button> ' : '<button class="soft sm" data-act="link">🔗 ลิงก์</button> ') +
           '<select class="sm more" style="width:auto;padding:5px 8px;font-size:13px"><option value="">⋯</option>' +
             '<option value="linkonly">คัดลอกเฉพาะลิงก์</option><option value="original">ดาวน์โหลดต้นฉบับ (ไม่มีลายเซ็น)</option><option value="prepared">ดาวน์โหลดฉบับก่อนร้านเซ็น</option>' +
-            (signed ? '<option value="signed">ดาวน์โหลดฉบับเซ็นครบ</option><option value="customer">ดาวน์โหลดต้นฉบับลูกค้า</option><option value="resend">ส่งอีเมลต้นฉบับลูกค้าอีกครั้ง</option>' : '<option value="link">คัดลอกลิงก์ให้ร้านค้า</option>') +
+            (signed ? '<option value="signed">ดาวน์โหลดฉบับเซ็นครบ</option><option value="customer">ดาวน์โหลดต้นฉบับลูกค้า</option><option value="resend">ส่งอีเมลต้นฉบับลูกค้าอีกครั้ง</option>' + (me.canApprove ? '<option value="resetsign">ล้างประวัติเซ็น/ยืนยัน (ให้ร้านเซ็นใหม่)</option>' : '') : '<option value="link">คัดลอกลิงก์ให้ร้านค้า</option>') +
             (me.role === 'MANAGER' ? '<option value="del">ลบเอกสาร</option>' : '') + '</select></td></tr>';
       }).join('') || '<tr><td colspan="12" class="muted" style="text-align:center">ไม่มีรายการ</td></tr>';
       updateSel();
@@ -1516,6 +1516,7 @@ var DemoApi = (function () {
         else if (a === 'print') await printCopies([id], true);
         else if (a === 'complete') { var dn = await completeFlow([id]); if (dn && dn.length) { keepIds[id] = 1; renderDocs(); flashRow(id); if (dash) renderDash(); } }
         else if (a === 'resend') { busy(true, 'กำลังส่งอีเมล…'); var r = await api('adminResendEmail', token, id); toast(r.sent ? 'ส่งไปที่ ' + r.to : 'ส่งไม่ได้: ' + r.reason); await loadDocs(); }
+        else if (a === 'resetsign') { if (!confirm('ล้างประวัติเซ็นและยืนยันของ INV ' + inv.invoiceNo + ' ?\nร้านจะต้องเซ็นใหม่ ไฟล์ที่เซ็นไว้จะถูกย้ายไปถังขยะ')) return; busy(true); await api('adminResetSign', token, id); toast('ล้างแล้ว — ส่งลิงก์ให้ร้านเซ็นใหม่ได้'); await loadDocs(); }
         else if (a === 'del') { if (!confirm('ลบเอกสาร INV ' + inv.invoiceNo + ' ? (ไฟล์จะถูกย้ายไปถังขยะ)')) return; busy(true); await api('adminDelete', token, id); await loadDocs(); }
         else { busy(true); var f = await api('adminGetPdf', token, id, a); downloadBytes(b64ToBytes(f.base64), f.name); }
       } catch (e) { toast(e.message); } finally { busy(false); }
