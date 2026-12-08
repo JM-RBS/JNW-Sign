@@ -250,7 +250,7 @@
       <div class="sub">ระบบเซ็นรับทราบใบส่งของ · สำหรับ<b>พนักงาน</b></div>
       <div class="card accent">
         <label class="f">รหัสพนักงาน</label><input id="user" type="text" autocomplete="username" autocapitalize="off" placeholder="รหัสพนักงานของท่าน">
-        <label class="f" style="margin-top:12px">รหัสผ่าน</label><input id="pw" type="password" autocomplete="current-password">
+        <div id="pwBox" class="hidden"><label class="f" style="margin-top:12px">รหัสผ่าน <span class="muted">(เฉพาะ Manager)</span></label><input id="pw" type="password" autocomplete="current-password"></div>
         <button id="btnLogin" class="block" style="margin-top:16px">เข้าระบบ</button>
         <div id="loginErr" class="err"></div>
         <div class="muted" style="margin-top:14px;text-align:center">ยังไม่มีบัญชี? <a href="#" id="goSignup" style="color:var(--red);font-weight:600">ลงทะเบียน</a></div>
@@ -338,10 +338,10 @@
 
       <!-- พนักงาน -->
       <div id="tab-users" class="hidden">
-        <div class="pagehead"><div><h2>พนักงาน</h2><p class="sub">เพิ่มรหัสพนักงาน อนุมัติคำขอ รีเซ็ตรหัสผ่าน หรือปิดการใช้งาน (เฉพาะ Manager)</p></div></div>
+        <div class="pagehead"><div><h2>พนักงาน</h2><p class="sub">เพิ่มรหัสพนักงาน อนุมัติคำขอ ล้างการลงทะเบียน หรือปิดการใช้งาน (เฉพาะ Manager)</p></div></div>
         <div class="card accent">
           <b>เพิ่มรหัสพนักงานเข้ารายชื่อ</b>
-          <div class="muted">พนักงานที่มีรหัสในรายชื่อ เมื่อกดลงทะเบียน (ชื่อ ตำแหน่ง ลายเซ็น รหัสผ่าน) จะใช้งานได้ทันที · รหัสที่ไม่อยู่ในรายชื่อจะขึ้นเป็น “รออนุมัติ” ให้กดอนุมัติในตารางด้านล่าง</div>
+          <div class="muted">พนักงานที่มีรหัสในรายชื่อ เมื่อกดลงทะเบียน (ชื่อ ตำแหน่ง ลายเซ็น) จะใช้งานได้ทันที · รหัสที่ไม่อยู่ในรายชื่อจะขึ้นเป็น “รออนุมัติ” ให้กดอนุมัติในตารางด้านล่าง</div>
           <div class="row" style="margin-top:10px">
             <input id="nuUser" type="text" autocapitalize="off" placeholder="รหัสพนักงาน" style="flex:1;min-width:160px">
             <select id="nuRole" style="width:auto"><option value="STAFF">พนักงาน</option><option value="MANAGER">Manager</option></select>
@@ -730,7 +730,10 @@ if (typeof module !== 'undefined') module.exports = PdfLogic;
       try {
         var r = await api('staffLogin', $('user').value, $('pw').value, deviceId());
         token = r.token; SS.setItem('staffToken', token); $('pw').value = ''; me = r.me; route();
-      } catch (e) { $('loginErr').textContent = e.message; }
+      } catch (e) {
+        if (e.message === 'NEED_PASSWORD') { $('pwBox').classList.remove('hidden'); $('pw').focus(); $('loginErr').textContent = 'บัญชี Manager ต้องใส่รหัสผ่าน'; }
+        else $('loginErr').textContent = e.message;
+      }
     }
     function route() {
       $('meName').textContent = me.fullName || me.username; $('meRole').textContent = (me.role === 'MANAGER' ? 'Manager' : 'พนักงาน') + (me.position ? ' · ' + me.position : ''); $('meAv').textContent = (me.fullName || me.username || '?').replace(/^(นาย|นางสาว|นาง|น\.ส\.)\s*/, '').charAt(0).toUpperCase();
@@ -739,7 +742,7 @@ if (typeof module !== 'undefined') module.exports = PdfLogic;
       view('vMain'); tab('dash');
     }
     $('btnLogin').onclick = doLogin;
-    $('pw').onkeydown = function (e) { if (e.key === 'Enter') doLogin(); };
+    $('user').onkeydown = $('pw').onkeydown = function (e) { if (e.key === 'Enter') doLogin(); };
     $('sBtnLogout').onclick = function () { api('logout', token).catch(function () {}); SS.clear(); location.reload(); };
 
     /* ---------- ลงทะเบียนลายเซ็น ---------- */
@@ -769,7 +772,7 @@ if (typeof module !== 'undefined') module.exports = PdfLogic;
       e.preventDefault(); signupMode = true; view('vRegister');
       $('regSlot').textContent = 'ผู้รับสินค้า/Receiver'; $('regTitle').textContent = 'ลงทะเบียนพนักงาน';
       $('regCodeBox').classList.remove('hidden'); $('regCode').value = $('user').value; $('regName').value = ''; $('regPos').value = '';
-      $('regPwBox').classList.remove('hidden'); $('regPw1').value = $('regPw2').value = '';
+      $('regPwBox').classList.add('hidden'); $('regPw1').value = $('regPw2').value = '';
       $('regCancel').classList.remove('hidden'); $('regErr').textContent = '';
       regPad = new SigPad($('regSig'), drawPreview); $('regClear').onclick = function () { regPad.clear(); };
     };
@@ -777,7 +780,7 @@ if (typeof module !== 'undefined') module.exports = PdfLogic;
     $('regSave').onclick = async function () {
       $('regErr').textContent = '';
       if (regPad.isEmpty()) { $('regErr').textContent = 'กรุณาเซ็นลายมือชื่อ'; return; }
-      if ((signupMode || me.mustChangePassword) && $('regPw1').value !== $('regPw2').value) { $('regErr').textContent = 'รหัสผ่านใหม่ทั้งสองช่องไม่ตรงกัน'; return; }
+      if (!$('regPwBox').classList.contains('hidden') && $('regPw1').value !== $('regPw2').value) { $('regErr').textContent = 'รหัสผ่านใหม่ทั้งสองช่องไม่ตรงกัน'; return; }
       busy(true, 'กำลังบันทึก…');
       try {
         await document.fonts.ready;
@@ -790,7 +793,10 @@ if (typeof module !== 'undefined') module.exports = PdfLogic;
         }
         me = await api('staffRegister', token, $('regName').value, $('regPos').value, bytesToB64(canvasToPng(makeSigCard())), me.mustChangePassword ? $('regPw1').value : '');
         upCtx = null; toast('ลงทะเบียนเรียบร้อย'); route();
-      } catch (e) { $('regErr').textContent = e.message; } finally { busy(false); }
+      } catch (e) {
+        if (e.message === 'NEED_PASSWORD') { $('regPwBox').classList.remove('hidden'); $('regErr').textContent = 'บัญชี Manager ต้องตั้งรหัสผ่านด้วย'; }
+        else $('regErr').textContent = e.message;
+      } finally { busy(false); }
     };
     function renderMe() {
       $('meInfo').innerHTML = '<div><b>' + esc(me.fullName) + '</b> · ' + esc(me.position) + '</div><div class="muted">ผู้ใช้ ' + esc(me.username) + ' · ' +
@@ -987,7 +993,7 @@ if (typeof module !== 'undefined') module.exports = PdfLogic;
           '<td>' + esc(u.fullName || '-') + '</td><td>' + esc(u.position || '-') + '</td>' +
           '<td>' + (u.registered ? '<span class="badge signed">✓ ' + esc(fmtDate(u.registeredAt)) + '</span>' : '<span class="badge new">ยังไม่ลงทะเบียน</span>') + '</td>' +
           '<td>' + esc(fmtTime(u.lastLoginAt)) + '</td><td>' + (u.status === 'PENDING' ? '<span class="badge new">รออนุมัติ</span>' : u.active ? 'ใช้งาน' : '<span class="badge grey">ปิดใช้งาน</span>') + '</td>' +
-          '<td style="white-space:nowrap">' + (u.status === 'PENDING' ? '<button class="sm" data-a="on">อนุมัติ</button> ' : '<button class="light sm" data-a="reset">รีเซ็ตรหัส</button> ') +
+          '<td style="white-space:nowrap">' + (u.status === 'PENDING' ? '<button class="sm" data-a="on">อนุมัติ</button> ' : '<button class="light sm" data-a="reset">ล้างลงทะเบียน</button> ') +
           (u.username === me.username || u.status === 'PENDING' ? '' : '<button class="light sm" data-a="' + (u.active ? 'off' : 'on') + '">' + (u.active ? 'ปิดใช้งาน' : 'เปิดใช้งาน') + '</button>') + '</td></tr>';
       }).join('');
     }
@@ -995,7 +1001,7 @@ if (typeof module !== 'undefined') module.exports = PdfLogic;
       var b = e.target.closest('button'); if (!b) return; var u = b.closest('tr').dataset.u;
       try {
         if (b.dataset.a === 'reset') {
-          if (!confirm('รีเซ็ตรหัสผ่านของ ' + u + ' ?\nพนักงานต้องกด “ลงทะเบียน” เพื่อตั้งรหัสผ่านและลายเซ็นใหม่')) return;
+          if (!confirm('ล้างการลงทะเบียนของ ' + u + ' ?\nพนักงานต้องกด “ลงทะเบียน” ใหม่ (ชื่อ ตำแหน่ง ลายเซ็น)')) return;
           var role = b.closest('tr').children[1].textContent === 'Manager' ? 'MANAGER' : 'STAFF';
           renderUsers(await api('adminSaveUser', token, u, role, true)); toast('รีเซ็ตแล้ว');
         } else renderUsers(await api('adminSetUserActive', token, u, b.dataset.a === 'on'));
