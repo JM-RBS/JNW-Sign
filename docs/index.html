@@ -957,7 +957,7 @@ var DemoApi = (function () {
       } finally { bt.disabled = false; bt.textContent = t0; if (/^กำลัง/.test($('loginErr').textContent)) $('loginErr').textContent = ''; }
     }
     function route() {
-      $('meName').textContent = me.fullName || me.username; $('meRole').textContent = (me.role === 'MANAGER' ? 'Manager' : 'พนักงาน') + (me.position ? ' · ' + me.position : ''); $('meAv').textContent = (me.fullName || me.username || '?').replace(/^(นาย|นางสาว|นาง|น\.ส\.)\s*/, '').charAt(0).toUpperCase();
+      $('meName').textContent = me.fullName || me.username; $('meRole').textContent = (me.role === 'MANAGER' ? 'Manager' : (me.isManager ? 'Manager' : 'พนักงาน')) + (me.position ? ' · ' + me.position : ''); $('meAv').textContent = (me.fullName || me.username || '?').replace(/^(นาย|นางสาว|นาง|น\.ส\.)\s*/, '').charAt(0).toUpperCase();
       Array.prototype.forEach.call(document.querySelectorAll('.mgr'), function (el) { el.classList.toggle('hidden', !me.canApprove); });
       if (!me.registered || me.mustChangePassword) return showRegister(false);
       view('vMain'); tab('dash');
