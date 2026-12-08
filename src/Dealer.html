@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <?!= include_('Style') ?>
+</head>
+<body>
+  <div class="wrap">
+    <div class="topbar"><div id="brand"></div><span class="spacer"></span><button id="btnLogout" class="light sm hidden">ออกจากระบบ</button></div>
+
+    <!-- 1) ค้นหาร้าน -->
+    <section id="vLogin">
+      <h1 class="title">เซ็นรับทราบใบส่งของ</h1>
+      <div class="sub">สำหรับ<b>ร้านค้า Dealer</b>เท่านั้น · ค้นหาร้านของท่าน แล้วยืนยันด้วยรหัส USER SG</div>
+      <div class="card accent">
+        <label class="f" for="q">ค้นหาร้านค้า</label>
+        <input id="q" type="search" placeholder="พิมพ์ชื่อร้าน / ชื่อเจ้าของ / Cust. Code" autocomplete="off">
+        <div id="results" class="results"></div>
+      </div>
+    </section>
+
+    <!-- 2) รายการเอกสาร -->
+    <section id="vList" class="hidden">
+      <h1 class="title" id="shopName"></h1>
+      <div class="sub" id="summary"></div>
+      <div id="list"></div>
+    </section>
+
+    <!-- 3) เอกสาร + เซ็น -->
+    <section id="vDoc" class="hidden">
+      <div class="row" style="margin:22px 0 12px">
+        <button class="light sm" id="btnBack">← กลับ</button>
+        <div><b id="docTitle" style="font-size:18px"></b> <span id="docBadge"></span><div class="muted" id="docSub"></div></div>
+      </div>
+      <div class="pdfwrap" id="pdfView"></div>
+      <div id="signArea" class="card accent hidden" style="margin-top:14px">
+        <b>ลงลายมือชื่อในกรอบด้านล่าง</b>
+        <div class="muted">ลายเซ็นจะถูกวางในช่อง “ผู้ส่งสินค้า/Deliver” ทุกหน้าของเอกสาร</div>
+        <canvas id="sig" class="sigbox" style="margin-top:10px"></canvas>
+        <div class="row" style="margin-top:10px"><button class="light sm" id="btnClear">ล้างลายเซ็น</button></div>
+        <label class="row" style="margin-top:14px;gap:8px;font-size:14px"><input type="checkbox" id="agree"> ข้าพเจ้ารับทราบและยืนยันความถูกต้องของเอกสารฉบับนี้</label>
+        <button id="btnSign" class="block" style="margin-top:14px" disabled>ยืนยันการลงนาม</button>
+        <div id="signErr" class="err"></div>
+      </div>
+      <div id="signedArea" class="card hidden" style="margin-top:14px">
+        <div>✅ ลงนามเรียบร้อยเมื่อ <b id="signedWhen"></b></div>
+        <div class="muted" id="emailInfo" style="margin-top:4px"></div>
+        <button class="soft" id="btnDownload" style="margin-top:12px">ดาวน์โหลดต้นฉบับลูกค้า (PDF)</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- Modal ยืนยันตัวตนร้านค้า -->
+  <div id="modal" class="modal-bg hidden">
+    <div class="modal">
+      <h2>ยืนยันตัวตนร้านค้า</h2>
+      <div class="shopname" id="mShop"></div>
+      <div class="sgbox"><small>รหัส USER SG ของร้านที่เลือก</small><div class="sg" id="mSg"></div></div>
+      <div class="hint">กรอกรหัส <b>4 ตัวสุดท้าย</b> ของ USER SG</div>
+      <input id="pin" class="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="one-time-code" placeholder="• • • •">
+      <div id="mErr" class="errbar hidden"><span class="ico">!</span><span id="mErrTxt"></span></div>
+      <div class="actions"><button class="grey" id="btnCancel">ยกเลิก</button><button id="btnVerify">ตรวจสอบรหัส</button></div>
+    </div>
+  </div>
+
+  <?!= include_('Common') ?>
+  <?!= include_('Stamp') ?>
+  <script>
+    var INV_ID = <?= invId ?>, BRANCH = <?= branch ?>;
+    var token = sessionStorage.getItem('dealerToken'), current = null, pad = null, chosen = null, searchTimer = null;
+    $('brand').innerHTML = brandBar(BRANCH);
+
+    function show(v) { ['vLogin', 'vList', 'vDoc'].forEach(function (x) { $(x).classList.toggle('hidden', x !== v); }); $('btnLogout').classList.toggle('hidden', v === 'vLogin'); window.scrollTo(0, 0); }
+
+    /* ---------- ค้นหาร้าน + ยืนยันตัวตน ---------- */
+    $('q').oninput = function () {
+      clearTimeout(searchTimer);
+      var q = this.value.trim();
+      if (q.length < 2) { $('results').innerHTML = ''; return; }
+      searchTimer = setTimeout(async function () {
+        try {
+          var list = await api('dealerSearch', q);
+          $('results').innerHTML = list.length ? list.map(function (d, i) {
+            return '<div class="shop" data-i="' + i + '"><span class="nm">' + esc(d.name) + '</span><span class="code">' + esc(d.sgMasked) + '</span></div>';
+          }).join('') : '<div class="muted" style="margin-top:10px">ไม่พบร้านค้า</div>';
+          Array.prototype.forEach.call(document.querySelectorAll('.shop'), function (el) { el.onclick = function () { openModal(list[el.dataset.i]); }; });
+        } catch (e) { toast(e.message); }
+      }, 300);
+    };
+    function openModal(d) {
+      chosen = d; $('mShop').textContent = d.name; $('mSg').textContent = d.sgMasked;
+      $('pin').value = ''; $('mErr').classList.add('hidden'); $('modal').classList.remove('hidden'); setTimeout(function () { $('pin').focus(); }, 50);
+    }
+    $('btnCancel').onclick = function () { $('modal').classList.add('hidden'); };
+    async function verify() {
+      $('btnVerify').disabled = true; $('mErr').classList.add('hidden');
+      try {
+        var r = await api('dealerLogin', chosen.key, $('pin').value, deviceId());
+        token = r.token; sessionStorage.setItem('dealerToken', token); sessionStorage.setItem('dealerName', r.name);
+        $('modal').classList.add('hidden'); await afterLogin();
+      } catch (e) { $('mErrTxt').textContent = e.message; $('mErr').classList.remove('hidden'); $('pin').select(); }
+      finally { $('btnVerify').disabled = false; }
+    }
+    $('btnVerify').onclick = verify;
+    $('pin').onkeydown = function (e) { if (e.key === 'Enter') verify(); };
+    $('pin').oninput = function () { this.value = this.value.replace(/\D/g, ''); };
+
+    async function afterLogin() {
+      if (INV_ID) { var id = INV_ID; INV_ID = ''; await openDoc(id); } else await loadList();
+    }
+
+    /* ---------- รายการเอกสาร ---------- */
+    async function loadList() {
+      busy(true);
+      try {
+        var r = await api('dealerListInvoices', token);
+        show('vList');
+        $('shopName').textContent = r.name;
+        var pending = r.invoices.filter(function (i) { return i.status === 'NEW'; }).length;
+        $('summary').innerHTML = 'เอกสารทั้งหมด ' + r.invoices.length + ' รายการ · <b>ยังไม่รับทราบ ' + pending + ' รายการ</b>';
+        $('list').innerHTML = r.invoices.length ? r.invoices.map(function (i) {
+          var isNew = i.status === 'NEW';
+          return '<div class="card inv' + (isNew ? ' unread' : '') + '" data-id="' + esc(i.id) + '">' +
+            '<div class="main"><div class="no">INV ' + esc(i.invoiceNo || '-') + '</div>' +
+            '<div class="muted">วันที่เอกสาร ' + esc(i.docDate || '-') + (i.total ? ' · ยอดรวม ' + esc(i.total) + ' บาท' : '') + '</div>' +
+            '<div class="muted">ส่งมาเมื่อ ' + esc(fmtTime(i.uploadedAt)) + '</div></div>' +
+            (isNew ? '<span class="badge new">● ยังไม่รับทราบ</span>' : '<span class="badge signed">✓ รับทราบแล้ว</span>') + '</div>';
+        }).join('') : '<div class="card muted" style="text-align:center">ยังไม่มีเอกสาร</div>';
+        Array.prototype.forEach.call(document.querySelectorAll('.inv'), function (el) { el.onclick = function () { openDoc(el.dataset.id); }; });
+      } catch (e) { toast(e.message); } finally { busy(false); }
+    }
+
+    /* ---------- เปิดเอกสาร / เซ็น ---------- */
+    async function openDoc(id) {
+      busy(true, 'กำลังเปิดเอกสาร…');
+      try {
+        var r = await api('dealerOpenInvoice', token, id);
+        current = r; current.bytes = b64ToBytes(r.pdfBase64); delete current.pdfBase64;
+        show('vDoc');
+        var inv = r.invoice, signed = inv.status === 'SIGNED';
+        $('docTitle').textContent = 'INV ' + (inv.invoiceNo || '-');
+        $('docBadge').innerHTML = signed ? '<span class="badge signed">✓ รับทราบแล้ว</span>' : '<span class="badge new">● ยังไม่รับทราบ</span>';
+        $('docSub').textContent = 'วันที่เอกสาร ' + (inv.docDate || '-') + (inv.total ? ' · ยอดรวม ' + inv.total + ' บาท' : '');
+        $('signArea').classList.toggle('hidden', signed);
+        $('signedArea').classList.toggle('hidden', !signed);
+        $('signedWhen').textContent = fmtTime(inv.signedAt);
+        $('emailInfo').textContent = inv.emailStatus === 'SENT' ? 'ส่งต้นฉบับลูกค้าไปที่อีเมลของร้านแล้ว' : '';
+        await renderPdf(current.bytes, $('pdfView'));
+        if (!signed) { $('agree').checked = false; pad = new SigPad($('sig'), update); $('btnClear').onclick = function () { pad.clear(); }; }
+      } catch (e) { toast(e.message); await loadList(); } finally { busy(false); }
+    }
+    function update() { $('btnSign').disabled = !(pad && !pad.isEmpty() && $('agree').checked); }
+    async function doSign() {
+      $('signErr').textContent = '';
+      if (!current.anchors.length) { $('signErr').textContent = 'ไม่พบตำแหน่งช่องเซ็นในเอกสาร กรุณาติดต่อเจ้าหน้าที่'; return; }
+      $('btnSign').disabled = true; busy(true, 'กำลังบันทึกลายเซ็น…');
+      try {
+        var png = pad.toPngBytes();
+        var signed = await PdfLogic.stamp(PDFLib, current.bytes, { deliver: png }, current.anchors, null);
+        var custPdf = await PdfLogic.subset(PDFLib, [signed], [PdfLogic.customerPages(current.pageLabels)]);
+        var r = await api('dealerSubmitSigned', token, current.invoice.id, bytesToB64(signed), bytesToB64(custPdf), bytesToB64(png), { ua: navigator.userAgent });
+        toast(r.email && r.email.sent ? 'ลงนามเรียบร้อย · ส่งต้นฉบับลูกค้าเข้าอีเมลแล้ว' : 'ลงนามเรียบร้อย');
+        await openDoc(current.invoice.id);
+      } catch (e) { $('signErr').textContent = e.message; update(); } finally { busy(false); }
+    }
+    $('agree').onchange = update;
+    $('btnSign').onclick = doSign;
+    $('btnBack').onclick = loadList;
+    $('btnDownload').onclick = function () { downloadBytes(current.bytes, 'INV_' + (current.invoice.invoiceNo || current.invoice.id) + '_ต้นฉบับลูกค้า.pdf'); };
+    $('btnLogout').onclick = function () { api('logout', token).catch(function () {}); sessionStorage.clear(); location.reload(); };
+
+    if (token) afterLogin().catch(function () { show('vLogin'); }); else show('vLogin');
+  </script>
+</body>
+</html>

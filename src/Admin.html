@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <?!= include_('Style') ?>
+</head>
+<body>
+  <!-- เข้าระบบ / ลงทะเบียน -->
+  <div id="vGate" class="wrap">
+    <div class="topbar"><div id="brand"></div></div>
+    <section id="vLogin" class="center-page">
+      <h1 class="title" style="margin-top:22px">หลังบ้าน</h1>
+      <div class="sub">ระบบเซ็นรับทราบใบส่งของ · สำหรับ<b>พนักงาน / Manager</b></div>
+      <div class="card accent">
+        <label class="f">ชื่อผู้ใช้</label><input id="user" type="text" autocomplete="username">
+        <label class="f" style="margin-top:12px">รหัสผ่าน</label><input id="pw" type="password" autocomplete="current-password">
+        <button id="btnLogin" class="block" style="margin-top:16px">เข้าระบบ</button>
+        <div id="loginErr" class="err"></div>
+      </div>
+    </section>
+
+    <section id="vRegister" class="hidden center-page" style="max-width:600px">
+      <h1 class="title" style="margin-top:22px">ลงทะเบียนครั้งแรก</h1>
+      <div class="sub">ลายเซ็นนี้จะถูกใช้ในช่อง <b id="regSlot"></b> ของเอกสารที่เกี่ยวข้องโดยอัตโนมัติ (บนเอกสารเป็นลายเซ็นล้วน ไม่มีชื่อพิมพ์)</div>
+      <div class="card accent">
+        <div class="row" style="gap:12px">
+          <div style="flex:1;min-width:200px"><label class="f">ชื่อ-นามสกุล</label><input id="regName" type="text" maxlength="80" placeholder="เช่น นายสมชาย ใจดี"></div>
+          <div style="flex:1;min-width:200px"><label class="f">ตำแหน่ง</label><input id="regPos" type="text" maxlength="60" placeholder="เช่น เจ้าหน้าที่คลังสินค้า"></div>
+        </div>
+        <div class="muted" style="margin-top:6px">ชื่อและตำแหน่งใช้ระบุตัวตนในระบบหลังบ้านเท่านั้น</div>
+        <label class="f" style="margin-top:16px">ลายเซ็น <span class="muted">· เซ็นในกรอบด้านล่าง</span></label>
+        <canvas id="regSig" class="sigbox"></canvas>
+        <div class="row" style="margin-top:8px"><button class="light sm" id="regClear">ล้างลายเซ็น</button><span class="spacer"></span><span class="muted">ตัวอย่างบนเอกสาร</span>
+          <canvas id="regPreview" style="height:48px;width:auto;border:1px dashed #ddd;border-radius:8px;background:#fff"></canvas></div>
+        <div id="regPwBox" style="margin-top:16px">
+          <label class="f">ตั้งรหัสผ่านใหม่ <span class="muted">(อย่างน้อย 8 ตัวอักษร)</span></label>
+          <input id="regPw1" type="password" autocomplete="new-password">
+          <input id="regPw2" type="password" autocomplete="new-password" placeholder="ยืนยันรหัสผ่านใหม่" style="margin-top:8px">
+        </div>
+        <button id="regSave" class="block" style="margin-top:18px">บันทึกการลงทะเบียน</button>
+        <button id="regCancel" class="light block hidden" style="margin-top:8px">ยกเลิก</button>
+        <div id="regErr" class="err"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- หลังเข้าระบบ -->
+  <div id="vMain" class="app hidden">
+    <aside class="side">
+      <div id="brand2"></div>
+      <nav class="nav">
+        <button data-tab="dash" class="on"><span class="ic">▦</span>ภาพรวม</button>
+        <button data-tab="docs"><span class="ic">▤</span>เอกสาร<span class="cnt hidden" id="navPending">0</span></button>
+        <button data-tab="users" class="mgr hidden"><span class="ic">☺</span>พนักงาน</button>
+        <button data-tab="me"><span class="ic">✎</span>ลายเซ็นฉัน</button>
+      </nav>
+      <div class="me"><div class="av" id="meAv">?</div><div class="who"><b id="meName"></b><span id="meRole"></span></div><button id="btnLogout" class="light sm">ออก</button></div>
+    </aside>
+
+    <main class="content">
+      <!-- ภาพรวม -->
+      <div id="tab-dash">
+        <div class="pagehead"><div><h2>ภาพรวมร้านค้า</h2><p class="sub" id="dashNote"></p></div><span class="spacer" style="flex:1"></span>
+          <select id="dashFilter" style="width:auto"><option value="">ทุกร้าน</option><option value="overdue">มีรายการเกินกำหนด</option><option value="pending">ยังไม่เซ็น</option><option value="done">เซ็นครบแล้ว</option></select>
+          <button class="light" id="dashRefresh">↻ รีเฟรช</button></div>
+        <div class="tiles" id="tiles"></div>
+        <div class="card" style="padding:6px 14px 14px"><div style="overflow:auto"><table>
+          <thead><tr><th>ร้านค้า</th><th>สถานะ</th><th style="min-width:130px">ความคืบหน้า</th><th class="num">ยังไม่เซ็น</th><th class="num">เกินกำหนด</th><th class="num">ค้างนานสุด</th><th>อัปโหลดล่าสุด</th><th>เซ็นล่าสุด</th></tr></thead>
+          <tbody id="shopRows"></tbody></table></div></div>
+      </div>
+
+      <!-- เอกสาร -->
+      <div id="tab-docs" class="hidden">
+        <div class="pagehead"><div><h2>เอกสาร</h2><p class="sub">อัปโหลดใบส่งของ ติดตามสถานะ และพิมพ์สำเนา</p></div></div>
+        <div class="card accent upload">
+          <label class="drop" id="drop"><div style="font-size:26px">⬆</div><b>ลากไฟล์ PDF มาวาง</b> หรือ <u>คลิกเพื่อเลือกไฟล์</u><div class="muted">เลือกได้หลายไฟล์ · ระบบจับคู่ร้านจาก Customer Code ให้อัตโนมัติ</div>
+            <input type="file" id="file" accept="application/pdf" multiple class="hidden"></label>
+          <div class="sigstat" id="upCtxBox"><div class="muted">ช่องที่ระบบเซ็นให้อัตโนมัติ</div><div id="upCtx" class="muted"></div></div>
+          <div id="uploadLog" style="grid-column:1/-1;font-size:14px"></div>
+        </div>
+        <div class="card" style="padding:14px">
+          <div class="row" style="margin-bottom:12px">
+            <input type="search" id="q" placeholder="🔍 ค้นหา INV / ร้านค้า / รหัส" style="width:260px">
+            <select id="fStatus" style="width:auto">
+              <option value="">ทุกสถานะ</option><option value="NEW">ยังไม่เซ็น</option><option value="OVERDUE">เกินกำหนด</option>
+              <option value="SIGNED">เซ็นแล้ว</option><option value="TOPRINT">เซ็นแล้ว · ยังไม่พิมพ์</option><option value="NOMATCH">ไม่พบร้านค้า</option></select>
+            <span id="shopChip" class="badge grey hidden" style="cursor:pointer;padding:6px 12px"></span>
+            <span class="muted" id="counts"></span><span class="spacer"></span>
+            <button id="btnPrintSel" disabled>🖨 พิมพ์สำเนา (<span id="selCount">0</span>)</button>
+            <button class="light" id="btnDlSel" disabled>ดาวน์โหลด</button>
+          </div>
+          <div class="muted" style="margin:-4px 0 8px">การพิมพ์ = เฉพาะหน้า <b>สำเนาบัญชี / สำเนาคลังสินค้า</b> (ไม่รวมต้นฉบับลูกค้า)</div>
+          <div style="overflow:auto;max-height:68vh"><table class="tbl">
+            <thead><tr><th><input type="checkbox" id="selAll" title="เลือกที่เซ็นแล้วทั้งหมด"></th><th>สถานะ</th><th>เลขที่ INV</th><th>ร้านค้า</th><th>วันที่เอกสาร</th><th class="num">ยอดรวม</th><th>อัปโหลดโดย</th><th class="num">อายุ</th><th>เซ็นเมื่อ</th><th>อีเมล</th><th>พิมพ์</th><th></th></tr></thead>
+            <tbody id="rows"></tbody></table></div>
+        </div>
+      </div>
+
+      <!-- พนักงาน -->
+      <div id="tab-users" class="hidden">
+        <div class="pagehead"><div><h2>พนักงาน</h2><p class="sub">เพิ่มพนักงาน รีเซ็ตรหัส หรือปิดการใช้งาน (เฉพาะ Manager)</p></div></div>
+        <div class="card accent">
+          <b>เพิ่มพนักงาน / รีเซ็ตรหัสผ่าน</b>
+          <div class="muted">พนักงานต้องตั้งรหัสผ่านใหม่และลงทะเบียนลายเซ็นตอนเข้าครั้งแรก</div>
+          <div class="row" style="margin-top:10px">
+            <input id="nuUser" type="text" placeholder="ชื่อผู้ใช้ (a-z 0-9)" style="flex:1;min-width:160px">
+            <input id="nuPw" type="text" placeholder="รหัสผ่านชั่วคราว" style="flex:1;min-width:160px">
+            <select id="nuRole" style="width:auto"><option value="STAFF">พนักงาน</option><option value="MANAGER">Manager</option></select>
+            <button id="nuSave">บันทึก</button>
+          </div>
+        </div>
+        <div class="card" style="padding:6px 14px 14px"><div style="overflow:auto"><table>
+          <thead><tr><th>ชื่อผู้ใช้</th><th>บทบาท</th><th>ชื่อ-นามสกุล</th><th>ตำแหน่ง</th><th>ลงทะเบียน</th><th>เข้าระบบล่าสุด</th><th>สถานะ</th><th></th></tr></thead>
+          <tbody id="userRows"></tbody></table></div></div>
+      </div>
+
+      <!-- ลายเซ็นของฉัน -->
+      <div id="tab-me" class="hidden">
+        <div class="pagehead"><div><h2>ลายเซ็นของฉัน</h2></div></div>
+        <div class="card accent" style="max-width:560px">
+          <div id="meInfo"></div>
+          <button class="soft" id="btnReRegister" style="margin-top:14px">ลงทะเบียนลายเซ็นใหม่</button>
+        </div>
+      </div>
+    </main>
+  </div>
+  <div id="printArea"></div>
+
+
+  <?!= include_('Common') ?>
+  <?!= include_('Stamp') ?>
+  <script>
+    var APP_URL = <?= appUrl ?>, BRANCH = <?= branch ?>;
+    var token = sessionStorage.getItem('staffToken'), me = null, all = [], dash = null, shopFilter = '', regPad = null, upCtx = null, selected = {};
+    $('brand').innerHTML = brandBar(BRANCH); $('brand2').innerHTML = brandBar(BRANCH);
+
+    function shopName(n) { return String(n || '').replace(/^Dealer\s+/, ''); }
+    function view(v) { $('vGate').classList.toggle('hidden', v === 'vMain'); ['vLogin', 'vRegister', 'vMain'].forEach(function (x) { $(x).classList.toggle('hidden', x !== v); }); window.scrollTo(0, 0); }
+    function tab(t) {
+      Array.prototype.forEach.call(document.querySelectorAll('.nav button'), function (b) { b.classList.toggle('on', b.dataset.tab === t); });
+      ['dash', 'docs', 'users', 'me'].forEach(function (x) { $('tab-' + x).classList.toggle('hidden', x !== t); });
+      if (t === 'dash') loadDash(); if (t === 'docs') loadDocs(); if (t === 'users') loadUsers(); if (t === 'me') renderMe();
+    }
+    Array.prototype.forEach.call(document.querySelectorAll('.nav button'), function (b) { b.onclick = function () { tab(b.dataset.tab); }; });
+
+    /* ---------- เข้าระบบ ---------- */
+    async function doLogin() {
+      $('loginErr').textContent = '';
+      try {
+        var r = await api('staffLogin', $('user').value, $('pw').value, deviceId());
+        token = r.token; sessionStorage.setItem('staffToken', token); $('pw').value = ''; me = r.me; route();
+      } catch (e) { $('loginErr').textContent = e.message; }
+    }
+    function route() {
+      $('meName').textContent = me.fullName || me.username; $('meRole').textContent = (me.role === 'MANAGER' ? 'Manager' : 'พนักงาน') + (me.position ? ' · ' + me.position : ''); $('meAv').textContent = (me.fullName || me.username || '?').replace(/^(นาย|นางสาว|นาง|น\.ส\.)\s*/, '').charAt(0).toUpperCase();
+      Array.prototype.forEach.call(document.querySelectorAll('.mgr'), function (el) { el.classList.toggle('hidden', me.role !== 'MANAGER'); });
+      if (!me.registered || me.mustChangePassword) return showRegister(false);
+      view('vMain'); tab('dash');
+    }
+    $('btnLogin').onclick = doLogin;
+    $('pw').onkeydown = function (e) { if (e.key === 'Enter') doLogin(); };
+    $('btnLogout').onclick = function () { api('logout', token).catch(function () {}); sessionStorage.clear(); location.reload(); };
+
+    /* ---------- ลงทะเบียนลายเซ็น ---------- */
+    function showRegister(isRedo) {
+      view('vRegister');
+      $('regSlot').textContent = me.role === 'MANAGER' ? 'ผู้มีอำนาจลงนาม' : 'ผู้รับสินค้า/Receiver';
+      $('regName').value = me.fullName || ''; $('regPos').value = me.position || '';
+      $('regPwBox').classList.toggle('hidden', !me.mustChangePassword);
+      $('regCancel').classList.toggle('hidden', !isRedo); $('regErr').textContent = '';
+      regPad = new SigPad($('regSig'), drawPreview);
+      $('regClear').onclick = function () { regPad.clear(); };
+    }
+    /** รวมลายเซ็น + (ชื่อ) ตำแหน่ง เป็นรูปเดียว ขนาดพอดีช่องเซ็นบนเอกสาร */
+    /** บนเอกสารใช้ "ลายเซ็นล้วน" (ไม่พิมพ์ชื่อ/ตำแหน่ง) */
+    function makeSigCard() {
+      if (regPad.isEmpty()) { var e = document.createElement('canvas'); e.width = 80; e.height = 40; return e; }
+      return regPad.trimmed();
+    }
+    function drawPreview() {
+      if (!regPad) return;
+      var card = makeSigCard(), p = $('regPreview');
+      p.width = card.width; p.height = card.height; p.style.width = (48 * card.width / card.height) + 'px'; p.getContext('2d').drawImage(card, 0, 0);
+    }
+    
+    $('regCancel').onclick = function () { view('vMain'); tab('me'); };
+    $('regSave').onclick = async function () {
+      $('regErr').textContent = '';
+      if (regPad.isEmpty()) { $('regErr').textContent = 'กรุณาเซ็นลายมือชื่อ'; return; }
+      if (me.mustChangePassword && $('regPw1').value !== $('regPw2').value) { $('regErr').textContent = 'รหัสผ่านใหม่ทั้งสองช่องไม่ตรงกัน'; return; }
+      busy(true, 'กำลังบันทึก…');
+      try {
+        await document.fonts.ready;
+        me = await api('staffRegister', token, $('regName').value, $('regPos').value, bytesToB64(canvasToPng(makeSigCard())), me.mustChangePassword ? $('regPw1').value : '');
+        upCtx = null; toast('ลงทะเบียนเรียบร้อย'); route();
+      } catch (e) { $('regErr').textContent = e.message; } finally { busy(false); }
+    };
+    function renderMe() {
+      $('meInfo').innerHTML = '<div><b>' + esc(me.fullName) + '</b> · ' + esc(me.position) + '</div><div class="muted">ผู้ใช้ ' + esc(me.username) + ' · ' +
+        (me.role === 'MANAGER' ? 'Manager — ลายเซ็นใช้ในช่อง “ผู้มีอำนาจลงนาม”' : 'พนักงาน — ลายเซ็นใช้ในช่อง “ผู้รับสินค้า/Receiver”') +
+        '</div><div class="muted">ลงทะเบียนเมื่อ ' + esc(fmtTime(me.registeredAt)) + '</div>';
+    }
+    $('btnReRegister').onclick = function () { showRegister(true); };
+
+    /* ---------- ภาพรวมร้านค้า ---------- */
+    async function loadDash() {
+      busy(true);
+      try { dash = await api('adminDashboard', token); renderDash(); } catch (e) { toast(e.message); } finally { busy(false); }
+    }
+    function renderDash() {
+      var t = dash.totals;
+      var tiles = [['อัปโหลดวันนี้', t.uploadedToday, '', '', '⬆'], ['เอกสารทั้งหมด', t.total, '', '', '▤'], ['เซ็นแล้ว', t.signed, 'green', 'SIGNED', '✓'],
+        ['ยังไม่เซ็น', t.pending, 'red', 'NEW', '●'], ['เกิน ' + dash.overdueDays + ' วัน', t.overdue, 'amber', 'OVERDUE', '⚠'], ['เซ็นแล้ว · รอพิมพ์', t.toPrint, '', 'TOPRINT', '🖨']];
+      $('navPending').textContent = t.pending; $('navPending').classList.toggle('hidden', !t.pending);
+      $('tiles').innerHTML = tiles.map(function (x) { return '<div class="tile ' + x[2] + '" data-f="' + x[3] + '"><div class="ico">' + x[4] + '</div><div><div class="n">' + x[1] + '</div><div class="l">' + x[0] + '</div></div></div>'; }).join('');
+      Array.prototype.forEach.call(document.querySelectorAll('.tile'), function (el) { el.onclick = function () { shopFilter = ''; $('fStatus').value = el.dataset.f; tab('docs'); }; });
+      $('dashNote').textContent = 'เกินกำหนด = ยังไม่เซ็นนานเกิน ' + dash.overdueDays + ' วัน · ระบบส่งอีเมลเตือนร้านค้าให้อัตโนมัติ';
+      var f = $('dashFilter').value;
+      var shops = dash.shops.filter(function (s) { return !f || (f === 'overdue' ? s.overdue : f === 'pending' ? s.pending : !s.pending); });
+      $('shopRows').innerHTML = shops.map(function (s) {
+        var st = !s.pending ? '<span class="badge signed">✓ เซ็นครบ</span>' : s.overdue ? '<span class="badge warn">⚠ เกิน ' + dash.overdueDays + ' วัน</span>' : '<span class="badge new">● ค้างเซ็น</span>';
+        if (!s.dealerFound) st += ' <span class="badge grey">ไม่พบใน Col C</span>';
+        return '<tr class="click" data-code="' + esc(s.customerCode) + '"><td><b>' + esc(shopName(s.dealerName)) + '</b><div class="muted">' + esc(s.customerCode) + '</div></td><td>' + st + '</td>' +
+          '<td><div class="bar"><i style="width:' + Math.round(100 * s.signed / s.total) + '%"></i></div><div class="muted">เซ็นแล้ว ' + s.signed + '/' + s.total + '</div></td><td class="num">' + (s.pending ? '<b style="color:var(--red)">' + s.pending + '</b>' : 0) + '</td>' +
+          '<td class="num">' + (s.overdue ? '<b style="color:var(--amber)">' + s.overdue + '</b>' : 0) + '</td><td class="num">' + (s.pending ? s.oldestPendingDays + ' วัน' : '-') + '</td>' +
+          '<td>' + esc(fmtTime(s.lastUploadAt)) + '</td><td>' + esc(s.lastSignedAt ? fmtTime(s.lastSignedAt) : '-') + '</td></tr>';
+      }).join('') || '<tr><td colspan="9" class="muted" style="text-align:center">ยังไม่มีข้อมูล</td></tr>';
+      Array.prototype.forEach.call(document.querySelectorAll('#shopRows tr.click'), function (tr) { tr.onclick = function () { shopFilter = tr.dataset.code; $('fStatus').value = ''; tab('docs'); }; });
+    }
+    $('dashFilter').onchange = renderDash; $('dashRefresh').onclick = loadDash;
+
+    /* ---------- เอกสาร ---------- */
+    async function loadDocs() {
+      busy(true);
+      try { all = await api('adminListInvoices', token); selected = {}; renderDocs(); } catch (e) { toast(e.message); } finally { busy(false); }
+      ensureUploadCtx(false);
+    }
+    function filtered() {
+      var q = $('q').value.trim().toLowerCase(), f = $('fStatus').value;
+      return all.filter(function (i) {
+        if (shopFilter && i.customerCode !== shopFilter) return false;
+        if (f === 'NEW' && i.status !== 'NEW') return false;
+        if (f === 'SIGNED' && i.status !== 'SIGNED') return false;
+        if (f === 'OVERDUE' && !i.overdue) return false;
+        if (f === 'TOPRINT' && !(i.status === 'SIGNED' && !i.printCount)) return false;
+        if (f === 'NOMATCH' && i.dealerFound) return false;
+        return !q || [i.invoiceNo, i.dealerName, i.customerCode, i.fileName].join(' ').toLowerCase().indexOf(q) >= 0;
+      });
+    }
+    function renderDocs() {
+      var list = filtered();
+      var chip = $('shopChip'); chip.classList.toggle('hidden', !shopFilter);
+      if (shopFilter) { var s = all.filter(function (i) { return i.customerCode === shopFilter; })[0]; chip.textContent = (s ? shopName(s.dealerName) : shopFilter) + '  ✕'; }
+      $('counts').textContent = '· แสดง ' + list.length + ' จาก ' + all.length + ' รายการ';
+      $('rows').innerHTML = list.map(function (i) {
+        var signed = i.status === 'SIGNED';
+        var st = signed ? '<span class="badge signed">✓ เซ็นแล้ว</span>' : (i.overdue ? '<span class="badge warn">⚠ เกินกำหนด</span>' : '<span class="badge new">● ยังไม่เซ็น</span>') + (i.viewedAt ? '<div class="muted">เปิดดูแล้ว</div>' : '');
+        var mail = signed ? ({ SENT: '<span class="badge signed">ส่งแล้ว</span>', NO_EMAIL: '<span class="badge grey">ไม่มีอีเมล</span>', ERROR: '<span class="badge warn">ส่งไม่สำเร็จ</span>' }[i.emailStatus] || '-')
+          : (i.reminderCount ? '<span class="muted">เตือนแล้ว ' + i.reminderCount + ' ครั้ง</span>' : '-');
+        return '<tr data-id="' + esc(i.id) + '"><td>' + (signed ? '<input type="checkbox" class="sel"' + (selected[i.id] ? ' checked' : '') + '>' : '') + '</td><td>' + st + '</td>' +
+          '<td><b>' + esc(i.invoiceNo || '-') + '</b></td>' +
+          '<td>' + (i.dealerFound ? esc(shopName(i.dealerName)) : '<span class="badge warn">ไม่พบ ' + esc(i.customerCode) + ' ใน Col C</span>') + '</td>' +
+          '<td>' + esc(i.docDate) + '</td><td class="num">' + esc(i.total) + '</td>' +
+          '<td>' + esc(fmtTime(i.uploadedAt)) + '<div class="muted">' + esc(i.uploadedByName || '') + '</div></td>' +
+          '<td class="num">' + (signed ? '-' : i.ageDays + ' วัน') + '</td><td>' + esc(signed ? fmtTime(i.signedAt) : '-') + '</td><td>' + mail + '</td>' +
+          '<td>' + (i.printCount ? '<span class="muted">✓ ' + esc(fmtDate(i.printedAt)) + '</span>' : '-') + '</td>' +
+          '<td style="white-space:nowrap">' + (signed ? '<button class="sm" data-act="print">🖨 พิมพ์</button> ' : '<button class="soft sm" data-act="link">🔗 ลิงก์</button> ') +
+          '<select class="sm more" style="width:auto;padding:5px 8px;font-size:13px"><option value="">⋯</option>' +
+            '<option value="original">ดาวน์โหลดต้นฉบับ (ไม่มีลายเซ็น)</option><option value="prepared">ดาวน์โหลดฉบับก่อนร้านเซ็น</option>' +
+            (signed ? '<option value="signed">ดาวน์โหลดฉบับเซ็นครบ</option><option value="customer">ดาวน์โหลดต้นฉบับลูกค้า</option><option value="resend">ส่งอีเมลต้นฉบับลูกค้าอีกครั้ง</option>' : '<option value="link">คัดลอกลิงก์ให้ร้านค้า</option>') +
+            (me.role === 'MANAGER' ? '<option value="del">ลบเอกสาร</option>' : '') + '</select></td></tr>';
+      }).join('') || '<tr><td colspan="12" class="muted" style="text-align:center">ไม่มีรายการ</td></tr>';
+      updateSel();
+    }
+    function updateSel() {
+      var n = Object.keys(selected).length; $('selCount').textContent = n;
+      $('btnPrintSel').disabled = $('btnDlSel').disabled = !n;
+    }
+    $('rows').onchange = function (e) {
+      var tr = e.target.closest('tr'); if (!tr) return; var id = tr.dataset.id;
+      if (e.target.classList.contains('sel')) { if (e.target.checked) selected[id] = 1; else delete selected[id]; updateSel(); }
+      if (e.target.classList.contains('more')) { var v = e.target.value; e.target.value = ''; if (v) act(id, v); }
+    };
+    $('rows').onclick = function (e) { var b = e.target.closest('button'); if (b) act(b.closest('tr').dataset.id, b.dataset.act); };
+    $('selAll').onchange = function () {
+      var on = this.checked; selected = {};
+      if (on) filtered().forEach(function (i) { if (i.status === 'SIGNED') selected[i.id] = 1; });
+      renderDocs();
+    };
+    $('shopChip').onclick = function () { shopFilter = ''; renderDocs(); };
+    $('q').oninput = renderDocs; $('fStatus').onchange = renderDocs;
+
+    async function act(id, a) {
+      var inv = all.filter(function (x) { return x.id === id; })[0];
+      try {
+        if (a === 'link') { await copy(APP_URL + '?inv=' + encodeURIComponent(id)); toast('คัดลอกลิงก์แล้ว — ส่งให้ร้านค้าได้เลย'); }
+        else if (a === 'print') await printCopies([id], true);
+        else if (a === 'resend') { busy(true, 'กำลังส่งอีเมล…'); var r = await api('adminResendEmail', token, id); toast(r.sent ? 'ส่งไปที่ ' + r.to : 'ส่งไม่ได้: ' + r.reason); await loadDocs(); }
+        else if (a === 'del') { if (!confirm('ลบเอกสาร INV ' + inv.invoiceNo + ' ? (ไฟล์จะถูกย้ายไปถังขยะ)')) return; busy(true); await api('adminDelete', token, id); await loadDocs(); }
+        else { busy(true); var f = await api('adminGetPdf', token, id, a); downloadBytes(b64ToBytes(f.base64), f.name); }
+      } catch (e) { toast(e.message); } finally { busy(false); }
+    }
+    async function copy(text) {
+      try { await navigator.clipboard.writeText(text); }
+      catch (e) { var t = document.createElement('textarea'); t.value = text; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); }
+    }
+
+    /* ---------- พิมพ์ เฉพาะสำเนาบัญชี / สำเนาคลังสินค้า ---------- */
+    async function buildCopiesPdf(ids) {
+      var bytesList = [], pagesList = [];
+      for (var k = 0; k < ids.length; k++) {
+        busy(true, 'กำลังเตรียมเอกสาร ' + (k + 1) + '/' + ids.length + '…');
+        var f = await api('adminGetPdf', token, ids[k], 'signed'), bytes = b64ToBytes(f.base64);
+        var n = (await PDFLib.PDFDocument.load(bytes, { updateMetadata: false })).getPageCount();
+        var idx = PdfLogic.copyPages(f.pageLabels, n);
+        if (idx.length) { bytesList.push(bytes); pagesList.push(idx); }
+      }
+      if (!bytesList.length) throw new Error('ไม่พบหน้าสำเนาบัญชี/สำเนาคลังสินค้า');
+      return PdfLogic.subset(PDFLib, bytesList, pagesList);
+    }
+    async function printCopies(ids, doPrint) {
+      busy(true, 'กำลังเตรียมเอกสาร…');
+      try {
+        var pdf = await buildCopiesPdf(ids);
+        if (!doPrint) { downloadBytes(pdf, 'สำเนาบัญชี-คลัง_' + ids.length + 'ใบ.pdf'); }
+        else {
+          busy(true, 'กำลังเตรียมหน้าพิมพ์…');
+          var area = $('printArea'); area.innerHTML = '';
+          var doc = await pdfjsLib.getDocument({ data: pdf.slice() }).promise;
+          for (var p = 1; p <= doc.numPages; p++) {
+            var page = await doc.getPage(p), vp = page.getViewport({ scale: 2.5 });
+            var c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height;
+            await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+            var img = new Image(); img.src = c.toDataURL('image/jpeg', 0.92); area.appendChild(img);
+            await img.decode();
+          }
+          busy(false);
+          window.print();
+          area.innerHTML = '';
+        }
+        await api('adminMarkPrinted', token, ids);
+        all.forEach(function (i) { if (ids.indexOf(i.id) >= 0) { i.printCount = (i.printCount || 0) + 1; i.printedAt = new Date().toISOString().slice(0, 19); } });
+        renderDocs();
+      } finally { busy(false); }
+    }
+    $('btnPrintSel').onclick = function () { printCopies(Object.keys(selected), true).catch(function (e) { toast(e.message); }); };
+    $('btnDlSel').onclick = function () { printCopies(Object.keys(selected), false).catch(function (e) { toast(e.message); }); };
+
+    /* ---------- อัปโหลด ---------- */
+    async function ensureUploadCtx(throwErr) {
+      if (upCtx) return upCtx;
+      try {
+        upCtx = await api('adminUploadContext', token);
+        upCtx.receiver = b64ToBytes(upCtx.receiverPng); upCtx.manager = b64ToBytes(upCtx.managerPng);
+        $('upCtx').innerHTML = '<div><img src="data:image/png;base64,' + upCtx.receiverPng + '"> Receiver: ' + esc(upCtx.me.fullName) + '</div><div><img src="data:image/png;base64,' + upCtx.managerPng + '"> ผู้มีอำนาจลงนาม: ' + esc(upCtx.manager.fullName) + '</div><div>📅 วันที่ในเอกสาร: <b>' + esc(upCtx.today) + '</b></div>';
+        $('upCtx').style.color = '';
+        return upCtx;
+      } catch (e) { $('upCtx').innerHTML = '⚠ ' + esc(e.message); $('upCtx').style.color = 'var(--red)'; if (throwErr) throw e; }
+    }
+    async function uploadFiles(files) {
+      for (var k = 0; k < files.length; k++) {
+        var f = files[k], line = document.createElement('div');
+        line.textContent = '⏳ ' + f.name; $('uploadLog').prepend(line);
+        try {
+          var ctx = await ensureUploadCtx(true);
+          if (f.type && f.type !== 'application/pdf') throw new Error('ไม่ใช่ไฟล์ PDF');
+          var bytes = new Uint8Array(await f.arrayBuffer());
+          var meta = await PdfLogic.extract(pdfjsLib, bytes.slice());
+          var prepared = await PdfLogic.stamp(PDFLib, bytes, { receiver: ctx.receiver, manager: ctx.manager }, meta.anchors, ctx.today);
+          var r = await api('adminUpload', token, f.name, bytesToB64(bytes), bytesToB64(prepared), meta, ctx.today);
+          line.innerHTML = '✅ ' + esc(f.name) + ' → INV <b>' + esc(r.invoice.invoiceNo) + '</b> · ' +
+            (r.dealerFound ? esc(r.invoice.dealerName) : '<span class="badge warn">ไม่พบ Customer Code ' + esc(r.invoice.customerCode) + ' ในคอลัมน์ C</span>');
+        } catch (e) { line.innerHTML = '❌ ' + esc(f.name) + ' — <span style="color:var(--red)">' + esc(e.message) + '</span>'; }
+      }
+      await loadDocs();
+    }
+    $('file').onchange = function () { uploadFiles(Array.prototype.slice.call(this.files)); this.value = ''; };
+    var drop = $('drop');
+    drop.ondragover = function (e) { e.preventDefault(); drop.classList.add('over'); };
+    drop.ondragleave = function () { drop.classList.remove('over'); };
+    drop.ondrop = function (e) { e.preventDefault(); drop.classList.remove('over'); uploadFiles(Array.prototype.slice.call(e.dataTransfer.files)); };
+
+    /* ---------- พนักงาน (Manager) ---------- */
+    async function loadUsers() {
+      try { renderUsers(await api('adminListUsers', token)); } catch (e) { toast(e.message); }
+    }
+    function renderUsers(users) {
+      $('userRows').innerHTML = users.map(function (u) {
+        return '<tr data-u="' + esc(u.username) + '"><td><b>' + esc(u.username) + '</b></td><td>' + (u.role === 'MANAGER' ? 'Manager' : 'พนักงาน') + '</td>' +
+          '<td>' + esc(u.fullName || '-') + '</td><td>' + esc(u.position || '-') + '</td>' +
+          '<td>' + (u.registered ? '<span class="badge signed">✓ ' + esc(fmtDate(u.registeredAt)) + '</span>' : '<span class="badge new">ยังไม่ลงทะเบียน</span>') + '</td>' +
+          '<td>' + esc(fmtTime(u.lastLoginAt)) + '</td><td>' + (u.active ? 'ใช้งาน' : '<span class="badge grey">ปิดใช้งาน</span>') + '</td>' +
+          '<td style="white-space:nowrap"><button class="light sm" data-a="reset">รีเซ็ตรหัส</button> ' +
+          (u.username === me.username ? '' : '<button class="light sm" data-a="' + (u.active ? 'off' : 'on') + '">' + (u.active ? 'ปิดใช้งาน' : 'เปิดใช้งาน') + '</button>') + '</td></tr>';
+      }).join('');
+    }
+    $('userRows').onclick = async function (e) {
+      var b = e.target.closest('button'); if (!b) return; var u = b.closest('tr').dataset.u;
+      try {
+        if (b.dataset.a === 'reset') {
+          var pw = prompt('รหัสผ่านชั่วคราวใหม่ของ ' + u + ' (อย่างน้อย 6 ตัว)'); if (!pw) return;
+          var role = b.closest('tr').children[1].textContent === 'Manager' ? 'MANAGER' : 'STAFF';
+          renderUsers(await api('adminSaveUser', token, u, pw, role)); toast('รีเซ็ตแล้ว — ผู้ใช้ต้องตั้งรหัสใหม่ตอนเข้าระบบ');
+        } else renderUsers(await api('adminSetUserActive', token, u, b.dataset.a === 'on'));
+      } catch (err) { toast(err.message); }
+    };
+    $('nuSave').onclick = async function () {
+      try { renderUsers(await api('adminSaveUser', token, $('nuUser').value, $('nuPw').value, $('nuRole').value)); $('nuUser').value = $('nuPw').value = ''; toast('บันทึกแล้ว'); }
+      catch (e) { toast(e.message); }
+    };
+
+    if (token) api('staffMe', token).then(function (u) { me = u; route(); }).catch(function () { view('vLogin'); }); else view('vLogin');
+  </script>
+</body>
+</html>

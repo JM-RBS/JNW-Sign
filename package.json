@@ -1,0 +1,16 @@
+{
+  "name": "dealer-esign",
+  "private": true,
+  "description": "ระบบให้ร้านค้า (Dealer) เซ็นรับทราบใบส่งของ/ใบกำกับภาษี บน Google Apps Script",
+  "scripts": {
+    "test": "node test/e2e.cjs",
+    "push": "clasp push",
+    "deploy": "clasp push && clasp deploy"
+  },
+  "devDependencies": {
+    "@google/clasp": "^2.4.2",
+    "pdf-lib": "1.17.1",
+    "pdfjs-dist": "3.11.174",
+    "playwright": "^1.40.0"
+  }
+}

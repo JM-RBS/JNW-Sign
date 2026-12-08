@@ -1,0 +1,80 @@
+<script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js" integrity="sha384-/1qUCSGwTur9vjf/z9lmu/eCUYbpOTgSjmpbMQZ1/CtX2v/WcAIKqRv+U1DUCG6e" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js" integrity="sha384-weMABwrltA6jWR8DDe9Jp5blk+tZQh7ugpCsF3JwSA53WZM9/14PjS5LAJNHNjAI" crossorigin="anonymous"></script>
+<script>
+  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]; }); }
+  function deviceId() {
+    var k = 'design_device', v = localStorage.getItem(k);
+    if (!v) { v = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now()); localStorage.setItem(k, v); }
+    return v;
+  }
+  /** เรียกฟังก์ชันฝั่งเซิร์ฟเวอร์แบบ Promise */
+  function api(fn) {
+    var args = Array.prototype.slice.call(arguments, 1);
+    return new Promise(function (resolve, reject) {
+      google.script.run.withSuccessHandler(resolve).withFailureHandler(function (e) {
+        var msg = String((e && e.message) || e).replace(/^(Exception|Error):\s*/, '');
+        if (/SESSION_EXPIRED/.test(msg)) { sessionStorage.clear(); toast('หมดเวลาการใช้งาน กรุณาเข้าระบบใหม่'); setTimeout(function () { location.reload(); }, 1200); }
+        reject(new Error(msg));
+      })[fn].apply(null, args);
+    });
+  }
+  function toast(msg) { var t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t); setTimeout(function () { t.remove(); }, 3200); }
+  function busy(on, msg) {
+    var o = $('busy'); if (!o) { o = document.createElement('div'); o.id = 'busy'; o.className = 'overlay'; document.body.appendChild(o); }
+    o.textContent = msg || 'กำลังโหลด…'; o.classList.toggle('hidden', !on);
+  }
+  function b64ToBytes(b64) { var bin = atob(b64), u = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; }
+  function bytesToB64(bytes) { var s = '', ch = 0x8000; for (var i = 0; i < bytes.length; i += ch) s += String.fromCharCode.apply(null, bytes.subarray(i, i + ch)); return btoa(s); }
+  function fmtTime(iso) { if (!iso) return '-'; var p = iso.split('T'), d = p[0].split('-'); return d[2] + '/' + d[1] + '/' + d[0] + ' ' + (p[1] || '').slice(0, 5); }
+  function fmtDate(iso) { return iso ? fmtTime(iso).slice(0, 10) : '-'; }
+  function downloadBytes(bytes, name) {
+    var url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+    var a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 5000);
+  }
+  async function renderPdf(bytes, container) {
+    container.innerHTML = '';
+    var doc = await pdfjsLib.getDocument({ data: bytes.slice() }).promise;
+    for (var p = 1; p <= doc.numPages; p++) {
+      var page = await doc.getPage(p), vp = page.getViewport({ scale: 2 });
+      var c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height; container.appendChild(c);
+      await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+    }
+  }
+  function brandBar(branch) {
+    return '<div class="brand"><span class="jm">Jaymart</span><span class="mb">MOBILE</span><span class="br">' + esc(branch) + '</span></div>';
+  }
+
+  /** กรอบเซ็นลายมือ */
+  function SigPad(canvas, onChange) {
+    var ctx, drawing = false, last = null, dirty = false, bbox = null;
+    function resize() {
+      var r = canvas.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.max(1, r.width * dpr); canvas.height = Math.max(1, r.height * dpr);
+      ctx = canvas.getContext('2d'); ctx.scale(dpr, dpr);
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#0d1f80'; ctx.fillStyle = '#0d1f80'; ctx.lineWidth = 2.6;
+      dirty = false; bbox = null; onChange && onChange();
+    }
+    function pos(e) { var r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+    function grow(p) { bbox = bbox ? { x0: Math.min(bbox.x0, p.x), y0: Math.min(bbox.y0, p.y), x1: Math.max(bbox.x1, p.x), y1: Math.max(bbox.y1, p.y) } : { x0: p.x, y0: p.y, x1: p.x, y1: p.y }; }
+    canvas.onpointerdown = function (e) { e.preventDefault(); canvas.setPointerCapture(e.pointerId); drawing = true; last = pos(e); grow(last); ctx.beginPath(); ctx.arc(last.x, last.y, 1.2, 0, 7); ctx.fill(); };
+    canvas.onpointermove = function (e) { if (!drawing) return; e.preventDefault(); var p = pos(e); ctx.beginPath(); ctx.moveTo(last.x, last.y); ctx.lineTo(p.x, p.y); ctx.stroke(); last = p; grow(p); dirty = true; onChange && onChange(); };
+    canvas.onpointerup = canvas.onpointercancel = function () { drawing = false; };
+    this.clear = resize;
+    this.isEmpty = function () { return !dirty || !bbox || (bbox.x1 - bbox.x0 < 15 && bbox.y1 - bbox.y0 < 15); };
+    /** ตัดขอบว่างแล้วคืนเป็น canvas */
+    this.trimmed = function () {
+      var dpr = window.devicePixelRatio || 1, pad = 6;
+      var x = Math.max(0, (bbox.x0 - pad) * dpr), y = Math.max(0, (bbox.y0 - pad) * dpr);
+      var w = Math.min(canvas.width - x, (bbox.x1 - bbox.x0 + 2 * pad) * dpr), h = Math.min(canvas.height - y, (bbox.y1 - bbox.y0 + 2 * pad) * dpr);
+      var o = document.createElement('canvas'); o.width = w; o.height = h; o.getContext('2d').drawImage(canvas, x, y, w, h, 0, 0, w, h);
+      return o;
+    };
+    this.toPngBytes = function () { return canvasToPng(this.trimmed()); };
+    resize();
+  }
+  function canvasToPng(c) { return b64ToBytes(c.toDataURL('image/png').split(',')[1]); }
+</script>

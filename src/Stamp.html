@@ -1,0 +1,125 @@
+<script>
+/* ===== Shared PDF logic (Admin + Dealer pages, and test/) ===== */
+var PdfLogic = (function () {
+  // ช่องเซ็น 3 ช่อง: ร้านค้า = Deliver, พนักงานที่อัปโหลด = Receiver, Manager = ผู้มีอำนาจลงนาม
+  var ROLES = [
+    { role: 'deliver',  re: /ผู้ส่งสินค้า\s*\/\s*Deliver/i },
+    { role: 'receiver', re: /ผู้รับสินค้า\s*\/\s*Receiver/i },
+    { role: 'manager',  re: /ผู้มีอำนาจลงนาม/ }
+  ];
+  var DATE_LABEL = /วันที่\s*\/\s*Date\s*\.{3,}/i;
+  var PAGE_LABEL = /(ต้นฉบับลูกค้า|สำเนาบัญชี|สำเนาคลังสินค้า|ต้นฉบับ\S*|สำเนา\S*)/;
+
+  function norm(s) { return String(s || '').replace(/\s+/g, ' ').trim(); }
+
+  /** อ่านข้อมูลจาก PDF: Customer Code, เลขที่เอกสาร, วันที่, ยอดรวม, ชื่อหน้า (ต้นฉบับ/สำเนา) และตำแหน่งช่องเซ็นทุกหน้า */
+  async function extract(pdfjsLib, bytes) {
+    var doc = await pdfjsLib.getDocument({ data: bytes }).promise;
+    var info = { pages: doc.numPages, customerCodes: [], invoiceNo: '', docDate: '', total: '', anchors: [], pageLabels: [] };
+    for (var p = 1; p <= doc.numPages; p++) {
+      var page = await doc.getPage(p);
+      var items = (await page.getTextContent()).items.map(function (it) {
+        return { s: norm(it.str), x: it.transform[4], y: it.transform[5], w: it.width };
+      }).filter(function (it) { return it.s; });
+
+      var label = '';
+      items.forEach(function (it) {
+        var m = it.s.match(/Customer\s*Code\s*:?\s*(\d{6,})/i);
+        if (m && info.customerCodes.indexOf(m[1]) < 0) info.customerCodes.push(m[1]);
+        if (!info.invoiceNo) { var b = it.s.match(/^\*(\d{8,20})\*$/); if (b) info.invoiceNo = b[1]; }
+        if (!info.docDate) { var d = it.s.match(/Date\s*:\s*(\d{1,2}\/\d{1,2}\/\d{2,4})/i); if (d) info.docDate = d[1]; }
+        if (!label && it.y > 700) { var l = it.s.match(PAGE_LABEL); if (l) label = l[1]; }
+        if (!info.total && /Total/i.test(it.s) && /รวม/.test(it.s)) {
+          var right = items.filter(function (o) { return Math.abs(o.y - it.y) < 3 && o.x > it.x && /^[\d,]+\.\d{2}$/.test(o.s); });
+          if (right.length) info.total = right[right.length - 1].s;
+        }
+      });
+      info.pageLabels.push(label);
+      if (!info.invoiceNo) {
+        var noLbl = items.filter(function (it) { return /N[0O]\.\s*:/.test(it.s); })[0];
+        if (noLbl) {
+          var cand = items.filter(function (o) { return /^\d{10,20}$/.test(o.s) && o.y < noLbl.y && noLbl.y - o.y < 25; })[0];
+          if (cand) info.invoiceNo = cand.s;
+        }
+      }
+      ROLES.forEach(function (R) {
+        items.filter(function (it) { return R.re.test(it.s); }).forEach(function (lbl) {
+          var cx = lbl.x + lbl.w / 2;
+          var line = items.filter(function (o) { return /^\.{10,}$/.test(o.s) && o.y > lbl.y && o.y - lbl.y < 40 && o.x <= cx && o.x + o.w >= cx; })[0];
+          var date = items.filter(function (o) { return DATE_LABEL.test(o.s) && o.y < lbl.y && lbl.y - o.y < 40 && o.x <= cx && o.x + o.w >= cx; })[0];
+          info.anchors.push({
+            role: R.role, page: p - 1,
+            sig: { cx: cx, baseY: line ? line.y + 1 : lbl.y + 16, maxW: line ? Math.min(line.w, 130) : 110 },
+            date: date ? { x: date.x, y: date.y, w: date.w, s: date.s } : null
+          });
+        });
+      });
+    }
+    return info;
+  }
+
+  function isCustomerPage(label) { return /ต้นฉบับ/.test(label || ''); }
+  /** หน้าที่เป็น "ต้นฉบับลูกค้า" (ส่งอีเมลให้ร้านค้า) — ถ้าไม่พบชื่อหน้า ใช้หน้าแรก */
+  function customerPages(labels) {
+    var idx = []; (labels || []).forEach(function (l, i) { if (isCustomerPage(l)) idx.push(i); });
+    return idx.length ? idx : [0];
+  }
+  /** หน้าสำเนา (บัญชี/คลังสินค้า) สำหรับพิมพ์ = ทุกหน้าที่ไม่ใช่ต้นฉบับลูกค้า */
+  function copyPages(labels, nPages) {
+    var cust = customerPages(labels), idx = [];
+    for (var i = 0; i < nPages; i++) if (cust.indexOf(i) < 0) idx.push(i);
+    return idx;
+  }
+
+  /**
+   * วางลายเซ็น/วันที่ทับบนหน้าเดิม (ไม่แก้เนื้อหาเดิม)
+   * sigs = { deliver: pngBytes, receiver: pngBytes, manager: pngBytes } — ใส่เฉพาะที่ต้องการ
+   * dateStr = 'dd/mm/yyyy' หรือ null (ไม่เขียนวันที่)
+   */
+  async function stamp(PDFLib, pdfBytes, sigs, anchors, dateStr) {
+    var pdf = await PDFLib.PDFDocument.load(pdfBytes, { updateMetadata: false });
+    var imgs = {};
+    for (var k in sigs) if (sigs[k]) imgs[k] = await pdf.embedPng(sigs[k]);
+    var font = await pdf.embedFont(PDFLib.StandardFonts.Helvetica);
+    var ink = PDFLib.rgb(0.05, 0.12, 0.5);
+    var pages = pdf.getPages();
+    anchors.forEach(function (a) {
+      var page = pages[a.page]; if (!page) return;
+      var png = imgs[a.role || 'deliver'];
+      if (png) {
+        var sc = Math.min(a.sig.maxW / png.width, 30 / png.height);
+        var w = png.width * sc, h = png.height * sc;
+        page.drawImage(png, { x: a.sig.cx - w / 2, y: a.sig.baseY + 1.5, width: w, height: h });
+      }
+      if (a.date && dateStr) {
+        var parts = dateStr.split('/');
+        var dots = a.date.s.replace(/^.*?Date\s*/i, '');
+        var prefixRatio = (a.date.s.length - dots.length) / a.date.s.length;
+        var dotsX = a.date.x + a.date.w * prefixRatio + 4, dotsW = a.date.w * (1 - prefixRatio) - 4;
+        var total = dots.length, acc = 0, size = 8.5;
+        dots.split('/').forEach(function (seg, i) {
+          var segX = dotsX + dotsW * (acc / total), segW = dotsW * (seg.length / total);
+          var t = parts[i] || '', tw = font.widthOfTextAtSize(t, size);
+          page.drawText(t, { x: segX + (segW - tw) / 2, y: a.date.y + 1.5, size: size, font: font, color: ink });
+          acc += seg.length + 1;
+        });
+      }
+    });
+    return await pdf.save({ useObjectStreams: false, updateFieldAppearances: false });
+  }
+
+  /** สร้าง PDF ใหม่จากบางหน้า (หน้าเหมือนเดิมทุกอย่าง) — ใช้แยกต้นฉบับลูกค้า / สำเนาสำหรับพิมพ์ */
+  async function subset(PDFLib, pdfBytesList, pageIdxList) {
+    var out = await PDFLib.PDFDocument.create();
+    for (var n = 0; n < pdfBytesList.length; n++) {
+      var src = await PDFLib.PDFDocument.load(pdfBytesList[n], { updateMetadata: false });
+      var pages = await out.copyPages(src, pageIdxList[n]);
+      pages.forEach(function (pg) { out.addPage(pg); });
+    }
+    return await out.save({ useObjectStreams: false });
+  }
+
+  return { extract: extract, stamp: stamp, subset: subset, customerPages: customerPages, copyPages: copyPages, ROLES: ROLES };
+})();
+if (typeof module !== 'undefined') module.exports = PdfLogic;
+</script>
