@@ -112,6 +112,8 @@
   .tabs { display:flex; gap:6px; margin:20px 0 14px; flex-wrap:wrap; }
   .tabs button { background:#fff; color:var(--ink); border:1px solid var(--line); }
   .tabs button.on { background:var(--red); color:#fff; border-color:var(--red); }
+  @keyframes flashrow { from { background:#bbf7d0; } to { background:transparent; } }
+  tr.flash td { animation:flashrow 2.4s ease-out; }
   .tiles { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:12px; margin-bottom:14px; }
   .tile { background:#fff; border:1px solid var(--line); border-radius:14px; padding:14px 16px; cursor:pointer; }
   .tile .n { font-size:28px; font-weight:700; line-height:1.2; }
@@ -248,7 +250,7 @@
         <div id="stageBanner" class="banner"></div>
         <div id="rvModal" class="modal-bg hidden"><div class="modal" id="reviewBox">
           <div class="row" style="justify-content:space-between"><b>ตรวจทานก่อนยืนยัน</b><button class="light sm" id="btnRvClose">ปิด</button></div>
-          <div style="margin-top:8px">✉ ส่งต้นฉบับลูกค้าไปที่ <b id="rvEmail"></b> <button class="light sm" id="btnEditEmail" style="margin-left:6px">แก้ไขอีเมล</button></div>
+          <div style="margin-top:8px">✉ เมื่อกดยืนยัน ระบบจะส่งต้นฉบับลูกค้าไปที่ <b id="rvEmail"></b> <button class="light sm" id="btnEditEmail" style="margin-left:6px">แก้ไขอีเมล</button></div>
           <div id="editEmail" class="hidden" style="margin-top:10px">
             <label class="f" for="newEmail">อีเมลใหม่</label>
             <div class="row"><input id="newEmail" type="email" inputmode="email" autocapitalize="off" placeholder="example@email.com" style="flex:1;min-width:200px"><button id="btnChgSend" class="soft">ส่งรหัส OTP</button></div>
@@ -376,7 +378,7 @@
 
       <!-- เอกสาร -->
       <div id="tab-docs" class="hidden">
-        <div class="pagehead"><div><h2>เอกสาร</h2><p class="sub">ติดตามสถานะ พิมพ์สำเนา และคัดลอกข้อความส่งร้านค้า</p></div></div>
+        <div class="pagehead"><div><h2>เอกสาร</h2><p class="sub" id="docSubHead"></p></div></div>
         <div class="card" style="padding:14px">
           <div class="row" style="margin-bottom:12px">
             <input type="search" id="sq" placeholder="🔍 ค้นหา INV / ร้านค้า / รหัส" style="width:260px">
@@ -384,7 +386,7 @@
             <select id="fStatus" style="width:auto">
               <option value="">ทุกสถานะ</option><option value="NEW">ยังไม่เซ็น</option><option value="OVERDUE">เกินกำหนด</option>
               <option value="SIGNED">เซ็นแล้ว</option><option value="WAITING">รอยืนยันเสร็จสมบูรณ์</option><option value="DONE">เสร็จสมบูรณ์แล้ว</option><option value="TOPRINT">เซ็นแล้ว · ยังไม่พิมพ์</option><option value="NOMATCH">ไม่พบร้านค้า</option></select>
-            <span id="shopChip" class="badge grey hidden" style="cursor:pointer;padding:6px 12px"></span>
+            <select id="fShop" style="width:auto;max-width:240px" title="เลือกร้านค้า"></select>
             <button id="btnShopCopy" class="soft sm hidden">📋 คัดลอกข้อความค้างเซ็นของร้านนี้</button>
             <span class="muted" id="counts"></span><span class="spacer"></span>
             <button id="btnPrintSel" disabled>🖨 พิมพ์สำเนา (<span id="selCount">0</span>)</button>
@@ -706,8 +708,8 @@ var DemoApi = (function () {
         anchors: signed ? [] : st.info.anchors.filter(function (a) { return a.role === 'deliver'; }), pageLabels: st.info.pageLabels };
     },
     dealerSubmitSigned: function (t, id, signedB64, custB64) {
-      var i = find(id); i._bytes = b64ToBytes(custB64); i.stage = 'REVIEW'; i.status = 'SIGNED'; i.signedAt = new Date().toISOString(); i.emailTo = st.email; i.emailStatus = 'SENT';
-      return { ok: true, email: { sent: true, to: st.email } };
+      var i = find(id); i._bytes = b64ToBytes(custB64); i.stage = 'REVIEW'; i.status = 'SIGNED'; i.signedAt = new Date().toISOString(); i.emailTo = st.email; i.emailStatus = '';
+      return { ok: true };
     },
     dealerChangeEmailSend: function (t, id, email) {
       email = String(email || '').trim();
@@ -717,11 +719,11 @@ var DemoApi = (function () {
     },
     dealerChangeEmailVerify: function (t, id, code) {
       if (String(code).trim() !== OTP) throw new Error('รหัส OTP ไม่ถูกต้อง (โหมดทดลองใช้ ' + OTP + ')');
-      var i = find(id); st.email = st.pending; i.emailTo = st.email; return { email: st.email, mail: { sent: true } };
+      var i = find(id); st.email = st.pending; i.emailTo = st.email; return { email: st.email };
     },
     dealerConfirm: function (t, id, ack) {
       var i = find(id); if (ack !== true) throw new Error('กรุณาติ๊กยืนยันว่าตรวจสอบแล้ว');
-      i.stage = 'WAITING'; i.confirmedAt = new Date().toISOString(); return pub(i);
+      i.stage = 'WAITING'; i.confirmedAt = new Date().toISOString(); i.emailTo = st.email; i.emailStatus = 'SENT'; var o = pub(i); o.mail = { sent: true, to: st.email }; return o;
     },
     /* ปุ่มจำลองฝั่งพนักงาน: กดยืนยันเสร็จสมบูรณ์ */
     demoStaffComplete: function (t, id) { var i = find(id); i.stage = 'DONE'; i.completedAt = new Date().toISOString(); i.completedBy = 'พนักงานตัวอย่าง'; return pub(i); },
@@ -894,7 +896,7 @@ var DemoApi = (function () {
       $('demoComplete').classList.toggle('hidden', !(window.__DEMO && st === 'WAITING'));
       $('rvEmail').textContent = inv.emailTo || email || '-'; $('rvAgree').checked = false; $('btnConfirm').disabled = true;
       $('editEmail').classList.add('hidden'); $('chgOtpRow').classList.add('hidden'); $('chgErr').textContent = ''; $('cfErr').textContent = '';
-      $('emailInfo').textContent = st === 'NEW' ? '' : (inv.emailStatus === 'SENT' ? 'ส่งต้นฉบับลูกค้าไปที่ ' + (inv.emailTo || email) + ' แล้ว (ดูย้อนหลังได้เฉพาะหน้า “ต้นฉบับลูกค้า” เท่านั้น)' : 'ยังไม่ได้ส่งอีเมล — ' + (inv.emailStatus || ''));
+      $('emailInfo').textContent = st === 'NEW' ? '' : st === 'REVIEW' ? 'ยังไม่ได้ส่งอีเมล — จะส่งต้นฉบับลูกค้าไปที่ ' + (inv.emailTo || email || '-') + ' เมื่อกดยืนยัน' : (inv.emailStatus === 'SENT' ? 'ส่งต้นฉบับลูกค้าไปที่ ' + (inv.emailTo || email) + ' แล้ว (ดูย้อนหลังได้เฉพาะหน้า “ต้นฉบับลูกค้า” เท่านั้น)' : 'ยังไม่ได้ส่งอีเมล — ' + (inv.emailStatus || ''));
     }
     $('rvAgree').onchange = function () { $('btnConfirm').disabled = !this.checked; };
     $('btnEditEmail').onclick = function () { $('editEmail').classList.toggle('hidden'); $('newEmail').focus(); };
@@ -906,12 +908,12 @@ var DemoApi = (function () {
     $('chgOtp').oninput = function () { this.value = this.value.replace(/\D/g, ''); };
     $('btnChgVerify').onclick = async function () {
       $('chgErr').textContent = ''; busy(true, 'กำลังบันทึกอีเมล…');
-      try { var r = await api('dealerChangeEmailVerify', token, current.invoice.id, $('chgOtp').value); toast('เปลี่ยนอีเมลแล้ว · ส่งต้นฉบับลูกค้าไปอีเมลใหม่แล้ว'); await openDoc(current.invoice.id); }
+      try { var r = await api('dealerChangeEmailVerify', token, current.invoice.id, $('chgOtp').value); toast('เปลี่ยนอีเมลแล้ว — ระบบจะส่งต้นฉบับลูกค้าไปอีเมลนี้เมื่อกดยืนยัน'); await openDoc(current.invoice.id); }
       catch (e) { $('chgErr').textContent = e.message; } finally { busy(false); }
     };
     $('btnConfirm').onclick = async function () {
       $('cfErr').textContent = ''; busy(true);
-      try { await api('dealerConfirm', token, current.invoice.id, true); toast('ยืนยันเรียบร้อย — รอพนักงานตรวจสอบ'); await openDoc(current.invoice.id); }
+      try { var cf = await api('dealerConfirm', token, current.invoice.id, true); toast(cf && cf.mail && cf.mail.sent ? 'ยืนยันเรียบร้อย · ส่งต้นฉบับลูกค้าเข้าอีเมลแล้ว — รอพนักงานตรวจสอบ' : 'ยืนยันเรียบร้อย — รอพนักงานตรวจสอบ' + (cf && cf.mail && !cf.mail.sent ? ' (ส่งอีเมลไม่สำเร็จ: ' + cf.mail.reason + ')' : '')); await openDoc(current.invoice.id); }
       catch (e) { $('cfErr').textContent = e.message; } finally { busy(false); }
     };
     function update() { $('btnSign').disabled = !(pad && !pad.isEmpty() && $('agree').checked); }
@@ -924,7 +926,7 @@ var DemoApi = (function () {
         var signed = await PdfLogic.stamp(PDFLib, current.bytes, { deliver: png }, current.anchors, null);
         var custPdf = await PdfLogic.subset(PDFLib, [signed], [PdfLogic.customerPages(current.pageLabels)]);
         var r = await api('dealerSubmitSigned', token, current.invoice.id, bytesToB64(signed), bytesToB64(custPdf), bytesToB64(png), { ua: navigator.userAgent });
-        toast(r.email && r.email.sent ? 'ลงนามเรียบร้อย · ส่งต้นฉบับลูกค้าเข้าอีเมลแล้ว — กรุณาตรวจทานและกดยืนยัน' : 'ลงนามเรียบร้อย');
+        toast('ลงนามเรียบร้อย — กรุณาตรวจทานอีเมลและกดยืนยันเสร็จสมบูรณ์ (ระบบจะส่งต้นฉบับลูกค้าเข้าอีเมลตอนกดยืนยัน)');
         rvDismissed = false; await openDoc(current.invoice.id);
       } catch (e) { $('signErr').textContent = e.message; update(); } finally { busy(false); }
     }
@@ -955,7 +957,7 @@ var DemoApi = (function () {
       ['dash', 'docs', 'upload', 'users', 'me'].forEach(function (x) { $('tab-' + x).classList.toggle('hidden', x !== t); });
       if (t === 'dash') loadDash(); if (t === 'docs') loadDocs(); if (t === 'upload') ensureUploadCtx(false); if (t === 'users') loadUsers(); if (t === 'me') renderMe();
     }
-    Array.prototype.forEach.call(document.querySelectorAll('.nav button'), function (b) { b.onclick = function () { tab(b.dataset.tab); }; });
+    Array.prototype.forEach.call(document.querySelectorAll('.nav button'), function (b) { b.onclick = function () { if (b.dataset.tab === 'docs') { $('fMonth').dataset.init = ''; $('fStatus').value = ''; shopFilter = ''; $('sq').value = ''; } tab(b.dataset.tab); }; });
 
     /* ---------- ตำแหน่ง (ดรอปดาวน์ — ตำแหน่งที่มีคนลงแล้วจะถูกเอาออก) ---------- */
     function syncSig() { var noSig = $('regPos').value === 'Admin'; Array.prototype.forEach.call(document.querySelectorAll('#vRegister .sigpart'), function (el) { el.classList.toggle('hidden', noSig); }); $('adminNoSig').style.display = noSig ? '' : 'none'; }
@@ -1063,7 +1065,7 @@ var DemoApi = (function () {
     function renderDash() {
       var t = dash.totals;
       var tiles = [['เอกสารทั้งหมด', t.total, '', '', '▤'], ['ยังไม่เซ็น', t.pending, 'red', 'NEW', '●'], ['เกิน ' + dash.overdueDays + ' วัน', t.overdue, 'amber', 'OVERDUE', '⚠'],
-        ['รอยืนยันเสร็จสมบูรณ์', t.waiting, 'amber', 'WAITING', '⏳'], ['รอพิมพ์สำเนา', t.toPrint, '', 'TOPRINT', '🖨']];
+        ['รอยืนยันเสร็จสมบูรณ์', t.waiting, 'amber', 'WAITING', '⏳'], ['ดำเนินการเสร็จสิ้น', t.done, 'green', 'DONE', '✔'], ['รอพิมพ์สำเนา', t.toPrint, '', 'TOPRINT', '🖨']];
       $('navPending').textContent = t.pending; $('navPending').classList.toggle('hidden', !t.pending);
       $('tiles').innerHTML = tiles.map(function (x) { return '<div class="tile ' + x[2] + '" data-f="' + x[3] + '"><div class="ico">' + x[4] + '</div><div><div class="n">' + x[1] + '</div><div class="l">' + x[0] + '</div></div></div>'; }).join('');
       Array.prototype.forEach.call(document.querySelectorAll('.tile'), function (el) { el.onclick = function () { shopFilter = ''; $('fMonth').value = ''; $('fMonth').dataset.init = '1'; $('fStatus').value = el.dataset.f; tab('docs'); }; });
@@ -1084,8 +1086,8 @@ var DemoApi = (function () {
 
     /* ---------- เอกสาร ---------- */
     async function loadDocs() {
-      if (all.length) { fillMonths(); renderDocs(); } else busy(true);   // มีข้อมูลเดิม → โชว์ทันที แล้วรีเฟรชเบื้องหลัง
-      try { all = await api('adminListInvoices', token); selected = {}; fillMonths(); renderDocs(); } catch (e) { toast(e.message); } finally { busy(false); }
+      if (all.length) { fillMonths(); fillShops(); renderDocs(); } else busy(true);   // มีข้อมูลเดิม → โชว์ทันที แล้วรีเฟรชเบื้องหลัง
+      try { all = await api('adminListInvoices', token); selected = {}; fillMonths(); fillShops(); renderDocs(); } catch (e) { toast(e.message); } finally { busy(false); }
     }
     var THM = ['', 'ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
     function monthOf(i) { return String(i.uploadDate || '').slice(3); }   // MM/yyyy
@@ -1096,11 +1098,25 @@ var DemoApi = (function () {
       $('fMonth').innerHTML = '<option value="">ทุกเดือน</option>' + ms.map(function (m) { return '<option value="' + m + '">' + THM[Number(m.slice(0, 2))] + ' ' + (Number(m.slice(3)) + 543) + (m === cur ? ' (เดือนนี้)' : '') + '</option>'; }).join('');
       $('fMonth').value = keep; $('fMonth').dataset.init = '1';
     }
+    var keepIds = {};
+    function fillShops() {
+      var m = {}; all.forEach(function (i) { if (i.customerCode) m[i.customerCode] = shopName(i.dealerName || i.customerCode); });
+      var codes = Object.keys(m).sort(function (a, b) { return m[a] < m[b] ? -1 : 1; });
+      $('fShop').innerHTML = '<option value="">ทุกร้านค้า</option>' + codes.map(function (c) { return '<option value="' + esc(c) + '">' + esc(m[c]) + '</option>'; }).join('');
+      $('fShop').value = shopFilter;
+    }
+    /* บอกผู้ใช้ว่ากำลังดูอะไรอยู่ (สถานะ · เดือน · ร้าน) */
+    function updateHead() {
+      var f = $('fStatus'), mo = $('fMonth'), parts = [];
+      parts.push(f.value ? f.options[f.selectedIndex].text : 'ทุกสถานะ'); parts.push(mo.value ? mo.options[mo.selectedIndex].text.replace(' (เดือนนี้)', '') : 'ทุกเดือน'); if (shopFilter) parts.push($('fShop').options[$('fShop').selectedIndex] ? $('fShop').options[$('fShop').selectedIndex].text : shopFilter);
+      $('docSubHead').textContent = 'กำลังดู: ' + parts.join(' · ');
+    }
     function filtered() {
       var q = $('sq').value.trim().toLowerCase(), f = $('fStatus').value;
       return all.filter(function (i) {
         if (shopFilter && i.customerCode !== shopFilter) return false;
         if ($('fMonth').value && monthOf(i) !== $('fMonth').value) return false;
+        if (keepIds[i.id]) return true;   // แถวที่เพิ่งยืนยัน ให้ค้างอยู่ในรายการเดิมจนกว่าจะเปลี่ยนตัวกรอง
         if (f === 'WAITING' && i.stage !== 'WAITING') return false;
         if (f === 'DONE' && i.stage !== 'DONE') return false;
         if (f === 'NEW' && i.status !== 'NEW') return false;
@@ -1113,8 +1129,7 @@ var DemoApi = (function () {
     }
     function renderDocs() {
       var list = filtered();
-      var chip = $('shopChip'); chip.classList.toggle('hidden', !shopFilter); $('btnShopCopy').classList.toggle('hidden', !shopFilter);
-      if (shopFilter) { var s = all.filter(function (i) { return i.customerCode === shopFilter; })[0]; chip.textContent = (s ? shopName(s.dealerName) : shopFilter) + '  ✕'; }
+      $('btnShopCopy').classList.toggle('hidden', !shopFilter); if ($('fShop').value !== shopFilter) $('fShop').value = shopFilter; updateHead();
       $('counts').textContent = '· แสดง ' + list.length + ' จาก ' + all.length + ' รายการ';
       $('rows').innerHTML = list.map(function (i) {
         var signed = i.status === 'SIGNED';
@@ -1152,16 +1167,20 @@ var DemoApi = (function () {
       renderDocs();
     };
     $('btnShopCopy').onclick = function () { copyShopPending(shopFilter).catch(function (e) { toast(e.message); }); };
-    $('shopChip').onclick = function () { shopFilter = ''; renderDocs(); };
-    $('sq').oninput = renderDocs; $('fStatus').onchange = renderDocs; $('fMonth').onchange = renderDocs;
+    $('fShop').onchange = function () { shopFilter = this.value; keepIds = {}; renderDocs(); };
+    $('sq').oninput = $('fStatus').onchange = $('fMonth').onchange = function () { keepIds = {}; renderDocs(); };
 
+    function flashRow(id) {   // อยู่หน้าเดิม ไม่เด้งไปไหน แค่ไฮไลต์แถวที่เพิ่งยืนยันให้เห็นว่าเสร็จแล้ว
+      var tr = document.querySelector('#rows tr[data-id="' + id + '"]'); if (!tr) return;
+      tr.classList.add('flash'); tr.scrollIntoView({ block: 'nearest' }); setTimeout(function () { tr.classList.remove('flash'); }, 2500);
+    }
     async function act(id, a) {
       var inv = all.filter(function (x) { return x.id === id; })[0];
       try {
         if (a === 'link') { await copy(shopMessage([inv], shopName(inv.dealerName || inv.customerCode))); toast('คัดลอกข้อความพร้อมลิงก์แล้ว — วางในไลน์ส่งร้านค้าได้เลย'); }
         else if (a === 'linkonly') { await copy(invLink(inv)); toast('คัดลอกเฉพาะลิงก์แล้ว'); }
         else if (a === 'print') await printCopies([id], true);
-        else if (a === 'complete') { if (!confirm('ยืนยันว่า INV ' + inv.invoiceNo + ' ตรวจสอบเรียบร้อย เสร็จสมบูรณ์?')) return; busy(true); await api('adminComplete', token, id); toast('ยืนยันเสร็จสมบูรณ์แล้ว'); await loadDocs(); }
+        else if (a === 'complete') { busy(true); var up = await api('adminComplete', token, id); Object.keys(up).forEach(function (k) { inv[k] = up[k]; }); toast('✔ INV ' + inv.invoiceNo + ' ดำเนินการเสร็จสิ้นแล้ว'); keepIds[id] = 1; renderDocs(); flashRow(id); if (dash) loadDash(); }
         else if (a === 'resend') { busy(true, 'กำลังส่งอีเมล…'); var r = await api('adminResendEmail', token, id); toast(r.sent ? 'ส่งไปที่ ' + r.to : 'ส่งไม่ได้: ' + r.reason); await loadDocs(); }
         else if (a === 'del') { if (!confirm('ลบเอกสาร INV ' + inv.invoiceNo + ' ? (ไฟล์จะถูกย้ายไปถังขยะ)')) return; busy(true); await api('adminDelete', token, id); await loadDocs(); }
         else { busy(true); var f = await api('adminGetPdf', token, id, a); downloadBytes(b64ToBytes(f.base64), f.name); }
