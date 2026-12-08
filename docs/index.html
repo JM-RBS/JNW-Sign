@@ -1318,7 +1318,7 @@ var DemoApi = (function () {
           return '<tr data-id="' + esc(i.id) + '"><td><b>' + esc(i.invoiceNo || '-') + '</b><div class="muted">' + esc(i.docDate || '') + (i.total ? ' · ' + esc(i.total) + ' บาท' : '') + '</div>' +
             '<div class="muted only-m">อัปโหลด ' + esc(fmtTime(i.uploadedAt)) + (i.status === 'SIGNED' ? ' · เซ็น ' + esc(fmtTime(i.signedAt)) : ' · ค้าง ' + (i.ageDays || 0) + ' วัน') + '</div></td>' +
             '<td>' + invBadge(i) + '</td><td class="hm">' + esc(fmtTime(i.uploadedAt)) + '</td><td class="num hm">' + (i.status === 'SIGNED' ? '-' : (i.ageDays || 0) + ' วัน') + '</td><td class="hm">' + esc(i.status === 'SIGNED' ? fmtTime(i.signedAt) : '-') + '</td>' +
-            '<td style="text-align:right;white-space:nowrap">' + (b.act === 'print' && i.stage === 'DONE' ? '<button class="sm light" data-ra="view" data-id="' + esc(i.id) + '" title="ดูเอกสารที่จะพิมพ์">👁 ดู</button> ' : '') + (show ? '<button class="sm dbtn ' + b.cls + '" data-ra="' + b.act + '" data-id="' + esc(i.id) + '">' + (b.act === 'print' ? (i.printCount ? '🖨 พิมพ์ซ้ำ' : '🖨 ' + b.row) : b.row) + '</button>' : '') + '</td></tr>';
+            '<td style="text-align:right;white-space:nowrap">' + ((i.stage === 'WAITING' || i.stage === 'DONE') && me.canApprove ? '<button class="sm light" data-ra="resetsign" data-id="' + esc(i.id) + '" title="ล้างประวัติเซ็น/ยืนยัน ให้ร้านเซ็นใหม่" style="color:#DC2626">↺ ล้างเซ็น</button> ' : '') + (b.act === 'print' && i.stage === 'DONE' ? '<button class="sm light" data-ra="view" data-id="' + esc(i.id) + '" title="ดูเอกสารที่จะพิมพ์">👁 ดู</button> ' : '') + (show ? '<button class="sm dbtn ' + b.cls + '" data-ra="' + b.act + '" data-id="' + esc(i.id) + '">' + (b.act === 'print' ? (i.printCount ? '🖨 พิมพ์ซ้ำ' : '🖨 ' + b.row) : b.row) + '</button>' : '') + '</td></tr>';
         }).join('');
         return main + '<tr class="subrow" data-sub="' + esc(s.code) + '"><td colspan="9"><div style="overflow:auto"><table class="dsub"><thead><tr><th>เลขที่ Invoice</th><th>สถานะ</th><th class="hm">อัปโหลด</th><th class="num hm">ค้าง</th><th class="hm">เซ็นเมื่อ</th><th></th></tr></thead><tbody>' + sub + '</tbody></table></div></td></tr>';
       }).join('') || '<tr><td colspan="9" class="muted" style="text-align:center">ไม่มีร้านค้าที่ตรงเงื่อนไข</td></tr>';
@@ -1409,7 +1409,7 @@ var DemoApi = (function () {
           }
         } else {
           var id = rb.dataset.id, ra = rb.dataset.ra;
-          if (ra === 'copy') act(id, 'link'); else if (ra === 'print') act(id, 'print'); else if (ra === 'view') previewCopies([id]).catch(function (er) { toast(er.message); }); else if (ra === 'complete') dComplete([id]);
+          if (ra === 'copy') act(id, 'link'); else if (ra === 'print') act(id, 'print'); else if (ra === 'view') previewCopies([id]).catch(function (er) { toast(er.message); }); else if (ra === 'complete') dComplete([id]); else if (ra === 'resetsign') act(id, 'resetsign').then(function () { if (dash) renderDash(); });
         }
         return;
       }
