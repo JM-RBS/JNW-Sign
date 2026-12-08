@@ -790,6 +790,10 @@ var DemoApi = (function () {
       try {
         if (step === 'pin') {
           var r = await api('dealerLogin', chosen.key, $('pin').value, deviceId());
+          if (r.step === 'done') {   // เคยยืนยันอีเมลแล้ว → เข้าด้วยรหัส 4 ตัวท้ายอย่างเดียว
+            token = r.token; SS.setItem('dealerToken', token); SS.setItem('dealerName', r.name);
+            $('modal').classList.add('hidden'); document.body.classList.remove('noscroll'); await afterLogin(); return;
+          }
           pre = r.pre; SS.setItem('dealerName', r.name); setStep(r.step, r.emailMasked);
         } else if (step === 'email') {
           var e = await api('dealerOtpSend', pre, $('mEmail').value.trim()); setStep('otp', e.emailMasked);
