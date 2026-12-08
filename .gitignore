@@ -4,3 +4,4 @@ dist/
 node_modules/
 .clasp.json
 *.pdf
+!docs/demo.pdf
