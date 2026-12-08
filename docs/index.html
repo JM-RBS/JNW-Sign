@@ -305,6 +305,10 @@
   .dashcard[class*=" t-"] .dtbl tbody tr.shoprow { box-shadow:none; }
   .dashcard[class*=" t-"] .dtbl tbody::before { content:""; display:block; height:6px; }
   .dsub { border-radius:14px; overflow:hidden; }
+  /* ตารางย่อยรายใบ: แถบสีด้านซ้ายตามสถานะที่เลือก + เว้นระยะแยกกลุ่มร้าน */
+  .dtbl tr.subrow > td { padding-bottom:16px; }
+  .dtbl tr.subrow .dsub { border-left:4px solid var(--c,#94a3b8); }
+  .tile.active { background:var(--c); }
 </style>
 
 </head>
@@ -468,7 +472,7 @@
         <div class="tiles" id="tiles"></div>
         <div class="muted" id="dashView" style="margin:-4px 2px 8px"></div>
         <div class="card dashcard" id="dashCard" style="padding:6px 14px 14px"><div style="overflow:auto"><table class="dtbl">
-          <thead><tr><th>ร้านค้า</th><th class="hm">สถานะ</th><th class="hm" style="min-width:130px">ความคืบหน้า</th><th class="num" id="thCnt">รายการ</th><th class="num">ยังไม่เซ็น</th><th class="num hm">เกินกำหนด</th><th class="num hm">ค้างนานสุด</th><th class="hm">อัปโหลดล่าสุด</th><th class="hm">เซ็นล่าสุด</th><th></th></tr></thead>
+          <thead><tr><th>ร้านค้า</th><th class="hm">สถานะ</th><th class="hm" style="min-width:130px">ความคืบหน้า</th><th class="num">ยังไม่เซ็น</th><th class="num hm">เกินกำหนด</th><th class="num hm">ค้างนานสุด</th><th class="hm">อัปโหลดล่าสุด</th><th class="hm">เซ็นล่าสุด</th><th></th></tr></thead>
           <tbody id="shopRows"></tbody></table></div></div>
       </div>
 
@@ -1221,16 +1225,14 @@ var DemoApi = (function () {
       shops.sort(function (a, c) { return c.overdue - a.overdue || c.pending - a.pending || String(c.lastUp).localeCompare(a.lastUp); });
       var docs = shops.reduce(function (n, s) { return n + s.list.length; }, 0);
       $('dashView').textContent = 'กำลังดู: ' + (c0 ? (f === 'OVERDUE' ? 'เกิน ' + od + ' วัน' : c0[1]) : 'ทุกร้านค้า') + ' · ' + shops.length + ' ร้าน · ' + docs + ' รายการ';
-      $('thCnt').textContent = f ? 'ตรงเงื่อนไข' : 'รายการ';
       $('shopRows').innerHTML = shops.map(function (s) {
         var open = !!dOpen[s.code];
         var st = !s.allPending ? '<span class="badge signed">✓ เซ็นครบ</span>' : s.allOverdue ? '<span class="badge warn">⚠ เกิน ' + od + ' วัน</span>' : '<span class="badge new">● ค้างเซ็น</span>';
         if (!s.found) st += ' <span class="badge grey">ไม่พบใน Col C</span>';
-        var n = s.list.length;
         var showHead = f === 'WAITING' ? s.list.some(function (i) { return i.stage === 'WAITING'; }) : f === 'TOPRINT' ? s.list.some(function (i) { return dMatch(i, 'TOPRINT'); }) : !!s.allPending;
         var main = '<tr class="click shoprow' + (open ? ' open' : '') + '" data-code="' + esc(s.code) + '" aria-expanded="' + open + '"><td><span class="car">' + (open ? '▾' : '▸') + '</span> <b>' + esc(shopName(s.name)) + '</b><div class="muted dcode">' + esc(s.code) + '</div></td><td class="hm">' + st + '</td>' +
           '<td class="hm"><div class="bar"><i style="width:' + Math.round(100 * s.signed / s.full.length) + '%"></i></div><div class="muted">เซ็นแล้ว ' + s.signed + '/' + s.full.length + '</div></td>' +
-          '<td class="num"><b>' + n + '</b></td><td class="num">' + (s.pending ? '<b style="color:var(--red)">' + s.pending + '</b>' : 0) + '</td>' +
+          '<td class="num">' + (s.pending ? '<b style="color:var(--red)">' + s.pending + '</b>' : 0) + '</td>' +
           '<td class="num hm">' + (s.overdue ? '<b style="color:var(--amber)">' + s.overdue + '</b>' : 0) + '</td><td class="num hm">' + (s.pending ? s.oldest + ' วัน' : '-') + '</td>' +
           '<td class="hm">' + esc(fmtTime(s.lastUp)) + '</td><td class="hm">' + esc(s.lastSig ? fmtTime(s.lastSig) : '-') + '</td>' +
           '<td style="white-space:nowrap">' + (showHead ? '<button class="sm dbtn ' + b.cls + '" data-ha="' + b.act + '" data-code="' + esc(s.code) + '">' + b.head + '</button>' : '') + '</td></tr>';
@@ -1242,8 +1244,8 @@ var DemoApi = (function () {
             '<td>' + invBadge(i) + '</td><td class="hm">' + esc(fmtTime(i.uploadedAt)) + '</td><td class="num hm">' + (i.status === 'SIGNED' ? '-' : (i.ageDays || 0) + ' วัน') + '</td><td class="hm">' + esc(i.status === 'SIGNED' ? fmtTime(i.signedAt) : '-') + '</td>' +
             '<td style="text-align:right;white-space:nowrap">' + (show ? '<button class="sm dbtn ' + b.cls + '" data-ra="' + b.act + '" data-id="' + esc(i.id) + '">' + b.row + '</button>' : '') + '</td></tr>';
         }).join('');
-        return main + '<tr class="subrow"><td colspan="10"><div style="overflow:auto"><table class="dsub"><thead><tr><th>เลขที่ Invoice</th><th>สถานะ</th><th class="hm">อัปโหลด</th><th class="num hm">ค้าง</th><th class="hm">เซ็นเมื่อ</th><th></th></tr></thead><tbody>' + sub + '</tbody></table></div></td></tr>';
-      }).join('') || '<tr><td colspan="10" class="muted" style="text-align:center">ไม่มีร้านค้าที่ตรงเงื่อนไข</td></tr>';
+        return main + '<tr class="subrow"><td colspan="9"><div style="overflow:auto"><table class="dsub"><thead><tr><th>เลขที่ Invoice</th><th>สถานะ</th><th class="hm">อัปโหลด</th><th class="num hm">ค้าง</th><th class="hm">เซ็นเมื่อ</th><th></th></tr></thead><tbody>' + sub + '</tbody></table></div></td></tr>';
+      }).join('') || '<tr><td colspan="9" class="muted" style="text-align:center">ไม่มีร้านค้าที่ตรงเงื่อนไข</td></tr>';
     }
     function disarm() { if (dArm) { dArm = null; clearTimeout(dArmTimer); } }
     function dFlash(ids) { ids.forEach(function (id) { var tr = document.querySelector('#shopRows tr[data-id="' + id + '"]'); if (tr) { tr.classList.add('flash'); setTimeout(function () { tr.classList.remove('flash'); }, 2500); } }); }
