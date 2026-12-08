@@ -1,0 +1,6 @@
+# ไฟล์หลังบ้าน (Apps Script) ไม่เก็บใน git
+*.gs
+dist/
+node_modules/
+.clasp.json
+*.pdf
