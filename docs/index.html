@@ -98,14 +98,14 @@
 
   .pdfwrap { background:#eceef1; padding:10px; border-radius:20px; overflow:hidden; }
   .pdfwrap canvas { display:block; margin:0 auto 8px; max-width:100%; height:auto; background:#fff; border-radius:6px; box-shadow:0 4px 18px rgba(0,0,0,.12); }
-  .pdfwrap.one canvas { width:auto; max-height:calc(100dvh - 290px); min-height:280px; cursor:zoom-in; margin-bottom:0; }
+  .pdfwrap.one canvas { width:auto; max-height:calc(100svh - 290px); min-height:280px; cursor:zoom-in; margin-bottom:0; }
   .docgrid { display:grid; gap:14px; align-items:start; }
   @media (min-width:900px) { .wrap.docmode { max-width:1040px; } .docgrid { grid-template-columns:minmax(0,1fr) 400px; } .actcol { position:sticky; top:16px; } }
   .actcol > * { margin-top:0 !important; margin-bottom:12px; }
   .viewall { margin-top:10px; width:100%; }
   .modal.big { max-width:760px; padding:16px; text-align:left; background:#eceef1; }
   .modal.big canvas { display:block; width:100%; height:auto; margin:0 0 10px; background:#fff; border-radius:6px; box-shadow:0 4px 18px rgba(0,0,0,.12); }
-  .sigbox { border-radius:16px !important; }
+  .sigbox { border-radius:16px !important; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; -webkit-tap-highlight-color:transparent; overscroll-behavior:contain; }
   .sigbox { border:2px dashed #c9ccd1; border-radius:12px; background:#fff; touch-action:none; width:100%; height:190px; display:block; }
 
   /* หลังบ้าน */
@@ -495,6 +495,9 @@
     }
     function pos(e) { var r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
     function grow(p) { bbox = bbox ? { x0: Math.min(bbox.x0, p.x), y0: Math.min(bbox.y0, p.y), x1: Math.max(bbox.x1, p.x), y1: Math.max(bbox.y1, p.y) } : { x0: p.x, y0: p.y, x1: p.x, y1: p.y }; }
+    canvas.addEventListener('touchstart', function (e) { e.preventDefault(); }, { passive: false });
+    canvas.addEventListener('touchmove', function (e) { e.preventDefault(); }, { passive: false });
+    canvas.oncontextmenu = function (e) { e.preventDefault(); };
     canvas.onpointerdown = function (e) { e.preventDefault(); canvas.setPointerCapture(e.pointerId); drawing = true; last = pos(e); grow(last); ctx.beginPath(); ctx.arc(last.x, last.y, 1.2, 0, 7); ctx.fill(); };
     canvas.onpointermove = function (e) { if (!drawing) return; e.preventDefault(); var p = pos(e); ctx.beginPath(); ctx.moveTo(last.x, last.y); ctx.lineTo(p.x, p.y); ctx.stroke(); last = p; grow(p); dirty = true; onChange && onChange(); };
     canvas.onpointerup = canvas.onpointercancel = function () { drawing = false; };
