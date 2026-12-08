@@ -1,0 +1,25 @@
+{
+ "name": "Jaymart · พนักงาน",
+ "short_name": "Jaymart Staff",
+ "start_url": "./#staff",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "portrait",
+ "background_color": "#1E293B",
+ "theme_color": "#1E293B",
+ "lang": "th",
+ "icons": [
+  {
+   "src": "icons/staff-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any maskable"
+  },
+  {
+   "src": "icons/staff-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any maskable"
+  }
+ ]
+}

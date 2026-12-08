@@ -6,6 +6,24 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="robots" content="noindex,nofollow">
   <title>Jaymart · เซ็นรับทราบใบส่งของ</title>
+  <meta name="theme-color" content="#C8102E">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Jaymart เซ็นรับ">
+  <link rel="manifest" id="lkManifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="48x48" id="lkIcon" href="icons/dealer-48.png">
+  <link rel="apple-touch-icon" id="lkApple" href="icons/dealer-180.png">
+  <script>(function () {   /* หน้าพนักงาน (#staff) ใช้ไอคอน/ชื่อสีเข้มอีกชุด — ตอน “เพิ่มลงหน้าจอหลัก” จะได้แยกแอปออกจากของร้านค้า */
+    function sw() {
+      var st = /^#staff/.test(location.hash), k = st ? 'staff' : 'dealer', q = function (id) { return document.getElementById(id); };
+      q('lkManifest').href = st ? 'manifest-staff.webmanifest' : 'manifest.webmanifest';
+      q('lkIcon').href = 'icons/' + k + '-48.png'; q('lkApple').href = 'icons/' + k + '-180.png';
+      document.querySelector('meta[name=apple-mobile-web-app-title]').content = st ? 'Jaymart Staff' : 'Jaymart เซ็นรับ';
+      document.querySelector('meta[name=theme-color]').content = st ? '#1E293B' : '#C8102E';
+    }
+    sw(); window.addEventListener('hashchange', sw);
+  })();</script>
   <script src="config.js"></script>
   <script src="vendor/pdf.min.js"></script>
   <script src="vendor/pdf-lib.min.js"></script>
