@@ -404,7 +404,7 @@
       </div><div class="actcol">
       <div id="signArea" class="card accent hidden" style="margin-top:14px">
         <b>ลงลายมือชื่อในกรอบด้านล่าง</b>
-        <div class="muted">ลายเซ็นจะถูกวางในช่อง “ผู้ส่งสินค้า/Deliver” ทุกหน้าของเอกสาร</div>
+        <div class="muted">ลายเซ็นจะถูกวางในช่อง “ผู้รับสินค้า/Receiver” ทุกหน้าของเอกสาร</div>
         <canvas id="sig" class="sigbox" style="margin-top:10px"></canvas>
         <div class="row" style="margin-top:10px"><button class="light sm" id="btnClear">ล้างลายเซ็น</button></div>
         <label class="row chk" style="margin-top:14px"><input type="checkbox" id="agree"> ข้าพเจ้ารับทราบและยืนยันความถูกต้องของเอกสารฉบับนี้</label>
@@ -488,7 +488,7 @@
           <div style="flex:1;min-width:200px"><label class="f">ตำแหน่ง</label><select id="regPos"><option value="">กำลังโหลด…</option></select></div>
         </div>
         <div class="muted" style="margin-top:6px">ชื่อและตำแหน่งใช้ระบุตัวตนในระบบหลังบ้านเท่านั้น</div>
-        <div class="muted sigpart2" id="adminNoSig" style="margin-top:12px;display:none">ตำแหน่ง Admin ไม่ต้องมีลายเซ็น — เลือกผู้เซ็นช่อง Receiver ได้ตอนกดยืนยันเสร็จสมบูรณ์</div>
+        <div class="muted sigpart2" id="adminNoSig" style="margin-top:12px;display:none">ตำแหน่ง Admin ไม่ต้องมีลายเซ็น — เลือกผู้เซ็นช่อง Deliver ได้ตอนกดยืนยันเสร็จสมบูรณ์</div>
         <label class="f sigpart" style="margin-top:16px">ลายเซ็น <span class="muted">· เซ็นในกรอบด้านล่าง</span></label>
         <canvas id="regSig" class="sigbox sigpart"></canvas>
         <div class="row sigpart" style="margin-top:8px"><button class="light sm" id="regClear">ล้างลายเซ็น</button><span class="spacer"></span><span class="muted">ตัวอย่างบนเอกสาร</span>
@@ -592,7 +592,7 @@
   <div id="printArea"></div>
   <div class="modal-bg hidden" id="cfModal"><div class="modal" style="max-width:680px;text-align:left">
     <h2 style="text-align:left;font-size:21px;margin-bottom:6px">ยืนยันเสร็จสมบูรณ์</h2>
-    <div class="muted" style="margin-bottom:12px">เลือกผู้เซ็นช่อง <b>“ผู้รับสินค้า/Receiver”</b> ของแต่ละ INV แล้วกดยืนยัน — ระบบจะวางลายเซ็นลงเอกสาร เปลี่ยนสถานะเป็นเสร็จสมบูรณ์ และส่งอีเมลต้นฉบับลูกค้าให้ร้าน <b>ฉบับเดียวต่อร้าน</b> (แนบทุกไฟล์)</div>
+    <div class="muted" style="margin-bottom:12px">เลือกผู้เซ็นช่อง <b>“ผู้ส่งสินค้า/Deliver”</b> ของแต่ละ INV แล้วกดยืนยัน — ระบบจะวางลายเซ็นลงเอกสาร เปลี่ยนสถานะเป็นเสร็จสมบูรณ์ และส่งอีเมลต้นฉบับลูกค้าให้ร้าน <b>ฉบับเดียวต่อร้าน</b> (แนบทุกไฟล์)</div>
     <div id="cfAllWrap" class="row hidden" style="margin-bottom:10px"><span class="muted">ตั้งทุกใบเป็น</span><select id="cfAll" style="flex:1;min-width:180px"></select></div>
     <div id="cfList" style="max-height:44vh;overflow:auto;overscroll-behavior:contain"></div>
     <div id="cfSum" class="muted" style="margin:10px 0 0"></div>
@@ -713,10 +713,10 @@
 <script>
 /* ===== Shared PDF logic (Admin + Dealer pages, and test/) ===== */
 var PdfLogic = (function () {
-  // ช่องเซ็น 3 ช่อง: ร้านค้า = Deliver, พนักงานที่อัปโหลด = Receiver, Manager = ผู้มีอำนาจลงนาม
+  // ช่องเซ็น 3 ช่อง: ร้านค้า = Receiver (ผู้รับสินค้า), พนักงานที่ยืนยัน = Deliver (ผู้ส่งสินค้า), Manager = ผู้มีอำนาจลงนาม
   var ROLES = [
-    { role: 'deliver',  re: /ผู้ส่งสินค้า\s*\/\s*Deliver/i },
-    { role: 'receiver', re: /ผู้รับสินค้า\s*\/\s*Receiver/i },
+    { role: 'deliver',  re: /ผู้รับสินค้า\s*\/\s*Receiver/i },
+    { role: 'receiver', re: /ผู้ส่งสินค้า\s*\/\s*Deliver/i },
     { role: 'manager',  re: /ผู้มีอำนาจลงนาม/ }
   ];
   var DATE_LABEL = /วันที่\s*\/\s*Date\s*\.{3,}/i;
@@ -1024,7 +1024,7 @@ var DemoApi = (function () {
         var pending = r.invoices.filter(function (i) { return i.stage === 'NEW'; }).length;
         var todo = r.invoices.filter(function (i) { return i.stage === 'NEW'; }), review = r.invoices.filter(function (i) { return i.stage === 'REVIEW'; }), tb = $('todoBanner');
         tb.className = 'banner' + (todo.length || review.length ? ' yellow' : ' green');
-        tb.innerHTML = todo.length ? '✍ <b>มีเอกสารที่ต้องเซ็น ' + todo.length + ' รายการ</b> — กดเปิดทีละรายการ เซ็นช่อง “ผู้ส่งสินค้า/Deliver” ให้ครบทุกหน้า แล้วกดยืนยัน (เซ็นครบทุกรายการจึงเสร็จ)'
+        tb.innerHTML = todo.length ? '✍ <b>มีเอกสารที่ต้องเซ็น ' + todo.length + ' รายการ</b> — กดเปิดทีละรายการ เซ็นช่อง “ผู้รับสินค้า/Receiver” ให้ครบทุกหน้า แล้วกดยืนยัน (เซ็นครบทุกรายการจึงเสร็จ)'
           : review.length ? '✎ เซ็นแล้วแต่ <b>ยังไม่ได้กดยืนยัน ' + review.length + ' รายการ</b> — กดเปิดเพื่อกดยืนยันให้เสร็จ' : '✓ ไม่มีเอกสารค้างเซ็น ขอบคุณครับ/ค่ะ';
         var order = {}; todo.forEach(function (i, k) { order[i.id] = k + 1; });
         $('summary').innerHTML = 'เอกสารเดือนนี้ ' + r.invoices.length + ' รายการ · <b>ยังไม่รับทราบ ' + pending + ' รายการ</b>';
@@ -1176,7 +1176,7 @@ var DemoApi = (function () {
     /* ---------- ลงทะเบียนลายเซ็น ---------- */
     function showRegister(isRedo) {
       view('vRegister');
-      $('regSlot').textContent = me.role === 'MANAGER' ? 'ผู้มีอำนาจลงนาม' : 'ผู้รับสินค้า/Receiver';
+      $('regSlot').textContent = me.role === 'MANAGER' ? 'ผู้มีอำนาจลงนาม' : 'ผู้ส่งสินค้า/Deliver';
       $('regName').value = me.fullName || ''; loadPositions(me.username, me.position);
       $('regPwBox').classList.toggle('hidden', !me.mustChangePassword);
       $('regCancel').classList.toggle('hidden', !isRedo); $('regErr').textContent = '';
@@ -1198,7 +1198,7 @@ var DemoApi = (function () {
     var signupMode = false;
     $('goSignup').onclick = function (e) {
       e.preventDefault(); signupMode = true; view('vRegister');
-      $('regSlot').textContent = 'ผู้รับสินค้า/Receiver'; $('regTitle').textContent = 'ลงทะเบียนพนักงาน';
+      $('regSlot').textContent = 'ผู้ส่งสินค้า/Deliver'; $('regTitle').textContent = 'ลงทะเบียนพนักงาน';
       $('regCodeBox').classList.remove('hidden'); $('regCode').value = $('user').value; $('regName').value = ''; loadPositions('', '');
       $('regPwBox').classList.add('hidden'); $('regPw1').value = $('regPw2').value = '';
       $('regCancel').classList.remove('hidden'); $('regErr').textContent = '';
@@ -1229,7 +1229,7 @@ var DemoApi = (function () {
     };
     function renderMe() {
       $('meInfo').innerHTML = '<div><b>' + esc(me.fullName) + '</b> · ' + esc(me.position) + '</div><div class="muted">ผู้ใช้ ' + esc(me.username) + ' · ' +
-        (me.role === 'MANAGER' ? 'Manager — ลายเซ็นใช้ในช่อง “ผู้มีอำนาจลงนาม”' : 'พนักงาน — ลายเซ็นใช้ในช่อง “ผู้รับสินค้า/Receiver” ตอนกดยืนยันเสร็จสมบูรณ์') +
+        (me.role === 'MANAGER' ? 'Manager — ลายเซ็นใช้ในช่อง “ผู้มีอำนาจลงนาม”' : 'พนักงาน — ลายเซ็นใช้ในช่อง “ผู้ส่งสินค้า/Deliver” ตอนกดยืนยันเสร็จสมบูรณ์') +
         '</div><div class="muted">ลงทะเบียนเมื่อ ' + esc(fmtTime(me.registeredAt)) + '</div>';
     }
     $('btnReRegister').onclick = function () { showRegister(true); };
@@ -1325,7 +1325,7 @@ var DemoApi = (function () {
     }
     function disarm() { if (dArm) { dArm = null; clearTimeout(dArmTimer); } }
     function dFlash(ids) { ids.forEach(function (id) { var tr = document.querySelector('#shopRows tr[data-id="' + id + '"]'); if (tr) { tr.classList.add('flash'); setTimeout(function () { tr.classList.remove('flash'); }, 2500); } }); }
-    /* ---------- ยืนยันเสร็จสมบูรณ์: เลือกผู้เซ็นช่อง Receiver รายใบ → วางลายเซ็น → ส่งอีเมลฉบับเดียวต่อร้าน ---------- */
+    /* ---------- ยืนยันเสร็จสมบูรณ์: เลือกผู้เซ็นช่อง Deliver รายใบ → วางลายเซ็น → ส่งอีเมลฉบับเดียวต่อร้าน ---------- */
     var confirmCtx = null;
     function completeFlow(ids) {
       return new Promise(async function (resolve) {
@@ -1526,7 +1526,7 @@ var DemoApi = (function () {
     function invLine(i) { return 'INV ' + (i.invoiceNo || '-') + (i.docDate ? ' (วันที่ ' + i.docDate + (i.total ? ' ยอด ' + i.total + ' บาท' : '') + ')' : (i.total ? ' (ยอด ' + i.total + ' บาท)' : '')); }
     function shopMessage(list, name) {
       var head = 'เรียนร้านค้า ' + name + '\n';
-      var foot = '\nวิธีเซ็น: กดลิงก์ → ใส่รหัส 4 ตัวท้ายของ USER SG → เซ็นชื่อในช่อง “ผู้ส่งสินค้า/Deliver” แล้วกดยืนยัน\nขอบคุณครับ/ค่ะ\nJaymart MOBILE ' + BRANCH;
+      var foot = '\nวิธีเซ็น: กดลิงก์ → ใส่รหัส 4 ตัวท้ายของ USER SG → เซ็นชื่อในช่อง “ผู้รับสินค้า/Receiver” แล้วกดยืนยัน\nขอบคุณครับ/ค่ะ\nJaymart MOBILE ' + BRANCH;
       if (list.length === 1) return head + 'ขณะนี้มีเอกสารที่ยังไม่ได้เซ็นรับทราบ 1 รายการ ดังนี้\n' + invLine(list[0]) + '\n' + invLink(list[0]) + '\n' + foot;
       return head + 'ขณะนี้ยังมีเอกสารที่ยังไม่ได้เซ็นรับทราบ จำนวน ' + list.length + ' รายการ ดังนี้\n' +
         list.map(function (i, k) { return (k + 1) + ') ' + invLine(i); }).join('\n') +
@@ -1611,7 +1611,7 @@ var DemoApi = (function () {
         upCtx = await api('adminUploadContext', token);
         upCtx.manager = b64ToBytes(upCtx.managerPng);
         $('upCtx').innerHTML = '<div><img src="data:image/png;base64,' + upCtx.managerPng + '"> ผู้มีอำนาจลงนาม: ' + esc(upCtx.manager.fullName) + '</div>' +
-          '<div class="muted" style="margin-top:6px">ช่อง “ผู้รับสินค้า/Receiver” จะให้ Admin/Manager เลือกผู้เซ็นตอนกด <b>ยืนยันเสร็จสมบูรณ์</b></div>';
+          '<div class="muted" style="margin-top:6px">ช่อง “ผู้ส่งสินค้า/Deliver” จะให้ Admin/Manager เลือกผู้เซ็นตอนกด <b>ยืนยันเสร็จสมบูรณ์</b></div>';
         $('upCtx').style.color = '';
         return upCtx;
       } catch (e) { $('upCtx').innerHTML = '⚠ ' + esc(e.message); $('upCtx').style.color = 'var(--red)'; if (throwErr) throw e; }
