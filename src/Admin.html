@@ -11,7 +11,7 @@
     <div class="topbar"><div id="brand"></div></div>
     <section id="vLogin" class="center-page">
       <h1 class="title" style="margin-top:22px">หลังบ้าน</h1>
-      <div class="sub">ระบบเซ็นรับทราบใบส่งของ · สำหรับ<b>พนักงาน / Manager</b></div>
+      <div class="sub">ระบบเซ็นรับทราบใบส่งของ · สำหรับ<b>พนักงาน / Manager</b> (Manager ใช้ชื่อผู้ใช้ <b>admin</b>)</div>
       <div class="card accent">
         <label class="f">ชื่อผู้ใช้</label><input id="user" type="text" autocomplete="username">
         <label class="f" style="margin-top:12px">รหัสผ่าน</label><input id="pw" type="password" autocomplete="current-password">
@@ -34,7 +34,7 @@
         <div class="row" style="margin-top:8px"><button class="light sm" id="regClear">ล้างลายเซ็น</button><span class="spacer"></span><span class="muted">ตัวอย่างบนเอกสาร</span>
           <canvas id="regPreview" style="height:48px;width:auto;border:1px dashed #ddd;border-radius:8px;background:#fff"></canvas></div>
         <div id="regPwBox" style="margin-top:16px">
-          <label class="f">ตั้งรหัสผ่านใหม่ <span class="muted">(อย่างน้อย 8 ตัวอักษร)</span></label>
+          <label class="f">ตั้งรหัสผ่านใหม่</label>
           <input id="regPw1" type="password" autocomplete="new-password">
           <input id="regPw2" type="password" autocomplete="new-password" placeholder="ยืนยันรหัสผ่านใหม่" style="margin-top:8px">
         </div>
@@ -399,7 +399,7 @@
       var b = e.target.closest('button'); if (!b) return; var u = b.closest('tr').dataset.u;
       try {
         if (b.dataset.a === 'reset') {
-          var pw = prompt('รหัสผ่านชั่วคราวใหม่ของ ' + u + ' (อย่างน้อย 6 ตัว)'); if (!pw) return;
+          var pw = prompt('รหัสผ่านชั่วคราวใหม่ของ ' + u); if (!pw) return;
           var role = b.closest('tr').children[1].textContent === 'Manager' ? 'MANAGER' : 'STAFF';
           renderUsers(await api('adminSaveUser', token, u, pw, role)); toast('รีเซ็ตแล้ว — ผู้ใช้ต้องตั้งรหัสใหม่ตอนเข้าระบบ');
         } else renderUsers(await api('adminSetUserActive', token, u, b.dataset.a === 'on'));

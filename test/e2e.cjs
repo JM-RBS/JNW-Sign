@@ -33,7 +33,7 @@ const ok = (m) => console.log('  ✓', m);
   const V = { appUrl: 'https://script.google.com/macros/s/TEST/exec', branch: 'สาขาโรบินสันสุรินทร์ ชั้น 2', invId: '' };
   const staffLogin = async (page, u, p) => { await page.fill('#user', u); await page.fill('#pw', p); await page.click('#btnLogin'); };
   const C = H.ctx;
-  C.upsertUser_('manager', 'MANAGER', 'manager-pass-1', true);
+  H.props.ADMIN_PASSWORD = '1234';   // รหัส admin จาก Script properties (สั้นได้)
   C.upsertUser_('somchai', 'STAFF', 'temp-pass-1', true);
 
   console.log('1) พนักงานเข้าระบบก่อน Manager ลงทะเบียน');
@@ -53,10 +53,12 @@ const ok = (m) => console.log('  ✓', m);
 
   console.log('2) Manager ลงทะเบียน');
   const m = await mkPage('Admin', V);
-  await staffLogin(m, 'manager', 'manager-pass-1'); await m.waitForSelector('#vRegister:not(.hidden)');
+  await staffLogin(m, 'admin', 'wrong'); await m.waitForTimeout(200); assert(/ไม่ถูกต้อง/.test(await m.textContent('#loginErr')));
+  await staffLogin(m, 'admin', '1234'); await m.waitForSelector('#vRegister:not(.hidden)'); assert(await m.isHidden('#regPwBox')); ok('admin เข้าด้วยรหัสจาก Script properties (4 ตัว) และไม่ต้องตั้งรหัสซ้ำ');
   await m.fill('#regName', 'นางสาวมานี มีสุข'); await m.fill('#regPos', 'Branch Manager'); await scribble(m, '#regSig');
-  await m.fill('#regPw1', 'mgr-new-pass-1'); await m.fill('#regPw2', 'mgr-new-pass-1'); await m.click('#regSave');
+  await m.click('#regSave');
   await m.waitForSelector('#vMain:not(.hidden)'); ok('Manager ลงทะเบียนสำเร็จ');
+  H.props.ADMIN_PASSWORD = '9999'; assert.throws(() => C.staffLogin('admin', '1234', 'x')); assert(C.staffLogin('admin', '9999', 'x').token); H.props.ADMIN_PASSWORD = '1234'; ok('เปลี่ยน ADMIN_PASSWORD แล้วมีผลทันที');
 
   console.log('3) พนักงานอัปโหลด');
   await a.reload(); await a.waitForSelector('#vMain:not(.hidden)'); await a.click('[data-tab=docs]'); await a.waitForTimeout(400);

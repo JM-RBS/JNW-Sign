@@ -80,4 +80,4 @@ function renderTemplate(name, vars) {
     return (...a)=>window.__gas(k,JSON.stringify(a)).then(r=>{r=JSON.parse(r); r.err?fail&&fail(new Error(r.err)):ok&&ok(r.val)});}})})()}};</script>`;
   return h.replace('<head>', '<head>' + shim);
 }
-module.exports = { ctx, files, mails, renderTemplate, dbSS: () => dbSS, NM, chromium };
+module.exports = { ctx, files, mails, props, renderTemplate, dbSS: () => dbSS, NM, chromium };

@@ -131,7 +131,8 @@ function adminListUsers(token) { requireSession_(token, 'manager'); return readT
 /** เพิ่มพนักงาน / รีเซ็ตรหัสผ่าน: พนักงานต้องเปลี่ยนรหัสและลงทะเบียนลายเซ็นตอนเข้าครั้งแรก */
 function adminSaveUser(token, username, tempPassword, role) {
   var s = requireSession_(token, 'manager');
-  if (String(tempPassword || '').length < 6) throw new Error('รหัสผ่านชั่วคราวต้องมีอย่างน้อย 6 ตัวอักษร');
+  if (!String(tempPassword || '')) throw new Error('กรุณาใส่รหัสผ่านชั่วคราว');
+  if (String(username || '').trim().toLowerCase() === ADMIN_USER) throw new Error('ชื่อ admin ใช้รหัสจาก Script properties (ADMIN_PASSWORD) — ตั้งชื่อผู้ใช้อื่น');
   upsertUser_(username, role === 'MANAGER' ? 'MANAGER' : 'STAFF', tempPassword, true);
   audit_(s.username, 'save-user', username, role);
   return adminListUsers(token);

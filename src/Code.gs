@@ -7,6 +7,7 @@
  *   ผู้มีอำนาจลงนาม        = Manager เท่านั้น (ใช้ลายเซ็นที่ Manager ลงทะเบียนไว้)
  *   วันที่ทุกช่อง          = วันที่พนักงานอัปโหลดเข้าระบบ
  *
+ * รหัส admin (Manager): ตั้งที่ Script properties ชื่อ ADMIN_PASSWORD · ล็อกอินด้วยชื่อผู้ใช้ admin
  * ไฟล์ในโปรเจกต์: Code.gs (ตั้งค่า/หน้าเว็บ) · Auth.gs · Db.gs · Dealer.gs · Admin.gs · Mail.gs
  */
 
@@ -51,17 +52,8 @@ function setup() {
   ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'dailyReminder') ScriptApp.deleteTrigger(t); });
   ScriptApp.newTrigger('dailyReminder').timeBased().everyDays(1).atHour(CONFIG.REMIND_HOUR).inTimezone('Asia/Bangkok').create();
   Logger.log('Setup OK. โฟลเดอร์: https://drive.google.com/drive/folders/' + props.getProperty('FOLDER_ID'));
-  if (!readTable_('Users').some(function (u) { return u.role === 'MANAGER'; }))
-    Logger.log('⚠️ ยังไม่มีบัญชี Manager: แก้ค่าในฟังก์ชัน createManager แล้วกด Run');
-}
-
-/** สร้าง/รีเซ็ตบัญชี Manager — แก้ 2 ค่าด้านล่าง กด Run แล้วลบรหัสผ่านออกจากโค้ด */
-function createManager() {
-  var username = 'manager';
-  var password = 'CHANGE_ME';
-  if (password === 'CHANGE_ME' || password.length < 10) throw new Error('กรุณาตั้งรหัสผ่านอย่างน้อย 10 ตัวอักษร');
-  upsertUser_(username, 'MANAGER', password, false);
-  Logger.log('บัญชี Manager "' + username + '" พร้อมใช้ — ลบรหัสผ่านออกจากโค้ดแล้วบันทึก');
+  if (!props.getProperty('ADMIN_PASSWORD'))
+    Logger.log('⚠️ ยังไม่ได้ตั้งรหัส admin: ไปที่ การตั้งค่าโปรเจ็กต์ → พร็อพเพอร์ตี้ของสคริปต์ → เพิ่ม ADMIN_PASSWORD (ตั้งกี่ตัวก็ได้)');
 }
 
 /* ============================ หน้าเว็บ ============================ */

@@ -30,13 +30,26 @@ function dealerLogin(key, pin, deviceId) {
 }
 
 /* ---------- พนักงาน / Manager ---------- */
+var ADMIN_USER = 'admin';
 
 function staffLogin(username, password, deviceId) {
   username = String(username || '').trim().toLowerCase();
   deviceId = cleanId_(deviceId);
   checkLock_('staff', deviceId);
   var u = readTable_('Users').filter(function (x) { return x.username === username; })[0];
-  if (!u || u.active !== 'TRUE' || hashPw_(u.salt, password) !== u.passHash) {
+  var adminPw = PropertiesService.getScriptProperties().getProperty('ADMIN_PASSWORD');
+  var passOk;
+  if (username === ADMIN_USER && adminPw) {
+    // บัญชี admin (Manager) ใช้รหัสจาก Script properties — เปลี่ยนค่าแล้วมีผลทันที
+    passOk = sha256Hex_('adm|' + String(password || '')) === sha256Hex_('adm|' + adminPw);
+    if (passOk && (!u || u.role !== 'MANAGER' || u.active !== 'TRUE')) {
+      upsertUser_(ADMIN_USER, 'MANAGER', Utilities.getUuid(), false);
+      u = readTable_('Users').filter(function (x) { return x.username === ADMIN_USER; })[0];
+    }
+  } else {
+    passOk = !!u && hashPw_(u.salt, password) === u.passHash;
+  }
+  if (!u || u.active !== 'TRUE' || !passOk) {
     var left = registerFail_('staff', deviceId);
     throw new Error(left > 0 ? 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง (เหลือโอกาสอีก ' + left + ' ครั้ง)' : 'ใส่รหัสผิดเกินกำหนด กรุณารอ ' + CONFIG.LOCK_MINUTES + ' นาที');
   }
@@ -60,7 +73,7 @@ function staffRegister(token, fullName, position, signaturePngB64, newPassword) 
   if (!isPng_(png) || png.length > 2 * 1024 * 1024) throw new Error('ลายเซ็นไม่ถูกต้อง');
   var patch = { fullName: fullName, position: position, registeredAt: nowIso_() };
   if (u.mustChangePassword === 'TRUE' || newPassword) {
-    if (String(newPassword || '').length < 8) throw new Error('รหัสผ่านใหม่ต้องมีอย่างน้อย 8 ตัวอักษร');
+    if (!String(newPassword || '')) throw new Error('กรุณาตั้งรหัสผ่านใหม่');
     patch.salt = Utilities.getUuid(); patch.passHash = hashPw_(patch.salt, newPassword); patch.mustChangePassword = 'FALSE';
   }
   var f = DriveApp.getFolderById(prop_('SIG_FOLDER_ID')).createFile(Utilities.newBlob(png, 'image/png', u.username + '_' + Date.now() + '.png'));
