@@ -74,7 +74,8 @@ ctx.setup();
 function renderTemplate(name, vars) {
   let h = fs.readFileSync(path.join(SRC, name + '.html'), 'utf8');
   h = h.replace(/<\?!= include_\('(\w+)'\) \?>/g, (_, n) => fs.readFileSync(path.join(SRC, n + '.html'), 'utf8'));
-  h = h.replace(/<\?= (\w+) \?>/g, (_, v) => JSON.stringify(vars[v] || ''));
+  h = h.replace(/<\?!= js_\((\w+)\) \?>/g, (_, v) => ctx.js_(vars[v]));
+  h = h.replace(/<\?= (\w+) \?>/g, (_, v) => String(vars[v] || ''));   // เหมือน Apps Script: ไม่มีเครื่องหมายคำพูด
   const shim = `<script>window.google={script:{run:(function mk(ok,fail){return new Proxy({},{get(_,k){
     if(k==='withSuccessHandler')return f=>mk(f,fail); if(k==='withFailureHandler')return f=>mk(ok,f);
     return (...a)=>window.__gas(k,JSON.stringify(a)).then(r=>{r=JSON.parse(r); r.err?fail&&fail(new Error(r.err)):ok&&ok(r.val)});}})})()}};</script>`;

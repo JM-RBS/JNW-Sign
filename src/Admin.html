@@ -131,8 +131,8 @@
   <?!= include_('Common') ?>
   <?!= include_('Stamp') ?>
   <script>
-    var APP_URL = <?= appUrl ?>, BRANCH = <?= branch ?>;
-    var token = sessionStorage.getItem('staffToken'), me = null, all = [], dash = null, shopFilter = '', regPad = null, upCtx = null, selected = {};
+    var APP_URL = <?!= js_(appUrl) ?>, BRANCH = <?!= js_(branch) ?>;
+    var token = SS.getItem('staffToken'), me = null, all = [], dash = null, shopFilter = '', regPad = null, upCtx = null, selected = {};
     $('brand').innerHTML = brandBar(BRANCH); $('brand2').innerHTML = brandBar(BRANCH);
 
     function shopName(n) { return String(n || '').replace(/^Dealer\s+/, ''); }
@@ -149,7 +149,7 @@
       $('loginErr').textContent = '';
       try {
         var r = await api('staffLogin', $('user').value, $('pw').value, deviceId());
-        token = r.token; sessionStorage.setItem('staffToken', token); $('pw').value = ''; me = r.me; route();
+        token = r.token; SS.setItem('staffToken', token); $('pw').value = ''; me = r.me; route();
       } catch (e) { $('loginErr').textContent = e.message; }
     }
     function route() {
@@ -160,7 +160,7 @@
     }
     $('btnLogin').onclick = doLogin;
     $('pw').onkeydown = function (e) { if (e.key === 'Enter') doLogin(); };
-    $('btnLogout').onclick = function () { api('logout', token).catch(function () {}); sessionStorage.clear(); location.reload(); };
+    $('btnLogout').onclick = function () { api('logout', token).catch(function () {}); SS.clear(); location.reload(); };
 
     /* ---------- ลงทะเบียนลายเซ็น ---------- */
     function showRegister(isRedo) {

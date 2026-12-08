@@ -67,8 +67,8 @@
   <?!= include_('Common') ?>
   <?!= include_('Stamp') ?>
   <script>
-    var INV_ID = <?= invId ?>, BRANCH = <?= branch ?>;
-    var token = sessionStorage.getItem('dealerToken'), current = null, pad = null, chosen = null, searchTimer = null;
+    var INV_ID = <?!= js_(invId) ?>, BRANCH = <?!= js_(branch) ?>;
+    var token = SS.getItem('dealerToken'), current = null, pad = null, chosen = null, searchTimer = null;
     $('brand').innerHTML = brandBar(BRANCH);
 
     function show(v) { ['vLogin', 'vList', 'vDoc'].forEach(function (x) { $(x).classList.toggle('hidden', x !== v); }); $('btnLogout').classList.toggle('hidden', v === 'vLogin'); window.scrollTo(0, 0); }
@@ -97,7 +97,7 @@
       $('btnVerify').disabled = true; $('mErr').classList.add('hidden');
       try {
         var r = await api('dealerLogin', chosen.key, $('pin').value, deviceId());
-        token = r.token; sessionStorage.setItem('dealerToken', token); sessionStorage.setItem('dealerName', r.name);
+        token = r.token; SS.setItem('dealerToken', token); SS.setItem('dealerName', r.name);
         $('modal').classList.add('hidden'); await afterLogin();
       } catch (e) { $('mErrTxt').textContent = e.message; $('mErr').classList.remove('hidden'); $('pin').select(); }
       finally { $('btnVerify').disabled = false; }
@@ -168,7 +168,7 @@
     $('btnSign').onclick = doSign;
     $('btnBack').onclick = loadList;
     $('btnDownload').onclick = function () { downloadBytes(current.bytes, 'INV_' + (current.invoice.invoiceNo || current.invoice.id) + '_ต้นฉบับลูกค้า.pdf'); };
-    $('btnLogout').onclick = function () { api('logout', token).catch(function () {}); sessionStorage.clear(); location.reload(); };
+    $('btnLogout').onclick = function () { api('logout', token).catch(function () {}); SS.clear(); location.reload(); };
 
     if (token) afterLogin().catch(function () { show('vLogin'); }); else show('vLogin');
   </script>

@@ -3,11 +3,16 @@
 <script>
   pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
 
+  function mkStore(name) {
+    try { var s = window[name]; s.setItem('_t', '1'); s.removeItem('_t'); return s; }
+    catch (e) { var m = {}; return { getItem: function (k) { return k in m ? m[k] : null; }, setItem: function (k, v) { m[k] = String(v); }, removeItem: function (k) { delete m[k]; }, clear: function () { m = {}; } }; }
+  }
+  var SS = mkStore('sessionStorage'), LS = mkStore('localStorage');
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]; }); }
   function deviceId() {
-    var k = 'design_device', v = localStorage.getItem(k);
-    if (!v) { v = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now()); localStorage.setItem(k, v); }
+    var k = 'design_device', v = LS.getItem(k);
+    if (!v) { v = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now()); LS.setItem(k, v); }
     return v;
   }
   /** เรียกฟังก์ชันฝั่งเซิร์ฟเวอร์แบบ Promise */
@@ -16,7 +21,7 @@
     return new Promise(function (resolve, reject) {
       google.script.run.withSuccessHandler(resolve).withFailureHandler(function (e) {
         var msg = String((e && e.message) || e).replace(/^(Exception|Error):\s*/, '');
-        if (/SESSION_EXPIRED/.test(msg)) { sessionStorage.clear(); toast('หมดเวลาการใช้งาน กรุณาเข้าระบบใหม่'); setTimeout(function () { location.reload(); }, 1200); }
+        if (/SESSION_EXPIRED/.test(msg)) { SS.clear(); toast('หมดเวลาการใช้งาน กรุณาเข้าระบบใหม่'); setTimeout(function () { location.reload(); }, 1200); }
         reject(new Error(msg));
       })[fn].apply(null, args);
     });

@@ -58,20 +58,29 @@ function setup() {
 
 /* ============================ หน้าเว็บ ============================ */
 
+var VERSION = '2026-12-08.3';
+
 function doGet(e) {
   var p = (e && e.parameter) || {};
-  var page = p.page === 'admin' ? 'Admin' : 'Dealer';
-  var url = ScriptApp.getService().getUrl();
-  if (url) try { PropertiesService.getScriptProperties().setProperty('APP_URL', url); } catch (err) {}
-  var t = tpl_(page);
-  t.invId = String(p.inv || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 40);
-  t.appUrl = url;
-  t.branch = CONFIG.BRANCH_NAME;
-  return t.evaluate()
-    .setTitle(page === 'Admin' ? 'Dealer e-Sign — หลังบ้าน' : 'Dealer e-Sign — เซ็นรับทราบเอกสาร')
-    .addMetaTag('viewport', 'width=device-width, initial-scale=1')
-    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.DEFAULT);
+  if (p.page === 'ping') return ContentService.createTextOutput('OK · Dealer e-Sign ' + VERSION);   // ทดสอบว่าลิงก์ทำงาน
+  try {
+    var page = p.page === 'admin' ? 'Admin' : 'Dealer';
+    var url = ScriptApp.getService().getUrl();
+    if (url) try { PropertiesService.getScriptProperties().setProperty('APP_URL', url); } catch (err) {}
+    var t = tpl_(page);
+    t.invId = String(p.inv || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 40);
+    t.appUrl = url;
+    t.branch = CONFIG.BRANCH_NAME;
+    return t.evaluate()
+      .setTitle(page === 'Admin' ? 'Dealer e-Sign — หลังบ้าน' : 'Dealer e-Sign — เซ็นรับทราบเอกสาร')
+      .addMetaTag('viewport', 'width=device-width, initial-scale=1')
+      .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.DEFAULT);
+  } catch (err) {
+    return ContentService.createTextOutput('เปิดหน้าเว็บไม่สำเร็จ: ' + err.message);   // แทนหน้าขาว จะได้รู้สาเหตุ
+  }
 }
+/** แปลงค่าเป็น JS literal ที่ปลอดภัย (ใช้ใน <?!= js_(x) ?> เท่านั้น) */
+function js_(v) { return JSON.stringify(v == null ? '' : v).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029'); }
 /** โหมดไฟล์เดียว (dist/Code.gs): หน้าเว็บฝังอยู่ในตัวแปร HTML_ / โหมดหลายไฟล์: อ่านจากไฟล์ .html */
 function tpl_(name) { return (typeof HTML_ !== 'undefined') ? HtmlService.createTemplate(HTML_[name]) : HtmlService.createTemplateFromFile(name); }
 function include_(name) { return (typeof HTML_ !== 'undefined') ? HTML_[name] : HtmlService.createHtmlOutputFromFile(name).getContent(); }
