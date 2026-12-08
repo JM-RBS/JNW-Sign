@@ -309,6 +309,15 @@
   .dtbl tr.subrow > td { padding-bottom:16px; }
   .dtbl tr.subrow .dsub { border-left:4px solid var(--c,#94a3b8); }
   .tile.active { background:var(--c); }
+  /* แท็บเชื่อมการ์ดที่เลือกกับตาราง (จอกว้างที่การ์ดเรียงแถวเดียว) */
+  @media (min-width:1180px) {
+    #tiles { margin-bottom:0; position:relative; z-index:2; }
+    .tile.active { position:relative; z-index:3; border-radius:18px 18px 0 0; margin-bottom:-2px; padding-bottom:16px; box-shadow:none; }
+    #dashCard { margin-top:14px; }
+    #dashCard[class*=" t-"] { margin-top:0; }
+    #dashCard.tab-first { border-top-left-radius:0; }
+    #dashCard.tab-last { border-top-right-radius:0; }
+  }
 </style>
 
 </head>
@@ -470,8 +479,7 @@
       <div id="tab-dash">
         <div class="pagehead"><div><h2>ภาพรวมร้านค้า</h2><p class="sub" id="dashNote"></p></div><span class="spacer" style="flex:1"></span></div>
         <div class="tiles" id="tiles"></div>
-        <div class="muted" id="dashView" style="margin:-4px 2px 8px"></div>
-        <div class="card dashcard" id="dashCard" style="padding:6px 14px 14px"><div style="overflow:auto"><table class="dtbl">
+        <div class="card dashcard" id="dashCard" style="padding:6px 14px 14px"><div class="muted" id="dashView" style="margin:8px 6px 8px"></div><div style="overflow:auto"><table class="dtbl">
           <thead><tr><th>ร้านค้า</th><th class="hm">สถานะ</th><th class="hm" style="min-width:130px">ความคืบหน้า</th><th class="num">ยังไม่เซ็น</th><th class="num hm">เกินกำหนด</th><th class="num hm">ค้างนานสุด</th><th class="hm">อัปโหลดล่าสุด</th><th class="hm">เซ็นล่าสุด</th><th></th></tr></thead>
           <tbody id="shopRows"></tbody></table></div></div>
       </div>
@@ -1207,7 +1215,8 @@ var DemoApi = (function () {
         el.onkeydown = function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); el.click(); } };
       });
       var card = $('dashCard'), c0 = f && D_CARDS.filter(function (c) { return c[0] === f; })[0];
-      card.className = 'card dashcard' + (f ? ' t-' + f : '');
+      var ai = D_CARDS.map(function (c) { return c[0]; }).indexOf(f);
+      card.className = 'card dashcard' + (f ? ' t-' + f + (ai === 0 ? ' tab-first' : ai === D_CARDS.length - 1 ? ' tab-last' : '') : '');
       $('dashNote').textContent = 'กดการ์ดด้านบนเพื่อกรอง (กดซ้ำเพื่อยกเลิก) · กดชื่อร้านเพื่อกางดูรายใบ · เกินกำหนด = ยังไม่เซ็นนานเกิน ' + od + ' วัน';
       var b = dBtn(f), byShop = {};
       all.forEach(function (i) { var k = i.customerCode; (byShop[k] || (byShop[k] = [])).push(i); });
