@@ -3,7 +3,7 @@
 <head>
   
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="robots" content="noindex,nofollow">
   <title>Jaymart · เซ็นรับทราบใบส่งของ</title>
   <script src="config.js"></script>
@@ -218,6 +218,74 @@
     .content { padding:16px 12px; }
     .upload { grid-template-columns:1fr; }
   }
+  /* ===== Minimal / Gen-Z layer (วางท้ายสุดเพื่อทับของเดิม): พื้นขาวสะอาด · ขอบบาง · มุมโค้งใหญ่ · สีแดงเฉพาะจุดเน้น ===== */
+  :root { --bg:#fafafa; --line:#ececee; --r:20px; --soft:#f4f4f6; --red-soft:#fff0f2; }
+  html { scroll-behavior:smooth; }
+  body { background:#fafafa; letter-spacing:-.005em; padding-left:env(safe-area-inset-left); padding-right:env(safe-area-inset-right); -webkit-font-smoothing:antialiased; }
+  .wrap { padding-top:calc(24px + env(safe-area-inset-top)); padding-bottom:calc(40px + env(safe-area-inset-bottom)); }
+  h1.title, .pagehead h2 { font-size:clamp(22px,4.6vw,30px); font-weight:700; letter-spacing:-.035em; }
+  .sub { font-size:clamp(13px,2.6vw,14.5px); }
+  .brand { box-shadow:none; padding:4px 16px 4px 4px; }
+  .brand .jm { padding:5px 14px; font-size:14px; }
+  .card { border:1px solid var(--line); border-radius:var(--r); box-shadow:none; padding:clamp(16px,3.4vw,24px); }
+  .card.accent { border-top:1px solid var(--line); }
+  input[type=text], input[type=password], input[type=search], select, textarea { background:var(--soft); border:1.5px solid transparent; border-radius:14px; padding:13px 16px; transition:border-color .15s, background .15s, box-shadow .15s; }
+  input:focus, select:focus, textarea:focus { background:#fff; border-color:var(--red); box-shadow:0 0 0 4px rgba(200,16,46,.10); }
+  button, .btn { min-height:40px; padding:10px 22px; box-shadow:none; transition:transform .15s cubic-bezier(.3,.7,.4,1), background .15s, opacity .15s; }
+  button:hover { filter:none; opacity:.92; }
+  button.light { background:#fff; border:1.5px solid var(--line); }
+  button.soft { background:var(--red-soft); }
+  button.sm { min-height:32px; padding:5px 14px; }
+  .shop { border:1.5px solid var(--line); border-radius:16px; padding:14px 16px; transition:border-color .15s, background .15s, transform .15s; }
+  .shop:hover, .shop.hi { background:#fff; border-color:var(--red); }
+  .results { border:1px solid var(--line); border-radius:18px; box-shadow:0 12px 40px rgba(0,0,0,.10); }
+  .modal-bg { background:rgba(20,22,26,.42); -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px); }
+  .modal { border-radius:28px; box-shadow:0 24px 80px rgba(0,0,0,.18); }
+  .modal h2 { font-size:clamp(21px,5vw,26px); color:var(--ink); letter-spacing:-.03em; }
+  .shopname { background:var(--soft); border:0; border-radius:14px; }
+  .sgbox { border-radius:14px; }
+  .errbar { background:var(--soft); }
+  .badge { font-weight:600; padding:3px 11px; }
+  .banner { border-radius:16px; }
+  .inv.unread { border-left:1px solid var(--line); box-shadow:inset 4px 0 0 var(--red); }
+  .pdfwrap { background:var(--soft); border-radius:var(--r); }
+  .pdfwrap canvas, .modal.big canvas { border-radius:10px; box-shadow:0 2px 14px rgba(0,0,0,.08); }
+  .sigbox { border:2px dashed #d8dade; border-radius:18px !important; background:#fff; }
+  .toast { border-radius:999px; padding:11px 20px; bottom:calc(22px + env(safe-area-inset-bottom)); }
+  /* หลังบ้าน */
+  .side { background:#fff; border-right:1px solid var(--line); }
+  .nav button { border-radius:14px; }
+  .nav button.on { background:var(--ink); color:#fff; }
+  .nav button.on .ic { color:#fff; }
+  .nav .cnt { background:var(--red); }
+  .content { padding:clamp(16px,3.4vw,34px) clamp(14px,3.4vw,36px) 64px; }
+  .tiles { grid-template-columns:repeat(auto-fit,minmax(min(100%,148px),1fr)); gap:10px; }
+  @media (max-width:520px) { .tiles { grid-template-columns:repeat(2,1fr); } .tile { padding:12px; gap:10px; } .tile .ico { display:none; } }
+  .tile { border:1.5px solid var(--line); border-radius:18px; padding:14px; box-shadow:none; }
+  .tile:hover { box-shadow:none; transform:none; border-color:#d9d9de; }
+  .tile .ico { background:var(--soft) !important; border-radius:50%; width:38px; height:38px; font-size:17px; }
+  .tile .n { font-size:clamp(24px,5vw,30px); letter-spacing:-.04em; }
+  .tile.active { border-width:2px; }
+  .dashcard { border-radius:20px; }
+  table thead th { background:#fff; font-weight:500; }
+  th { text-transform:none; }
+  th, td { border-bottom:1px solid #f1f1f3; padding:11px 10px; }
+  .dashcard[class*=" t-"] > div > .dtbl > thead th:first-child { border-top-left-radius:12px; } .dashcard[class*=" t-"] > div > .dtbl > thead th:last-child { border-top-right-radius:12px; }
+  .drop { border-radius:20px; border:1.5px dashed #d4d6db; background:var(--soft); }
+  .bar { height:5px; background:#eee; }
+  /* จอสัมผัส: ปุ่ม/ช่องกดได้ ≥44px, ไม่มี hover ค้าง */
+  @media (pointer:coarse) { button, .btn { min-height:44px; } button.sm { min-height:38px; } select, input[type=text], input[type=search], input[type=password] { min-height:46px; } .tile:hover { border-color:var(--line); } }
+  @media (max-width:860px) {
+    /* แถบเมนูล่างแบบลอย (pill) */
+    .app { padding-bottom:calc(86px + env(safe-area-inset-bottom)); }
+    .side { left:10px; right:10px; bottom:calc(10px + env(safe-area-inset-bottom)); border:1px solid var(--line); border-radius:24px; background:rgba(255,255,255,.88); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); box-shadow:0 8px 30px rgba(0,0,0,.10); padding:6px; }
+    .nav button { border-radius:18px; min-height:48px; font-size:11px; }
+    .nav button.on { background:var(--ink); }
+    .nav .ic { font-size:18px; }
+  }
+  @media (min-width:1500px) { .content { max-width:1440px; } .app { grid-template-columns:260px 1fr; } }
+  @media (max-width:380px) { .wrap { padding-left:10px; padding-right:10px; } .brand .br { display:none; } .modal { padding:22px 14px 18px; } }
+  @media (prefers-reduced-motion:reduce) { *, *::before, *::after { animation-duration:.01ms !important; transition-duration:.01ms !important; scroll-behavior:auto !important; } }
 </style>
 
 </head>
