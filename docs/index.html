@@ -336,6 +336,9 @@
     .tile.active:first-child::before, .tile.active:last-child::after { display:none; }
     #tiles { gap:16px; }
   }
+  #dashView { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+  .dtbl tr td { transition:opacity .45s ease, transform .45s ease; }
+  .dtbl tr.fadeout td { opacity:0; transform:scale(.98); }
 </style>
 
 </head>
@@ -1251,7 +1254,10 @@ var DemoApi = (function () {
       }).filter(function (s) { return s.list.length; });
       shops.sort(function (a, c) { return c.overdue - a.overdue || c.pending - a.pending || String(c.lastUp).localeCompare(a.lastUp); });
       var docs = shops.reduce(function (n, s) { return n + s.list.length; }, 0);
-      $('dashView').textContent = 'กำลังดู: ' + (c0 ? (f === 'OVERDUE' ? 'เกิน ' + od + ' วัน' : c0[1]) : 'ทุกร้านค้า') + ' · ' + shops.length + ' ร้าน · ' + docs + ' รายการ';
+      var wIds = f === 'WAITING' ? all.filter(function (i) { return i.stage === 'WAITING'; }) : [];
+      $('dashView').innerHTML = '<span>กำลังดู: ' + esc(c0 ? (f === 'OVERDUE' ? 'เกิน ' + od + ' วัน' : c0[1]) : 'ทุกร้านค้า') + ' · ' + shops.length + ' ร้าน · ' + docs + ' รายการ</span>' +
+        (wIds.length ? '<button class="sm dbtn dbtn-amber" id="btnCompleteAll" title="ยืนยันเสร็จสมบูรณ์ทุกใบที่รอยืนยัน ในทุกร้านค้า">✔ ยืนยันทั้งหมด (' + wIds.length + ' ใบ · ' + shops.length + ' ร้าน)</button>' : '');
+      if ($('btnCompleteAll')) $('btnCompleteAll').onclick = function () { dComplete(wIds.map(function (i) { return i.id; })); };
       $('shopRows').innerHTML = shops.map(function (s, idx) {
         var open = !!dOpen[s.code];
         var st = !s.allPending ? '<span class="badge signed">✓ เซ็นครบ</span>' : s.allOverdue ? '<span class="badge warn">⚠ เกิน ' + od + ' วัน</span>' : '<span class="badge new">● ค้างเซ็น</span>';
@@ -1262,7 +1268,7 @@ var DemoApi = (function () {
           '<td class="num">' + (s.pending ? '<b style="color:var(--red)">' + s.pending + '</b>' : 0) + '</td>' +
           '<td class="num hm">' + (s.overdue ? '<b style="color:var(--amber)">' + s.overdue + '</b>' : 0) + '</td><td class="num hm">' + (s.pending ? s.oldest + ' วัน' : '-') + '</td>' +
           '<td class="hm">' + esc(fmtTime(s.lastUp)) + '</td><td class="hm">' + esc(s.lastSig ? fmtTime(s.lastSig) : '-') + '</td>' +
-          '<td style="white-space:nowrap">' + (showHead ? '<button class="sm dbtn ' + b.cls + '" data-ha="' + b.act + '" data-code="' + esc(s.code) + '">' + b.head + '</button>' : '') + '</td></tr>';
+          '<td style="white-space:nowrap">' + (showHead ? '<button class="sm dbtn ' + b.cls + '" data-ha="' + b.act + '" data-code="' + esc(s.code) + '">' + (b.act === 'complete' ? 'ยืนยันร้านนี้ (' + s.list.filter(function (i) { return i.stage === 'WAITING'; }).length + ' ใบ)' : b.head) + '</button>' : '') + '</td></tr>';
         if (!open) return main;
         var sub = s.list.slice().sort(function (x, y) { return (x.invoiceNo || '') < (y.invoiceNo || '') ? -1 : 1; }).map(function (i) {
           var show = b.act === 'copy' ? i.status === 'NEW' : b.act === 'complete' ? i.stage === 'WAITING' : b.act === 'print' ? dMatch(i, 'TOPRINT') : i.status === 'NEW';
@@ -1271,7 +1277,7 @@ var DemoApi = (function () {
             '<td>' + invBadge(i) + '</td><td class="hm">' + esc(fmtTime(i.uploadedAt)) + '</td><td class="num hm">' + (i.status === 'SIGNED' ? '-' : (i.ageDays || 0) + ' วัน') + '</td><td class="hm">' + esc(i.status === 'SIGNED' ? fmtTime(i.signedAt) : '-') + '</td>' +
             '<td style="text-align:right;white-space:nowrap">' + (show ? '<button class="sm dbtn ' + b.cls + '" data-ra="' + b.act + '" data-id="' + esc(i.id) + '">' + b.row + '</button>' : '') + '</td></tr>';
         }).join('');
-        return main + '<tr class="subrow"><td colspan="9"><div style="overflow:auto"><table class="dsub"><thead><tr><th>เลขที่ Invoice</th><th>สถานะ</th><th class="hm">อัปโหลด</th><th class="num hm">ค้าง</th><th class="hm">เซ็นเมื่อ</th><th></th></tr></thead><tbody>' + sub + '</tbody></table></div></td></tr>';
+        return main + '<tr class="subrow" data-sub="' + esc(s.code) + '"><td colspan="9"><div style="overflow:auto"><table class="dsub"><thead><tr><th>เลขที่ Invoice</th><th>สถานะ</th><th class="hm">อัปโหลด</th><th class="num hm">ค้าง</th><th class="hm">เซ็นเมื่อ</th><th></th></tr></thead><tbody>' + sub + '</tbody></table></div></td></tr>';
       }).join('') || '<tr><td colspan="9" class="muted" style="text-align:center">ไม่มีร้านค้าที่ตรงเงื่อนไข</td></tr>';
     }
     function disarm() { if (dArm) { dArm = null; clearTimeout(dArmTimer); } }
@@ -1281,9 +1287,19 @@ var DemoApi = (function () {
       try {
         for (var k = 0; k < ids.length; k++) {
           var inv = all.filter(function (x) { return x.id === ids[k]; })[0], up = await api('adminComplete', token, ids[k]);
-          Object.keys(up).forEach(function (key) { inv[key] = up[key]; }); dKeep[ids[k]] = 1;
+          Object.keys(up).forEach(function (key) { inv[key] = up[key]; });
         }
-        toast('✔ ดำเนินการเสร็จสิ้นแล้ว ' + ids.length + ' รายการ'); renderDash(); dFlash(ids);
+        toast('✔ ดำเนินการเสร็จสิ้นแล้ว ' + ids.length + ' รายการ');
+        var gone = ids.filter(function (id) { var i = all.filter(function (x) { return x.id === id; })[0]; return !dMatch(i, dFilter); }), stay = ids.filter(function (id) { return gone.indexOf(id) < 0; });
+        // ใบที่ไม่ตรงการ์ดที่เลือกแล้ว → จางหายไปเรียบๆ (ไม่กระชาก) แล้วค่อยจัดตารางใหม่ ส่วนที่ยังตรง → ไฮไลต์เขียว
+        gone.forEach(function (id) {
+          var tr = document.querySelector('#shopRows tr[data-id="' + id + '"]'); if (tr) tr.classList.add('fadeout');
+          var inv2 = all.filter(function (x) { return x.id === id; })[0], code = inv2.customerCode;
+          var left = all.filter(function (x) { return x.customerCode === code && dMatch(x, dFilter); }).length;
+          if (!left) Array.prototype.forEach.call(document.querySelectorAll('#shopRows tr[data-code="' + code + '"], #shopRows tr.subrow[data-sub="' + code + '"]'), function (r) { r.classList.add('fadeout'); });
+        });
+        if (gone.length) await new Promise(function (r) { setTimeout(r, 480); });
+        renderDash(); dFlash(stay);
       } catch (e) { toast(e.message); renderDash(); } finally { busy(false); }
     }
     $('shopRows').onclick = function (e) {
@@ -1293,11 +1309,8 @@ var DemoApi = (function () {
         if (hb) {
           var code = hb.dataset.code, a = hb.dataset.ha, list = all.filter(function (i) { return i.customerCode === code; });
           if (a === 'copy') { copyShopPending(code).catch(function (er) { toast(er.message); }); }
-          else if (a === 'complete') {
-            var ids = list.filter(function (i) { return i.stage === 'WAITING'; }).map(function (i) { return i.id; });
-            if (dArm !== code) { disarm(); dArm = code; hb.textContent = 'กดอีกครั้งเพื่อยืนยัน (' + ids.length + ' ใบ)'; hb.classList.add('armed'); dArmTimer = setTimeout(function () { dArm = null; hb.textContent = 'ยืนยันทั้งหมด'; hb.classList.remove('armed'); }, 3000); return; }
-            disarm(); dComplete(ids);
-          } else if (a === 'print') {
+          else if (a === 'complete') { dComplete(list.filter(function (i) { return i.stage === 'WAITING'; }).map(function (i) { return i.id; })); }
+          else if (a === 'print') {
             var pids = list.filter(function (i) { return dMatch(i, 'TOPRINT'); }).map(function (i) { return i.id; });
             pids.forEach(function (id) { dKeep[id] = 1; }); printCopies(pids, true).catch(function (er) { toast(er.message); });
           }
