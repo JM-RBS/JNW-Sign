@@ -177,6 +177,26 @@
   .tile:hover { transform:translateY(-2px); box-shadow:0 6px 16px rgba(0,0,0,.07); }
   .tile .ico { width:42px; height:42px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:20px; background:#f1f2f4; flex:none; }
   .tile.red .ico { background:var(--red-soft); } .tile.green .ico { background:var(--green-soft); } .tile.amber .ico { background:var(--amber-soft); }
+  /* ภาพรวมร้านค้า: การ์ดกรอง + ตารางกางรายใบ */
+  .tile { border:2px solid var(--line); }
+  .tile[data-k=ALL]{--c:#1E293B;--t:#F1F5F9} .tile[data-k=NEW]{--c:#DC2626;--t:#FEF2F2} .tile[data-k=OVERDUE]{--c:#EA580C;--t:#FFF7ED}
+  .tile[data-k=WAITING]{--c:#D97706;--t:#FFFBEB} .tile[data-k=DONE]{--c:#059669;--t:#ECFDF5} .tile[data-k=TOPRINT]{--c:#4F46E5;--t:#EEF2FF}
+  .tile.active { border-color:var(--c); background:var(--t); box-shadow:0 6px 16px -6px var(--c); }
+  .tile:focus-visible { outline:2px solid var(--c,#999); outline-offset:2px; }
+  .dashcard { border:2px solid var(--line); }
+  .dashcard.t-ALL{--c:#1E293B} .dashcard.t-NEW{--c:#DC2626} .dashcard.t-OVERDUE{--c:#EA580C} .dashcard.t-WAITING{--c:#D97706} .dashcard.t-DONE{--c:#059669} .dashcard.t-TOPRINT{--c:#4F46E5}
+  .dashcard[class*=" t-"] { border-color:var(--c); }
+  .dashcard[class*=" t-"] > div > .dtbl > thead th { background:var(--c); color:#fff; }
+  .dashcard[class*=" t-"] .dsub thead th { border-bottom:2px solid var(--c); color:var(--c); }
+  .dtbl .car { display:inline-block; width:14px; color:var(--muted); }
+  .dtbl tr.shoprow.open td { background:#fafafa; }
+  .dtbl tr.subrow > td { padding:0 0 10px 22px; background:#fafafa; border-bottom:1px solid var(--line); }
+  .dsub { background:#fff; border:1px solid var(--line); border-radius:10px; }
+  .only-m { display:none; }
+  .dbtn { color:#fff; border:0; }
+  .dbtn-red{background:#DC2626} .dbtn-orange{background:#EA580C} .dbtn-amber{background:#D97706} .dbtn-indigo{background:#4F46E5}
+  .dbtn.armed { background:#16a34a; }
+  @media (max-width:700px) { .dtbl .hm, .dsub .hm { display:none; } .only-m { display:block; } .dtbl tr.subrow > td { padding-left:4px; } .dcode { display:none; } }
   .bar { height:6px; border-radius:999px; background:#eee; overflow:hidden; min-width:70px; }
   .bar i { display:block; height:100%; background:var(--green); border-radius:999px; }
   table thead th { position:sticky; top:0; background:#fafafa; z-index:1; }
@@ -357,11 +377,11 @@
     <main class="content">
       <!-- ภาพรวม -->
       <div id="tab-dash">
-        <div class="pagehead"><div><h2>ภาพรวมร้านค้า</h2><p class="sub" id="dashNote"></p></div><span class="spacer" style="flex:1"></span>
-          <select id="dashFilter" style="width:auto"><option value="">ทุกร้าน</option><option value="overdue">มีรายการเกินกำหนด</option><option value="pending">ยังไม่เซ็น</option><option value="done">เซ็นครบแล้ว</option></select></div>
+        <div class="pagehead"><div><h2>ภาพรวมร้านค้า</h2><p class="sub" id="dashNote"></p></div><span class="spacer" style="flex:1"></span></div>
         <div class="tiles" id="tiles"></div>
-        <div class="card" style="padding:6px 14px 14px"><div style="overflow:auto"><table>
-          <thead><tr><th>ร้านค้า</th><th>สถานะ</th><th style="min-width:130px">ความคืบหน้า</th><th class="num">ยังไม่เซ็น</th><th class="num">เกินกำหนด</th><th class="num">ค้างนานสุด</th><th>อัปโหลดล่าสุด</th><th>เซ็นล่าสุด</th><th></th></tr></thead>
+        <div class="muted" id="dashView" style="margin:-4px 2px 8px"></div>
+        <div class="card dashcard" id="dashCard" style="padding:6px 14px 14px"><div style="overflow:auto"><table class="dtbl">
+          <thead><tr><th>ร้านค้า</th><th class="hm">สถานะ</th><th class="hm" style="min-width:130px">ความคืบหน้า</th><th class="num" id="thCnt">รายการ</th><th class="num">ยังไม่เซ็น</th><th class="num hm">เกินกำหนด</th><th class="num hm">ค้างนานสุด</th><th class="hm">อัปโหลดล่าสุด</th><th class="hm">เซ็นล่าสุด</th><th></th></tr></thead>
           <tbody id="shopRows"></tbody></table></div></div>
       </div>
 
@@ -1056,33 +1076,124 @@ var DemoApi = (function () {
     $('btnReRegister').onclick = function () { showRegister(true); };
 
     /* ---------- ภาพรวมร้านค้า ---------- */
+    var dFilter = '', dOpen = {}, dKeep = {}, dArm = null, dArmTimer = 0;
+    var D_CARDS = [['ALL', 'เอกสารทั้งหมด', '▤'], ['NEW', 'ยังไม่เซ็น', '●'], ['OVERDUE', '', '⚠'], ['WAITING', 'รอยืนยันเสร็จสมบูรณ์', '⏳'], ['DONE', 'ดำเนินการเสร็จสิ้น', '✔'], ['TOPRINT', 'รอพิมพ์สำเนา', '🖨']];
+    function dMatch(i, k) {
+      return k === 'NEW' ? i.status === 'NEW' : k === 'OVERDUE' ? !!i.overdue : k === 'WAITING' ? i.stage === 'WAITING' : k === 'DONE' ? i.stage === 'DONE'
+        : k === 'TOPRINT' ? (i.status === 'SIGNED' && !i.printCount) : true;
+    }
     async function loadDash() {
-      if (dash) renderDash();   // มีข้อมูลเดิม → โชว์ทันที แล้วรีเฟรชเบื้องหลัง (ไม่ขึ้นตัวโหลด)
+      if (dash && all.length) renderDash();   // มีข้อมูลเดิม → โชว์ทันที แล้วรีเฟรชเบื้องหลัง (ไม่ขึ้นตัวโหลด)
       else busy(true);
-      try { dash = await api('adminDashboard', token); renderDash(); } catch (e) { toast(e.message); } finally { busy(false); }
-      if (!all.length) api('adminListInvoices', token).then(function (r) { if (!all.length) all = r; }).catch(function () {});   // โหลดรายการเอกสารรอไว้ล่วงหน้า
+      try {
+        var r = await Promise.all([api('adminDashboard', token), api('adminListInvoices', token)]);
+        dash = r[0]; all = r[1]; renderDash();
+      } catch (e) { toast(e.message); } finally { busy(false); }
+    }
+    function invBadge(i) {
+      if (i.status !== 'SIGNED') return i.overdue ? '<span class="badge warn">⚠ เกินกำหนด</span>' : '<span class="badge new">● ยังไม่เซ็น</span>';
+      return ({ REVIEW: '<span class="badge warn">✎ ร้านกำลังตรวจทาน</span>', WAITING: '<span class="badge yellow">⏳ รอยืนยัน</span>', DONE: '<span class="badge signed">✓ เสร็จสมบูรณ์</span>' }[i.stage] || '<span class="badge signed">✓ เซ็นแล้ว</span>');
+    }
+    /* ปุ่มจัดการ เปลี่ยนตามการ์ดที่เลือก: [ชื่อปุ่มหัวแถว, สี, ชื่อปุ่มรายใบ] */
+    function dBtn(k) {
+      return k === 'NEW' ? { head: 'คัดลอกทั้งหมด', cls: 'dbtn-red', row: 'คัดลอกข้อความ', act: 'copy' }
+        : k === 'OVERDUE' ? { head: 'คัดลอกทั้งหมด', cls: 'dbtn-orange', row: 'คัดลอกข้อความ', act: 'copy' }
+        : k === 'WAITING' ? { head: 'ยืนยันทั้งหมด', cls: 'dbtn-amber', row: 'ยืนยันเสร็จสมบูรณ์', act: 'complete' }
+        : k === 'TOPRINT' ? { head: 'พิมพ์ทั้งหมด', cls: 'dbtn-indigo', row: 'พิมพ์สำเนา', act: 'print' }
+        : { head: 'คัดลอกทั้งหมด', cls: 'dbtn-red', row: 'คัดลอกข้อความ', act: 'copy' };
     }
     function renderDash() {
-      var t = dash.totals;
-      var tiles = [['เอกสารทั้งหมด', t.total, '', '', '▤'], ['ยังไม่เซ็น', t.pending, 'red', 'NEW', '●'], ['เกิน ' + dash.overdueDays + ' วัน', t.overdue, 'amber', 'OVERDUE', '⚠'],
-        ['รอยืนยันเสร็จสมบูรณ์', t.waiting, 'amber', 'WAITING', '⏳'], ['ดำเนินการเสร็จสิ้น', t.done, 'green', 'DONE', '✔'], ['รอพิมพ์สำเนา', t.toPrint, '', 'TOPRINT', '🖨']];
-      $('navPending').textContent = t.pending; $('navPending').classList.toggle('hidden', !t.pending);
-      $('tiles').innerHTML = tiles.map(function (x) { return '<div class="tile ' + x[2] + '" data-f="' + x[3] + '"><div class="ico">' + x[4] + '</div><div><div class="n">' + x[1] + '</div><div class="l">' + x[0] + '</div></div></div>'; }).join('');
-      Array.prototype.forEach.call(document.querySelectorAll('.tile'), function (el) { el.onclick = function () { shopFilter = ''; $('fMonth').value = ''; $('fMonth').dataset.init = '1'; $('fStatus').value = el.dataset.f; tab('docs'); }; });
-      $('dashNote').textContent = 'เกินกำหนด = ยังไม่เซ็นนานเกิน ' + dash.overdueDays + ' วัน · ระบบส่งอีเมลเตือนร้านค้าให้อัตโนมัติ';
-      var f = $('dashFilter').value;
-      var shops = dash.shops.filter(function (s) { return !f || (f === 'overdue' ? s.overdue : f === 'pending' ? s.pending : !s.pending); });
+      var od = dash.overdueDays, f = dFilter;
+      var cnt = {}; D_CARDS.forEach(function (c) { cnt[c[0]] = all.filter(function (i) { return dMatch(i, c[0]); }).length; });
+      $('navPending').textContent = cnt.NEW; $('navPending').classList.toggle('hidden', !cnt.NEW);
+      $('tiles').innerHTML = D_CARDS.map(function (c) {
+        var label = c[0] === 'OVERDUE' ? 'เกิน ' + od + ' วัน' : c[1];
+        return '<div class="tile" data-k="' + c[0] + '" role="button" tabindex="0" aria-pressed="' + (f === c[0]) + '"><div class="ico">' + c[2] + '</div><div><div class="n">' + cnt[c[0]] + '</div><div class="l">' + label + '</div></div></div>';
+      }).join('');
+      Array.prototype.forEach.call(document.querySelectorAll('#tiles .tile'), function (el) {
+        if (el.dataset.k === f) el.classList.add('active');
+        el.onclick = function () { dFilter = dFilter === el.dataset.k ? '' : el.dataset.k; dKeep = {}; disarm(); renderDash(); };
+        el.onkeydown = function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); el.click(); } };
+      });
+      var card = $('dashCard'), c0 = f && D_CARDS.filter(function (c) { return c[0] === f; })[0];
+      card.className = 'card dashcard' + (f ? ' t-' + f : '');
+      $('dashNote').textContent = 'กดการ์ดด้านบนเพื่อกรอง (กดซ้ำเพื่อยกเลิก) · กดชื่อร้านเพื่อกางดูรายใบ · เกินกำหนด = ยังไม่เซ็นนานเกิน ' + od + ' วัน';
+      var b = dBtn(f), byShop = {};
+      all.forEach(function (i) { var k = i.customerCode; (byShop[k] || (byShop[k] = [])).push(i); });
+      var shops = Object.keys(byShop).map(function (k) {
+        var full = byShop[k], list = full.filter(function (i) { return dMatch(i, f) || dKeep[i.id]; }), nm = full.filter(function (i) { return i.dealerName; })[0];
+        var pend = list.filter(function (i) { return i.status === 'NEW'; });
+        return { code: k, name: nm ? nm.dealerName : '(ไม่พบร้านค้าใน Col C)', found: full[0].dealerFound, full: full, list: list,
+          pending: pend.length, overdue: list.filter(function (i) { return i.overdue; }).length,
+          oldest: pend.reduce(function (m, i) { return Math.max(m, i.ageDays || 0); }, 0),
+          lastUp: list.reduce(function (m, i) { return i.uploadedAt > m ? i.uploadedAt : m; }, ''),
+          lastSig: list.reduce(function (m, i) { return i.status === 'SIGNED' && i.signedAt > m ? i.signedAt : m; }, ''),
+          allPending: full.filter(function (i) { return i.status === 'NEW'; }).length, allOverdue: full.filter(function (i) { return i.overdue; }).length,
+          signed: full.filter(function (i) { return i.status === 'SIGNED'; }).length };
+      }).filter(function (s) { return s.list.length; });
+      shops.sort(function (a, c) { return c.overdue - a.overdue || c.pending - a.pending || String(c.lastUp).localeCompare(a.lastUp); });
+      var docs = shops.reduce(function (n, s) { return n + s.list.length; }, 0);
+      $('dashView').textContent = 'กำลังดู: ' + (c0 ? (f === 'OVERDUE' ? 'เกิน ' + od + ' วัน' : c0[1]) : 'ทุกร้านค้า') + ' · ' + shops.length + ' ร้าน · ' + docs + ' รายการ';
+      $('thCnt').textContent = f ? 'ตรงเงื่อนไข' : 'รายการ';
       $('shopRows').innerHTML = shops.map(function (s) {
-        var st = !s.pending ? '<span class="badge signed">✓ เซ็นครบ</span>' : s.overdue ? '<span class="badge warn">⚠ เกิน ' + dash.overdueDays + ' วัน</span>' : '<span class="badge new">● ค้างเซ็น</span>';
-        if (!s.dealerFound) st += ' <span class="badge grey">ไม่พบใน Col C</span>';
-        return '<tr class="click" data-code="' + esc(s.customerCode) + '"><td><b>' + esc(shopName(s.dealerName)) + '</b><div class="muted">' + esc(s.customerCode) + '</div></td><td>' + st + '</td>' +
-          '<td><div class="bar"><i style="width:' + Math.round(100 * s.signed / s.total) + '%"></i></div><div class="muted">เซ็นแล้ว ' + s.signed + '/' + s.total + '</div></td><td class="num">' + (s.pending ? '<b style="color:var(--red)">' + s.pending + '</b>' : 0) + '</td>' +
-          '<td class="num">' + (s.overdue ? '<b style="color:var(--amber)">' + s.overdue + '</b>' : 0) + '</td><td class="num">' + (s.pending ? s.oldestPendingDays + ' วัน' : '-') + '</td>' +
-          '<td>' + esc(fmtTime(s.lastUploadAt)) + '</td><td>' + esc(s.lastSignedAt ? fmtTime(s.lastSignedAt) : '-') + '</td><td>' + (s.pending ? '<button class="soft sm" data-copy="' + esc(s.customerCode) + '">📋 คัดลอกข้อความ</button>' : '') + '</td></tr>';
-      }).join('') || '<tr><td colspan="10" class="muted" style="text-align:center">ยังไม่มีข้อมูล</td></tr>';
-      Array.prototype.forEach.call(document.querySelectorAll('#shopRows tr.click'), function (tr) { tr.onclick = function (e) { if (e.target.closest('[data-copy]')) { e.stopPropagation(); copyShopPending(e.target.closest('[data-copy]').dataset.copy).catch(function (er) { toast(er.message); }); return; } shopFilter = tr.dataset.code; $('fMonth').value = ''; $('fMonth').dataset.init = '1'; $('fStatus').value = ''; tab('docs'); }; });
+        var open = !!dOpen[s.code];
+        var st = !s.allPending ? '<span class="badge signed">✓ เซ็นครบ</span>' : s.allOverdue ? '<span class="badge warn">⚠ เกิน ' + od + ' วัน</span>' : '<span class="badge new">● ค้างเซ็น</span>';
+        if (!s.found) st += ' <span class="badge grey">ไม่พบใน Col C</span>';
+        var n = s.list.length;
+        var showHead = f === 'WAITING' ? s.list.some(function (i) { return i.stage === 'WAITING'; }) : f === 'TOPRINT' ? s.list.some(function (i) { return dMatch(i, 'TOPRINT'); }) : !!s.allPending;
+        var main = '<tr class="click shoprow' + (open ? ' open' : '') + '" data-code="' + esc(s.code) + '" aria-expanded="' + open + '"><td><span class="car">' + (open ? '▾' : '▸') + '</span> <b>' + esc(shopName(s.name)) + '</b><div class="muted dcode">' + esc(s.code) + '</div></td><td class="hm">' + st + '</td>' +
+          '<td class="hm"><div class="bar"><i style="width:' + Math.round(100 * s.signed / s.full.length) + '%"></i></div><div class="muted">เซ็นแล้ว ' + s.signed + '/' + s.full.length + '</div></td>' +
+          '<td class="num"><b>' + n + '</b></td><td class="num">' + (s.pending ? '<b style="color:var(--red)">' + s.pending + '</b>' : 0) + '</td>' +
+          '<td class="num hm">' + (s.overdue ? '<b style="color:var(--amber)">' + s.overdue + '</b>' : 0) + '</td><td class="num hm">' + (s.pending ? s.oldest + ' วัน' : '-') + '</td>' +
+          '<td class="hm">' + esc(fmtTime(s.lastUp)) + '</td><td class="hm">' + esc(s.lastSig ? fmtTime(s.lastSig) : '-') + '</td>' +
+          '<td style="white-space:nowrap">' + (showHead ? '<button class="sm dbtn ' + b.cls + '" data-ha="' + b.act + '" data-code="' + esc(s.code) + '">' + b.head + '</button>' : '') + '</td></tr>';
+        if (!open) return main;
+        var sub = s.list.slice().sort(function (x, y) { return (x.invoiceNo || '') < (y.invoiceNo || '') ? -1 : 1; }).map(function (i) {
+          var show = b.act === 'copy' ? i.status === 'NEW' : b.act === 'complete' ? i.stage === 'WAITING' : b.act === 'print' ? dMatch(i, 'TOPRINT') : i.status === 'NEW';
+          return '<tr data-id="' + esc(i.id) + '"><td><b>' + esc(i.invoiceNo || '-') + '</b><div class="muted">' + esc(i.docDate || '') + (i.total ? ' · ' + esc(i.total) + ' บาท' : '') + '</div>' +
+            '<div class="muted only-m">อัปโหลด ' + esc(fmtTime(i.uploadedAt)) + (i.status === 'SIGNED' ? ' · เซ็น ' + esc(fmtTime(i.signedAt)) : ' · ค้าง ' + (i.ageDays || 0) + ' วัน') + '</div></td>' +
+            '<td>' + invBadge(i) + '</td><td class="hm">' + esc(fmtTime(i.uploadedAt)) + '</td><td class="num hm">' + (i.status === 'SIGNED' ? '-' : (i.ageDays || 0) + ' วัน') + '</td><td class="hm">' + esc(i.status === 'SIGNED' ? fmtTime(i.signedAt) : '-') + '</td>' +
+            '<td style="text-align:right;white-space:nowrap">' + (show ? '<button class="sm dbtn ' + b.cls + '" data-ra="' + b.act + '" data-id="' + esc(i.id) + '">' + b.row + '</button>' : '') + '</td></tr>';
+        }).join('');
+        return main + '<tr class="subrow"><td colspan="10"><div style="overflow:auto"><table class="dsub"><thead><tr><th>เลขที่ Invoice</th><th>สถานะ</th><th class="hm">อัปโหลด</th><th class="num hm">ค้าง</th><th class="hm">เซ็นเมื่อ</th><th></th></tr></thead><tbody>' + sub + '</tbody></table></div></td></tr>';
+      }).join('') || '<tr><td colspan="10" class="muted" style="text-align:center">ไม่มีร้านค้าที่ตรงเงื่อนไข</td></tr>';
     }
-    $('dashFilter').onchange = renderDash;
+    function disarm() { if (dArm) { dArm = null; clearTimeout(dArmTimer); } }
+    function dFlash(ids) { ids.forEach(function (id) { var tr = document.querySelector('#shopRows tr[data-id="' + id + '"]'); if (tr) { tr.classList.add('flash'); setTimeout(function () { tr.classList.remove('flash'); }, 2500); } }); }
+    async function dComplete(ids) {
+      busy(true, 'กำลังบันทึก…');
+      try {
+        for (var k = 0; k < ids.length; k++) {
+          var inv = all.filter(function (x) { return x.id === ids[k]; })[0], up = await api('adminComplete', token, ids[k]);
+          Object.keys(up).forEach(function (key) { inv[key] = up[key]; }); dKeep[ids[k]] = 1;
+        }
+        toast('✔ ดำเนินการเสร็จสิ้นแล้ว ' + ids.length + ' รายการ'); renderDash(); dFlash(ids);
+      } catch (e) { toast(e.message); renderDash(); } finally { busy(false); }
+    }
+    $('shopRows').onclick = function (e) {
+      var hb = e.target.closest('[data-ha]'), rb = e.target.closest('[data-ra]');
+      if (hb || rb) {
+        e.stopPropagation(); var btn = hb || rb;
+        if (hb) {
+          var code = hb.dataset.code, a = hb.dataset.ha, list = all.filter(function (i) { return i.customerCode === code; });
+          if (a === 'copy') { copyShopPending(code).catch(function (er) { toast(er.message); }); }
+          else if (a === 'complete') {
+            var ids = list.filter(function (i) { return i.stage === 'WAITING'; }).map(function (i) { return i.id; });
+            if (dArm !== code) { disarm(); dArm = code; hb.textContent = 'กดอีกครั้งเพื่อยืนยัน (' + ids.length + ' ใบ)'; hb.classList.add('armed'); dArmTimer = setTimeout(function () { dArm = null; hb.textContent = 'ยืนยันทั้งหมด'; hb.classList.remove('armed'); }, 3000); return; }
+            disarm(); dComplete(ids);
+          } else if (a === 'print') {
+            var pids = list.filter(function (i) { return dMatch(i, 'TOPRINT'); }).map(function (i) { return i.id; });
+            pids.forEach(function (id) { dKeep[id] = 1; }); printCopies(pids, true).catch(function (er) { toast(er.message); });
+          }
+        } else {
+          var id = rb.dataset.id, ra = rb.dataset.ra;
+          if (ra === 'copy') act(id, 'link'); else if (ra === 'print') { dKeep[id] = 1; act(id, 'print'); } else if (ra === 'complete') dComplete([id]);
+        }
+        return;
+      }
+      var tr = e.target.closest('tr.click'); if (!tr) return;
+      dOpen[tr.dataset.code] = !dOpen[tr.dataset.code]; disarm(); renderDash();
+    };
 
     /* ---------- เอกสาร ---------- */
     async function loadDocs() {
@@ -1244,7 +1355,7 @@ var DemoApi = (function () {
         }
         await api('adminMarkPrinted', token, ids);
         all.forEach(function (i) { if (ids.indexOf(i.id) >= 0) { i.printCount = (i.printCount || 0) + 1; i.printedAt = new Date().toISOString().slice(0, 19); } });
-        renderDocs();
+        renderDocs(); if (dash) renderDash();
       } finally { busy(false); }
     }
     $('btnPrintSel').onclick = function () { printCopies(Object.keys(selected), true).catch(function (e) { toast(e.message); }); };
