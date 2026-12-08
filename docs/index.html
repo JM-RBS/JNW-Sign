@@ -318,6 +318,24 @@
     #dashCard.tab-first { border-top-left-radius:0; }
     #dashCard.tab-last { border-top-right-radius:0; }
   }
+  /* แยกแต่ละร้านเป็นช่วงๆ: เว้นระยะ + สลับขาว/เทา */
+  .dashcard { background:#f7f7f9; }
+  .dtbl { border-spacing:0 8px; }
+  .dtbl tr.shoprow td { background:#fff; border-bottom:0; padding-top:12px; padding-bottom:12px; }
+  .dtbl tr.shoprow.alt td { background:#eceef2; }
+  .dtbl tr.shoprow td:first-child { border-radius:14px 0 0 14px; padding-left:16px; }
+  .dtbl tr.shoprow td:last-child { border-radius:0 14px 14px 0; }
+  .dtbl tr.shoprow:hover td { background:#fff6f6; }
+  .dtbl tr.subrow > td { padding:0 0 10px 18px; background:transparent !important; border-bottom:0; }
+  .dtbl tbody::before { display:none !important; }
+  /* จุดเชื่อมโค้งเว้า (fillet) ระหว่างแท็บกับกรอบตาราง */
+  @media (min-width:1180px) {
+    .tile.active::before, .tile.active::after { content:""; position:absolute; bottom:-2px; width:16px; height:16px; pointer-events:none; }
+    .tile.active::before { left:-16px; background:radial-gradient(circle at 0 0, transparent 15px, var(--c) 15.5px); }
+    .tile.active::after { right:-16px; background:radial-gradient(circle at 100% 0, transparent 15px, var(--c) 15.5px); }
+    .tile.active:first-child::before, .tile.active:last-child::after { display:none; }
+    #tiles { gap:16px; }
+  }
 </style>
 
 </head>
@@ -1234,12 +1252,12 @@ var DemoApi = (function () {
       shops.sort(function (a, c) { return c.overdue - a.overdue || c.pending - a.pending || String(c.lastUp).localeCompare(a.lastUp); });
       var docs = shops.reduce(function (n, s) { return n + s.list.length; }, 0);
       $('dashView').textContent = 'กำลังดู: ' + (c0 ? (f === 'OVERDUE' ? 'เกิน ' + od + ' วัน' : c0[1]) : 'ทุกร้านค้า') + ' · ' + shops.length + ' ร้าน · ' + docs + ' รายการ';
-      $('shopRows').innerHTML = shops.map(function (s) {
+      $('shopRows').innerHTML = shops.map(function (s, idx) {
         var open = !!dOpen[s.code];
         var st = !s.allPending ? '<span class="badge signed">✓ เซ็นครบ</span>' : s.allOverdue ? '<span class="badge warn">⚠ เกิน ' + od + ' วัน</span>' : '<span class="badge new">● ค้างเซ็น</span>';
         if (!s.found) st += ' <span class="badge grey">ไม่พบใน Col C</span>';
         var showHead = f === 'WAITING' ? s.list.some(function (i) { return i.stage === 'WAITING'; }) : f === 'TOPRINT' ? s.list.some(function (i) { return dMatch(i, 'TOPRINT'); }) : !!s.allPending;
-        var main = '<tr class="click shoprow' + (open ? ' open' : '') + '" data-code="' + esc(s.code) + '" aria-expanded="' + open + '"><td><span class="car">' + (open ? '▾' : '▸') + '</span> <b>' + esc(shopName(s.name)) + '</b><div class="muted dcode">' + esc(s.code) + '</div></td><td class="hm">' + st + '</td>' +
+        var main = '<tr class="click shoprow' + (idx % 2 ? ' alt' : '') + (open ? ' open' : '') + '" data-code="' + esc(s.code) + '" aria-expanded="' + open + '"><td><span class="car">' + (open ? '▾' : '▸') + '</span> <b>' + esc(shopName(s.name)) + '</b><div class="muted dcode">' + esc(s.code) + '</div></td><td class="hm">' + st + '</td>' +
           '<td class="hm"><div class="bar"><i style="width:' + Math.round(100 * s.signed / s.full.length) + '%"></i></div><div class="muted">เซ็นแล้ว ' + s.signed + '/' + s.full.length + '</div></td>' +
           '<td class="num">' + (s.pending ? '<b style="color:var(--red)">' + s.pending + '</b>' : 0) + '</td>' +
           '<td class="num hm">' + (s.overdue ? '<b style="color:var(--amber)">' + s.overdue + '</b>' : 0) + '</td><td class="num hm">' + (s.pending ? s.oldest + ' วัน' : '-') + '</td>' +
