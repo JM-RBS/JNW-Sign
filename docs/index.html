@@ -65,8 +65,8 @@
   .modal-bg { position:fixed; inset:0; background:rgba(40,40,40,.5); display:flex; align-items:center; justify-content:center; padding:16px; z-index:30; }
   label.chk { display:flex; flex-wrap:nowrap; align-items:flex-start; gap:10px; font-size:14px; line-height:1.5; cursor:pointer; }
   label.chk input[type=checkbox] { flex:none; width:22px; height:22px; margin:1px 0 0; accent-color:var(--red); }
-  body.noscroll { overflow:hidden; }
-  .modal-bg { overflow-y:auto; overscroll-behavior:contain; }
+  body.noscroll { position:fixed; left:0; right:0; width:100%; overflow:hidden; }
+  .modal-bg { overflow-y:auto; overscroll-behavior:contain; touch-action:pan-y; }
   .modal { max-height:calc(100vh - 32px); overflow-y:auto; background:#fff; border-radius:18px; width:100%; max-width:520px; padding:30px 28px 26px; text-align:center; box-shadow:0 20px 60px rgba(0,0,0,.25); }
   .modal h2 { margin:0 0 20px; font-size:26px; font-weight:700; color:#3a3f45; }
   .shopname { background:#f5f6f7; border:1px solid var(--line); border-radius:10px; padding:10px; font-weight:600; color:#4b5058; }
@@ -440,6 +440,16 @@
     if (!v) { v = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now()); LS.setItem(k, v); }
     return v;
   }
+  /** ล็อกการเลื่อนพื้นหลังทุกครั้งที่มีป๊อปอัพเปิดอยู่ (ใช้ position:fixed เพราะ iOS Safari ไม่เชื่อ overflow:hidden) แล้วคืนตำแหน่งเดิมเมื่อปิด */
+  (function () {
+    var locked = false, y = 0;
+    function sync() {
+      var on = !!document.querySelector('.modal-bg:not(.hidden)'); if (on === locked) return; locked = on;
+      if (on) { y = window.pageYOffset || 0; document.body.style.top = (-y) + 'px'; document.body.classList.add('noscroll'); }
+      else { document.body.classList.remove('noscroll'); document.body.style.top = ''; window.scrollTo(0, y); }
+    }
+    new MutationObserver(sync).observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
+  })();
   /** ปลุก Apps Script ล่วงหน้า (cold start ช้า) ระหว่างที่ผู้ใช้ยังเลือกร้าน/กรอกรหัสอยู่ */
   try { fetch(APP_CONFIG.API_URL + '?page=ping', { mode: 'no-cors', cache: 'no-store' }).catch(function () {}); } catch (e) {}
   /** เรียก API ที่หลังบ้าน (Apps Script) แบบ Promise — ส่งเป็น text/plain เพื่อไม่ต้อง preflight (CORS) */
@@ -731,10 +741,10 @@ var DemoApi = (function () {
     $('brand').innerHTML = brandBar(BRANCH);
 
     function openAll() {
-      $('allModal').classList.remove('hidden'); document.body.classList.add('noscroll');
+      $('allModal').classList.remove('hidden');
       busy(true, 'กำลังเปิดเอกสาร…'); renderPdf(current.bytes, $('allView')).catch(function (e) { toast(e.message); }).then(function () { busy(false); });
     }
-    function closeAll() { $('allModal').classList.add('hidden'); document.body.classList.remove('noscroll'); $('allView').innerHTML = ''; }
+    function closeAll() { $('allModal').classList.add('hidden'); $('allView').innerHTML = ''; }
     $('btnViewAll').onclick = openAll; $('pdfView').onclick = openAll; $('btnAllClose').onclick = closeAll;
     function show(v) { document.querySelector('.wrap').classList.toggle('docmode', v === 'vDoc'); ['vLogin', 'vList', 'vDoc'].forEach(function (x) { $(x).classList.toggle('hidden', x !== v); }); $('btnLogout').classList.toggle('hidden', v === 'vLogin'); window.scrollTo(0, 0); }
 
@@ -776,9 +786,9 @@ var DemoApi = (function () {
     };
     function openModal(d) {
       chosen = d; $('mShop').textContent = d.name; $('mSg').textContent = d.sgMasked;
-      $('pin').value = ''; $('mEmail').value = ''; pre = null; setStep('pin'); $('modal').classList.remove('hidden'); document.body.classList.add('noscroll'); setTimeout(function () { $('pin').focus(); }, 50);
+      $('pin').value = ''; $('mEmail').value = ''; pre = null; setStep('pin'); $('modal').classList.remove('hidden'); setTimeout(function () { $('pin').focus(); }, 50);
     }
-    $('btnCancel').onclick = function () { $('modal').classList.add('hidden'); document.body.classList.remove('noscroll'); pre = null; };
+    $('btnCancel').onclick = function () { $('modal').classList.add('hidden'); pre = null; };
     var pre = null, step = 'pin';
     function setStep(s, d) {
       step = s; $('stPin').classList.toggle('hidden', s !== 'pin'); $('stOtp').classList.toggle('hidden', s === 'pin');
@@ -795,7 +805,7 @@ var DemoApi = (function () {
           var r = await api('dealerLogin', chosen.key, $('pin').value, deviceId());
           if (r.step === 'done') {   // เคยยืนยันอีเมลแล้ว → เข้าด้วยรหัส 4 ตัวท้ายอย่างเดียว
             token = r.token; SS.setItem('dealerToken', token); SS.setItem('dealerName', r.name);
-            $('modal').classList.add('hidden'); document.body.classList.remove('noscroll'); await afterLogin(); return;
+            $('modal').classList.add('hidden'); await afterLogin(); return;
           }
           pre = r.pre; SS.setItem('dealerName', r.name); setStep(r.step, r.emailMasked);
         } else if (step === 'email') {
@@ -803,7 +813,7 @@ var DemoApi = (function () {
         } else {
           var f = await api('dealerOtpVerify', pre, $('otp').value);
           token = f.token; SS.setItem('dealerToken', token); SS.setItem('dealerName', f.name);
-          $('modal').classList.add('hidden'); document.body.classList.remove('noscroll'); await afterLogin();
+          $('modal').classList.add('hidden'); await afterLogin();
         }
       } catch (e) { $('mErrTxt').textContent = e.message; $('mErr').classList.remove('hidden'); }
       finally { $('btnVerify').disabled = false; }
@@ -866,7 +876,7 @@ var DemoApi = (function () {
       } catch (e) { toast(e.message); await loadList(); } finally { busy(false); }
     }
     var rvDismissed = false;
-    function showReview(on) { $('rvModal').classList.toggle('hidden', !on); document.body.classList.toggle('noscroll', !!on); }
+    function showReview(on) { $('rvModal').classList.toggle('hidden', !on) }
     $('btnRvClose').onclick = function () { rvDismissed = true; showReview(false); };
     function renderStage(inv, email) {
       var st = inv.stage, b = $('stageBanner');
