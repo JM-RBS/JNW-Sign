@@ -1125,7 +1125,7 @@ var DemoApi = (function () {
           '<td>' + esc(fmtTime(i.uploadedAt)) + '<div class="muted">' + esc(i.uploadedByName || '') + '</div></td>' +
           '<td class="num">' + (signed ? '-' : i.ageDays + ' วัน') + '</td><td>' + esc(signed ? fmtTime(i.signedAt) : '-') + '</td><td>' + mail + '</td>' +
           '<td>' + (i.printCount ? '<span class="muted">✓ ' + esc(fmtDate(i.printedAt)) + '</span>' : '-') + '</td>' +
-          '<td style="white-space:nowrap">' + (i.stage === 'WAITING' ? '<button class="sm" data-act="complete" style="background:#16a34a">✔ ยืนยันเสร็จสมบูรณ์</button> ' : '') + (signed ? '<button class="light sm" data-act="print">🖨 พิมพ์</button> ' : '<button class="soft sm" data-act="link">🔗 ลิงก์</button> ') +
+          '<td style="white-space:nowrap">' + (i.stage === 'WAITING' ? '<button class="sm" data-act="complete" style="background:#16a34a">✔ ยืนยันเสร็จสมบูรณ์</button> ' : '') + (signed ? '<button class="light sm" data-act="print" title="พิมพ์สำเนาบัญชี + สำเนาคลังสินค้า">🖨 พิมพ์</button> ' : '<button class="soft sm" data-act="link">🔗 ลิงก์</button> ') +
           '<select class="sm more" style="width:auto;padding:5px 8px;font-size:13px"><option value="">⋯</option>' +
             '<option value="linkonly">คัดลอกเฉพาะลิงก์</option><option value="original">ดาวน์โหลดต้นฉบับ (ไม่มีลายเซ็น)</option><option value="prepared">ดาวน์โหลดฉบับก่อนร้านเซ็น</option>' +
             (signed ? '<option value="signed">ดาวน์โหลดฉบับเซ็นครบ</option><option value="customer">ดาวน์โหลดต้นฉบับลูกค้า</option><option value="resend">ส่งอีเมลต้นฉบับลูกค้าอีกครั้ง</option>' : '<option value="link">คัดลอกลิงก์ให้ร้านค้า</option>') +
@@ -1199,6 +1199,7 @@ var DemoApi = (function () {
       if (!bytesList.length) throw new Error('ไม่พบหน้าสำเนาบัญชี/สำเนาคลังสินค้า');
       return PdfLogic.subset(PDFLib, bytesList, pagesList);
     }
+    document.body.appendChild($('printArea'));   // ต้องเป็นลูกตรงของ body ไม่งั้นกฎ @media print จะซ่อนหน้าพิมพ์ไปด้วย (หน้าขาว)
     async function printCopies(ids, doPrint) {
       busy(true, 'กำลังเตรียมเอกสาร…');
       try {
