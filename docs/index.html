@@ -606,12 +606,6 @@
           <div id="meInfo"></div>
           <button class="soft" id="btnReRegister" style="margin-top:14px">ลงทะเบียนลายเซ็นใหม่</button>
         </div>
-        <div class="card" id="pushCard" style="max-width:560px;margin-top:14px">
-          <h3 style="margin:0 0 6px">🔔 แจ้งเตือนเข้าเครื่อง</h3>
-          <div class="muted" style="margin-bottom:10px">เด้งแจ้งบนหน้าจอเมื่อ: มีเอกสารใหม่ · ร้านเซ็น/ยืนยัน · ค้างเซ็นเกิน 3 วัน · มีคำขออนุมัติ (เฉพาะ Manager/Admin)</div>
-          <div id="pushInfo" style="margin-bottom:10px"></div>
-          <div class="row" style="gap:8px;flex-wrap:wrap"><button id="btnPush" class="hidden">เปิดแจ้งเตือนเครื่องนี้</button><button id="btnPushTest" class="soft hidden">ส่งทดสอบ</button></div>
-        </div>
       </div>
     </main>
   </div>
@@ -1169,49 +1163,9 @@ var DemoApi = (function () {
       Array.prototype.forEach.call(document.querySelectorAll('.nav button'), function (b) { b.classList.toggle('on', b.dataset.tab === t); });
       ['dash', 'docs', 'upload', 'users', 'me'].forEach(function (x) { $('tab-' + x).classList.toggle('hidden', x !== t); });
       document.body.classList.toggle('dashlock', t === 'dash');
-      if (t === 'dash') loadDash(); if (t === 'docs') loadDocs(); if (t === 'upload') ensureUploadCtx(false); if (t === 'users') loadUsers(); if (t === 'me') { renderMe(); renderPush(); }
+      if (t === 'dash') loadDash(); if (t === 'docs') loadDocs(); if (t === 'upload') ensureUploadCtx(false); if (t === 'users') loadUsers(); if (t === 'me') renderMe();
     }
     Array.prototype.forEach.call(document.querySelectorAll('.nav button'), function (b) { b.onclick = function () { if (b.dataset.tab === 'docs') { $('fMonth').dataset.init = ''; $('fStatus').value = ''; shopFilter = ''; $('sq').value = ''; } tab(b.dataset.tab); }; });
-
-    /* ---------- แจ้งเตือนเข้าเครื่อง (Web Push) ---------- */
-    var PUSH_OK = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
-    function b64uToBytes(s) { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return Uint8Array.from(atob(s), function (c) { return c.charCodeAt(0); }); }
-    async function pushState() {
-      var out = { cfg: await api('adminPushConfig', token), sub: null, perm: PUSH_OK ? Notification.permission : 'unsupported' };
-      if (PUSH_OK) { try { var reg = await navigator.serviceWorker.getRegistration(); out.sub = reg ? await reg.pushManager.getSubscription() : null; } catch (e) {} }
-      return out;
-    }
-    async function renderPush() {
-      var info = $('pushInfo'), b = $('btnPush'), t = $('btnPushTest'); b.classList.add('hidden'); t.classList.add('hidden');
-      var ios = /iPhone|iPad|iPod/.test(navigator.userAgent), standalone = window.navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
-      if (!PUSH_OK) { info.innerHTML = ios && !standalone ? '📱 บน iPhone/iPad: กดปุ่มแชร์ → <b>เพิ่มลงหน้าจอหลัก</b> แล้วเปิดจากไอคอนนั้น จึงจะเปิดแจ้งเตือนได้' : 'เบราว์เซอร์นี้ไม่รองรับการแจ้งเตือน'; return; }
-      info.textContent = 'กำลังตรวจสอบ…';
-      try {
-        var st = await pushState();
-        if (!st.cfg.enabled) { info.textContent = 'ผู้ดูแลระบบยังไม่ได้ตั้งค่าระบบแจ้งเตือน (PUSH_URL / PUSH_SECRET / VAPID_PUBLIC)'; return; }
-        var mine = st.sub && st.cfg.endpoints.indexOf(st.sub.endpoint) >= 0;
-        if (st.perm === 'denied') { info.innerHTML = '🚫 เบราว์เซอร์บล็อกการแจ้งเตือนไว้ — เปิดที่ <b>การตั้งค่าเว็บไซต์ → การแจ้งเตือน</b> แล้วกลับมากดใหม่'; return; }
-        info.innerHTML = mine ? '✅ <b>เครื่องนี้เปิดแจ้งเตือนอยู่</b> (บัญชีนี้เปิดไว้ ' + st.cfg.devices + ' เครื่อง)' : '⚪ เครื่องนี้ยังไม่ได้เปิดแจ้งเตือน' + (ios && !standalone ? ' · บน iPhone ต้องเปิดจากไอคอนบนหน้าจอหลักก่อน' : '');
-        b.textContent = mine ? 'ปิดแจ้งเตือนเครื่องนี้' : 'เปิดแจ้งเตือนเครื่องนี้'; b.className = mine ? 'light' : ''; b.classList.remove('hidden'); b.dataset.on = mine ? '1' : ''; b.dataset.key = st.cfg.publicKey;
-        if (mine) t.classList.remove('hidden');
-      } catch (e) { info.textContent = e.message; }
-    }
-    $('btnPush').onclick = async function () {
-      var b = this; busy(true);
-      try {
-        var reg = await navigator.serviceWorker.register('sw.js', { scope: './' }); await navigator.serviceWorker.ready;
-        var cur = await reg.pushManager.getSubscription();
-        if (b.dataset.on) { if (cur) { await api('adminPushUnsubscribe', token, cur.endpoint); await cur.unsubscribe(); } toast('ปิดแจ้งเตือนเครื่องนี้แล้ว'); }
-        else {
-          var perm = await Notification.requestPermission(); if (perm !== 'granted') throw new Error('ยังไม่ได้อนุญาตการแจ้งเตือน');
-          var sub = cur || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64uToBytes(b.dataset.key) });
-          await api('adminPushSubscribe', token, JSON.parse(JSON.stringify(sub)), navigator.userAgent);
-          toast('เปิดแจ้งเตือนเครื่องนี้แล้ว — กด “ส่งทดสอบ” เพื่อลองได้');
-        }
-      } catch (e) { toast(e.message); } finally { busy(false); }
-      renderPush();
-    };
-    $('btnPushTest').onclick = async function () { busy(true); try { var r = await api('adminPushTest', token); toast(r.sent ? 'ส่งทดสอบแล้ว — รอสักครู่จะเด้งที่เครื่อง' : 'ส่งไม่สำเร็จ (ลองปิดแล้วเปิดแจ้งเตือนใหม่)'); } catch (e) { toast(e.message); } finally { busy(false); } };
 
     /* ---------- ตำแหน่ง (ดรอปดาวน์ — ตำแหน่งที่มีคนลงแล้วจะถูกเอาออก) ---------- */
     function syncSig() { var noSig = $('regPos').value === 'Admin'; Array.prototype.forEach.call(document.querySelectorAll('#vRegister .sigpart'), function (el) { el.classList.toggle('hidden', noSig); }); $('adminNoSig').style.display = noSig ? '' : 'none'; }
