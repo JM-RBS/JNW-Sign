@@ -359,7 +359,7 @@
           <button class="light" id="dashRefresh">↻ รีเฟรช</button></div>
         <div class="tiles" id="tiles"></div>
         <div class="card" style="padding:6px 14px 14px"><div style="overflow:auto"><table>
-          <thead><tr><th>ร้านค้า</th><th>สถานะ</th><th style="min-width:130px">ความคืบหน้า</th><th class="num">ยังไม่เซ็น</th><th class="num">เกินกำหนด</th><th class="num">ค้างนานสุด</th><th>อัปโหลดล่าสุด</th><th>เซ็นล่าสุด</th></tr></thead>
+          <thead><tr><th>ร้านค้า</th><th>สถานะ</th><th style="min-width:130px">ความคืบหน้า</th><th class="num">ยังไม่เซ็น</th><th class="num">เกินกำหนด</th><th class="num">ค้างนานสุด</th><th>อัปโหลดล่าสุด</th><th>เซ็นล่าสุด</th><th></th></tr></thead>
           <tbody id="shopRows"></tbody></table></div></div>
       </div>
 
@@ -380,6 +380,7 @@
               <option value="">ทุกสถานะ</option><option value="NEW">ยังไม่เซ็น</option><option value="OVERDUE">เกินกำหนด</option>
               <option value="SIGNED">เซ็นแล้ว</option><option value="WAITING">รอยืนยันเสร็จสมบูรณ์</option><option value="DONE">เสร็จสมบูรณ์แล้ว</option><option value="TOPRINT">เซ็นแล้ว · ยังไม่พิมพ์</option><option value="NOMATCH">ไม่พบร้านค้า</option></select>
             <span id="shopChip" class="badge grey hidden" style="cursor:pointer;padding:6px 12px"></span>
+            <button id="btnShopCopy" class="soft sm hidden">📋 คัดลอกข้อความค้างเซ็นของร้านนี้</button>
             <span class="muted" id="counts"></span><span class="spacer"></span>
             <button id="btnPrintSel" disabled>🖨 พิมพ์สำเนา (<span id="selCount">0</span>)</button>
             <button class="light" id="btnDlSel" disabled>ดาวน์โหลด</button>
@@ -439,6 +440,8 @@
     if (!v) { v = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now()); LS.setItem(k, v); }
     return v;
   }
+  /** ปลุก Apps Script ล่วงหน้า (cold start ช้า) ระหว่างที่ผู้ใช้ยังเลือกร้าน/กรอกรหัสอยู่ */
+  try { fetch(APP_CONFIG.API_URL + '?page=ping', { mode: 'no-cors', cache: 'no-store' }).catch(function () {}); } catch (e) {}
   /** เรียก API ที่หลังบ้าน (Apps Script) แบบ Promise — ส่งเป็น text/plain เพื่อไม่ต้อง preflight (CORS) */
   function api(fn) {
     var args = Array.prototype.slice.call(arguments, 1);
@@ -1038,8 +1041,10 @@ var DemoApi = (function () {
 
     /* ---------- ภาพรวมร้านค้า ---------- */
     async function loadDash() {
-      busy(true);
+      if (dash) renderDash();   // มีข้อมูลเดิม → โชว์ทันที แล้วรีเฟรชเบื้องหลัง (ไม่ขึ้นตัวโหลด)
+      else busy(true);
       try { dash = await api('adminDashboard', token); renderDash(); } catch (e) { toast(e.message); } finally { busy(false); }
+      if (!all.length) api('adminListInvoices', token).then(function (r) { if (!all.length) all = r; }).catch(function () {});   // โหลดรายการเอกสารรอไว้ล่วงหน้า
     }
     function renderDash() {
       var t = dash.totals;
@@ -1057,15 +1062,15 @@ var DemoApi = (function () {
         return '<tr class="click" data-code="' + esc(s.customerCode) + '"><td><b>' + esc(shopName(s.dealerName)) + '</b><div class="muted">' + esc(s.customerCode) + '</div></td><td>' + st + '</td>' +
           '<td><div class="bar"><i style="width:' + Math.round(100 * s.signed / s.total) + '%"></i></div><div class="muted">เซ็นแล้ว ' + s.signed + '/' + s.total + '</div></td><td class="num">' + (s.pending ? '<b style="color:var(--red)">' + s.pending + '</b>' : 0) + '</td>' +
           '<td class="num">' + (s.overdue ? '<b style="color:var(--amber)">' + s.overdue + '</b>' : 0) + '</td><td class="num">' + (s.pending ? s.oldestPendingDays + ' วัน' : '-') + '</td>' +
-          '<td>' + esc(fmtTime(s.lastUploadAt)) + '</td><td>' + esc(s.lastSignedAt ? fmtTime(s.lastSignedAt) : '-') + '</td></tr>';
-      }).join('') || '<tr><td colspan="9" class="muted" style="text-align:center">ยังไม่มีข้อมูล</td></tr>';
-      Array.prototype.forEach.call(document.querySelectorAll('#shopRows tr.click'), function (tr) { tr.onclick = function () { shopFilter = tr.dataset.code; $('fMonth').value = ''; $('fMonth').dataset.init = '1'; $('fStatus').value = ''; tab('docs'); }; });
+          '<td>' + esc(fmtTime(s.lastUploadAt)) + '</td><td>' + esc(s.lastSignedAt ? fmtTime(s.lastSignedAt) : '-') + '</td><td>' + (s.pending ? '<button class="soft sm" data-copy="' + esc(s.customerCode) + '">📋 คัดลอกข้อความ</button>' : '') + '</td></tr>';
+      }).join('') || '<tr><td colspan="10" class="muted" style="text-align:center">ยังไม่มีข้อมูล</td></tr>';
+      Array.prototype.forEach.call(document.querySelectorAll('#shopRows tr.click'), function (tr) { tr.onclick = function (e) { if (e.target.closest('[data-copy]')) { e.stopPropagation(); copyShopPending(e.target.closest('[data-copy]').dataset.copy).catch(function (er) { toast(er.message); }); return; } shopFilter = tr.dataset.code; $('fMonth').value = ''; $('fMonth').dataset.init = '1'; $('fStatus').value = ''; tab('docs'); }; });
     }
     $('dashFilter').onchange = renderDash; $('dashRefresh').onclick = loadDash;
 
     /* ---------- เอกสาร ---------- */
     async function loadDocs() {
-      busy(true);
+      if (all.length) { fillMonths(); renderDocs(); } else busy(true);   // มีข้อมูลเดิม → โชว์ทันที แล้วรีเฟรชเบื้องหลัง
       try { all = await api('adminListInvoices', token); selected = {}; fillMonths(); renderDocs(); } catch (e) { toast(e.message); } finally { busy(false); }
       ensureUploadCtx(false);
     }
@@ -1095,7 +1100,7 @@ var DemoApi = (function () {
     }
     function renderDocs() {
       var list = filtered();
-      var chip = $('shopChip'); chip.classList.toggle('hidden', !shopFilter);
+      var chip = $('shopChip'); chip.classList.toggle('hidden', !shopFilter); $('btnShopCopy').classList.toggle('hidden', !shopFilter);
       if (shopFilter) { var s = all.filter(function (i) { return i.customerCode === shopFilter; })[0]; chip.textContent = (s ? shopName(s.dealerName) : shopFilter) + '  ✕'; }
       $('counts').textContent = '· แสดง ' + list.length + ' จาก ' + all.length + ' รายการ';
       $('rows').innerHTML = list.map(function (i) {
@@ -1112,7 +1117,7 @@ var DemoApi = (function () {
           '<td>' + (i.printCount ? '<span class="muted">✓ ' + esc(fmtDate(i.printedAt)) + '</span>' : '-') + '</td>' +
           '<td style="white-space:nowrap">' + (i.stage === 'WAITING' ? '<button class="sm" data-act="complete" style="background:#16a34a">✔ ยืนยันเสร็จสมบูรณ์</button> ' : '') + (signed ? '<button class="light sm" data-act="print">🖨 พิมพ์</button> ' : '<button class="soft sm" data-act="link">🔗 ลิงก์</button> ') +
           '<select class="sm more" style="width:auto;padding:5px 8px;font-size:13px"><option value="">⋯</option>' +
-            '<option value="original">ดาวน์โหลดต้นฉบับ (ไม่มีลายเซ็น)</option><option value="prepared">ดาวน์โหลดฉบับก่อนร้านเซ็น</option>' +
+            '<option value="linkonly">คัดลอกเฉพาะลิงก์</option><option value="original">ดาวน์โหลดต้นฉบับ (ไม่มีลายเซ็น)</option><option value="prepared">ดาวน์โหลดฉบับก่อนร้านเซ็น</option>' +
             (signed ? '<option value="signed">ดาวน์โหลดฉบับเซ็นครบ</option><option value="customer">ดาวน์โหลดต้นฉบับลูกค้า</option><option value="resend">ส่งอีเมลต้นฉบับลูกค้าอีกครั้ง</option>' : '<option value="link">คัดลอกลิงก์ให้ร้านค้า</option>') +
             (me.role === 'MANAGER' ? '<option value="del">ลบเอกสาร</option>' : '') + '</select></td></tr>';
       }).join('') || '<tr><td colspan="12" class="muted" style="text-align:center">ไม่มีรายการ</td></tr>';
@@ -1133,19 +1138,38 @@ var DemoApi = (function () {
       if (on) filtered().forEach(function (i) { if (i.status === 'SIGNED') selected[i.id] = 1; });
       renderDocs();
     };
+    $('btnShopCopy').onclick = function () { copyShopPending(shopFilter).catch(function (e) { toast(e.message); }); };
     $('shopChip').onclick = function () { shopFilter = ''; renderDocs(); };
     $('sq').oninput = renderDocs; $('fStatus').onchange = renderDocs; $('fMonth').onchange = renderDocs;
 
     async function act(id, a) {
       var inv = all.filter(function (x) { return x.id === id; })[0];
       try {
-        if (a === 'link') { await copy(APP_URL + '?inv=' + encodeURIComponent(id)); toast('คัดลอกลิงก์แล้ว — ส่งให้ร้านค้าได้เลย'); }
+        if (a === 'link') { await copy(shopMessage([inv], shopName(inv.dealerName || inv.customerCode))); toast('คัดลอกข้อความพร้อมลิงก์แล้ว — วางในไลน์ส่งร้านค้าได้เลย'); }
+        else if (a === 'linkonly') { await copy(invLink(inv)); toast('คัดลอกเฉพาะลิงก์แล้ว'); }
         else if (a === 'print') await printCopies([id], true);
         else if (a === 'complete') { if (!confirm('ยืนยันว่า INV ' + inv.invoiceNo + ' ตรวจสอบเรียบร้อย เสร็จสมบูรณ์?')) return; busy(true); await api('adminComplete', token, id); toast('ยืนยันเสร็จสมบูรณ์แล้ว'); await loadDocs(); }
         else if (a === 'resend') { busy(true, 'กำลังส่งอีเมล…'); var r = await api('adminResendEmail', token, id); toast(r.sent ? 'ส่งไปที่ ' + r.to : 'ส่งไม่ได้: ' + r.reason); await loadDocs(); }
         else if (a === 'del') { if (!confirm('ลบเอกสาร INV ' + inv.invoiceNo + ' ? (ไฟล์จะถูกย้ายไปถังขยะ)')) return; busy(true); await api('adminDelete', token, id); await loadDocs(); }
         else { busy(true); var f = await api('adminGetPdf', token, id, a); downloadBytes(b64ToBytes(f.base64), f.name); }
       } catch (e) { toast(e.message); } finally { busy(false); }
+    }
+    /* ข้อความพร้อมส่งไลน์: เรียนร้านค้า … มีเอกสารที่ยังไม่ได้เซ็น N รายการ + ลิงก์ของแต่ละใบ */
+    function invLink(i) { return APP_URL + '?inv=' + encodeURIComponent(i.id); }
+    function invLine(i) { return 'INV ' + (i.invoiceNo || '-') + (i.docDate ? ' (วันที่ ' + i.docDate + (i.total ? ' ยอด ' + i.total + ' บาท' : '') + ')' : (i.total ? ' (ยอด ' + i.total + ' บาท)' : '')); }
+    function shopMessage(list, name) {
+      var head = 'เรียนร้านค้า ' + name + '\n';
+      var foot = '\nวิธีเซ็น: กดลิงก์ → ใส่รหัส 4 ตัวท้ายของ USER SG → เซ็นชื่อในช่อง “ผู้ส่งสินค้า/Deliver” แล้วกดยืนยัน\nขอบคุณครับ/ค่ะ\nJaymart MOBILE ' + BRANCH;
+      if (list.length === 1) return head + 'ขณะนี้มีเอกสารที่ยังไม่ได้เซ็นรับทราบ 1 รายการ ดังนี้\n' + invLine(list[0]) + '\n' + invLink(list[0]) + '\n' + foot;
+      return head + 'ขณะนี้ยังมีเอกสารที่ยังไม่ได้เซ็นรับทราบ จำนวน ' + list.length + ' รายการ ดังนี้\n\n' +
+        list.map(function (i, k) { return (k + 1) + ') ' + invLine(i) + '\n' + invLink(i); }).join('\n\n') + '\n' + foot;
+    }
+    async function copyShopPending(code) {
+      if (!all.length) { busy(true); try { all = await api('adminListInvoices', token); } finally { busy(false); } }
+      var list = all.filter(function (i) { return i.customerCode === code && i.status === 'NEW'; }).sort(function (a, b) { return (a.invoiceNo || '') < (b.invoiceNo || '') ? -1 : 1; });
+      if (!list.length) return toast('ร้านนี้ไม่มีเอกสารค้างเซ็น');
+      await copy(shopMessage(list, shopName(list[0].dealerName || code)));
+      toast('คัดลอกข้อความแล้ว (' + list.length + ' รายการ) — วางในไลน์ส่งร้านค้าได้เลย');
     }
     async function copy(text) {
       try { await navigator.clipboard.writeText(text); }
