@@ -913,7 +913,12 @@ var DemoApi = (function () {
     $('btnDownload').onclick = function () { downloadBytes(current.bytes, 'INV_' + (current.invoice.invoiceNo || current.invoice.id) + '_ต้นฉบับลูกค้า.pdf'); };
     $('btnLogout').onclick = function () { api('logout', token).catch(function () {}); SS.clear(); location.reload(); };
 
-    if (token) afterLogin().catch(function () { show('vLogin'); }); else show('vLogin');
+    /* เปิดจากลิงก์เอกสาร (?inv=...) → ข้ามขั้นเลือกร้าน ถามรหัส USER SG ของร้านเจ้าของเอกสารทันที */
+    async function autoShop() {
+      if (!INV_ID) return;
+      try { var d = await api('dealerInvoiceShop', INV_ID); $('q').value = d.name; openModal(d); } catch (e) { /* ใช้การเลือกร้านตามปกติ */ }
+    }
+    if (token) afterLogin().catch(function () { show('vLogin'); autoShop(); }); else { show('vLogin'); autoShop(); }
   
 })();</script>
 <script>(function () {
