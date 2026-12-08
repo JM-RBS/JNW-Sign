@@ -415,7 +415,7 @@
         <div id="stageBanner" class="banner"></div>
         <div id="rvModal" class="modal-bg hidden"><div class="modal" id="reviewBox">
           <div class="row" style="justify-content:space-between"><b>ตรวจทานก่อนยืนยัน</b><button class="light sm" id="btnRvClose">ปิด</button></div>
-          <div style="margin-top:8px">✉ เมื่อกดยืนยัน ระบบจะส่งต้นฉบับลูกค้าไปที่ <b id="rvEmail"></b> <button class="light sm" id="btnEditEmail" style="margin-left:6px">แก้ไขอีเมล</button></div>
+          <div style="margin-top:8px">✉ หลังพนักงานตรวจสอบและยืนยันเสร็จสมบูรณ์ ระบบจะส่งต้นฉบับลูกค้าไปที่ <b id="rvEmail"></b> <button class="light sm" id="btnEditEmail" style="margin-left:6px">แก้ไขอีเมล</button></div>
           <div id="editEmail" class="hidden" style="margin-top:10px">
             <label class="f" for="newEmail">อีเมลใหม่</label>
             <div class="row"><input id="newEmail" type="email" inputmode="email" autocapitalize="off" placeholder="example@email.com" style="flex:1;min-width:200px"><button id="btnChgSend" class="soft">ส่งรหัส OTP</button></div>
@@ -488,7 +488,7 @@
           <div style="flex:1;min-width:200px"><label class="f">ตำแหน่ง</label><select id="regPos"><option value="">กำลังโหลด…</option></select></div>
         </div>
         <div class="muted" style="margin-top:6px">ชื่อและตำแหน่งใช้ระบุตัวตนในระบบหลังบ้านเท่านั้น</div>
-        <div class="muted sigpart2" id="adminNoSig" style="margin-top:12px;display:none">ตำแหน่ง Admin ไม่ต้องมีลายเซ็น — เลือกผู้ส่งเองได้ตอนอัปโหลด</div>
+        <div class="muted sigpart2" id="adminNoSig" style="margin-top:12px;display:none">ตำแหน่ง Admin ไม่ต้องมีลายเซ็น — เลือกผู้เซ็นช่อง Receiver ได้ตอนกดยืนยันเสร็จสมบูรณ์</div>
         <label class="f sigpart" style="margin-top:16px">ลายเซ็น <span class="muted">· เซ็นในกรอบด้านล่าง</span></label>
         <canvas id="regSig" class="sigbox sigpart"></canvas>
         <div class="row sigpart" style="margin-top:8px"><button class="light sm" id="regClear">ล้างลายเซ็น</button><span class="spacer"></span><span class="muted">ตัวอย่างบนเอกสาร</span>
@@ -535,7 +535,7 @@
         <div class="card accent upload">
           <label class="drop" id="drop"><div style="font-size:26px">⬆</div><b>ลากไฟล์ PDF มาวาง</b> หรือ <u>คลิกเพื่อเลือกไฟล์</u><div class="muted">เลือกได้หลายไฟล์ · ระบบจับคู่ร้านจาก Customer Code ให้อัตโนมัติ</div>
             <input type="file" id="file" accept="application/pdf" multiple class="hidden"></label>
-          <div class="sigstat" id="upCtxBox"><div class="muted">ช่องที่ระบบเซ็นให้อัตโนมัติ</div><div id="upCtx" class="muted"></div></div>
+          <div class="sigstat" id="upCtxBox"><div class="muted">ช่องที่ระบบเซ็นให้อัตโนมัติตอนอัปโหลด</div><div id="upCtx" class="muted"></div></div>
           <div id="uploadLog" style="grid-column:1/-1;font-size:14px"></div>
         </div>
       </div>
@@ -590,6 +590,14 @@
     </main>
   </div>
   <div id="printArea"></div>
+  <div class="modal-bg hidden" id="cfModal"><div class="modal" style="max-width:680px;text-align:left">
+    <h2 style="text-align:left;font-size:21px;margin-bottom:6px">ยืนยันเสร็จสมบูรณ์</h2>
+    <div class="muted" style="margin-bottom:12px">เลือกผู้เซ็นช่อง <b>“ผู้รับสินค้า/Receiver”</b> ของแต่ละ INV แล้วกดยืนยัน — ระบบจะวางลายเซ็นลงเอกสาร เปลี่ยนสถานะเป็นเสร็จสมบูรณ์ และส่งอีเมลต้นฉบับลูกค้าให้ร้าน <b>ฉบับเดียวต่อร้าน</b> (แนบทุกไฟล์)</div>
+    <div id="cfAllWrap" class="row hidden" style="margin-bottom:10px"><span class="muted">ตั้งทุกใบเป็น</span><select id="cfAll" style="flex:1;min-width:180px"></select></div>
+    <div id="cfList" style="max-height:44vh;overflow:auto;overscroll-behavior:contain"></div>
+    <div id="cfSum" class="muted" style="margin:10px 0 0"></div>
+    <div class="actions" style="justify-content:flex-end"><button class="light" id="cfCancel">ยกเลิก</button><button id="cfOk" style="background:#059669">✔ ยืนยันเสร็จสมบูรณ์ + ส่งอีเมล</button></div>
+  </div></div>
   <div class="modal-bg hidden" id="pvModal"><div class="modal big" style="max-width:820px"><div class="row" style="margin-bottom:10px;position:sticky;top:-16px;background:#eceef1;padding:6px 0;z-index:2"><b id="pvTitle" style="flex:1;min-width:200px"></b><button class="light sm" id="pvClose">ปิด</button><button class="sm" id="pvPrint">🖨 พิมพ์</button></div><div id="pvBody"></div></div></div>
 
 
@@ -854,7 +862,7 @@ var DemoApi = (function () {
       return Object.assign({ id: 'demo' + n, invoiceNo: '4114802612999' + n, customerCode: '000000000000', dealerName: 'ร้านตัวอย่าง (โหมดทดลอง)', docDate: d.slice(0, 6) + d.slice(8),
         total: total, pages: 3, status: stage === 'NEW' ? 'NEW' : 'SIGNED', stage: stage, uploadedAt: iso, uploadDate: d, uploadedByName: 'พนักงานตัวอย่าง',
         signedAt: stage === 'NEW' ? '' : iso, confirmedAt: stage === 'WAITING' || stage === 'DONE' ? iso : '', completedAt: stage === 'DONE' ? iso : '', completedBy: stage === 'DONE' ? 'พนักงานตัวอย่าง' : '',
-        emailTo: stage === 'NEW' ? '' : EMAIL0, emailStatus: stage === 'NEW' ? '' : 'SENT', _bytes: null }, extra || {});
+        emailTo: stage === 'NEW' ? '' : EMAIL0, emailStatus: stage === 'DONE' ? 'SENT' : '', _bytes: null }, extra || {});
     }
     st = { email: EMAIL0, info: info, prepared: prepared, cp: cp, invs: [mk('01', 'NEW', '12,990.00'), mk('02', 'NEW', '8,450.00'), mk('03', 'WAITING', '21,300.00'), mk('04', 'DONE', '5,990.00')] };
     st.invs[2]._bytes = await signedCopy(); st.invs[3]._bytes = await signedCopy();
@@ -888,10 +896,10 @@ var DemoApi = (function () {
     },
     dealerConfirm: function (t, id, ack) {
       var i = find(id); if (ack !== true) throw new Error('กรุณาติ๊กยืนยันว่าตรวจสอบแล้ว');
-      i.stage = 'WAITING'; i.confirmedAt = new Date().toISOString(); i.emailTo = st.email; i.emailStatus = 'SENT'; var o = pub(i); o.mail = { sent: true, to: st.email }; return o;
+      i.stage = 'WAITING'; i.confirmedAt = new Date().toISOString(); i.emailTo = st.email; return pub(i);
     },
     /* ปุ่มจำลองฝั่งพนักงาน: กดยืนยันเสร็จสมบูรณ์ */
-    demoStaffComplete: function (t, id) { var i = find(id); i.stage = 'DONE'; i.completedAt = new Date().toISOString(); i.completedBy = 'พนักงานตัวอย่าง'; return pub(i); },
+    demoStaffComplete: function (t, id) { var i = find(id); i.stage = 'DONE'; i.completedAt = new Date().toISOString(); i.completedBy = 'พนักงานตัวอย่าง'; i.emailStatus = 'SENT'; return pub(i); },
     logout: function () { return true; }
   };
 })();
@@ -1066,7 +1074,7 @@ var DemoApi = (function () {
       $('demoComplete').classList.toggle('hidden', !(window.__DEMO && st === 'WAITING'));
       $('rvEmail').textContent = inv.emailTo || email || '-'; $('rvAgree').checked = false; $('btnConfirm').disabled = true;
       $('editEmail').classList.add('hidden'); $('chgOtpRow').classList.add('hidden'); $('chgErr').textContent = ''; $('cfErr').textContent = '';
-      $('emailInfo').textContent = st === 'NEW' ? '' : st === 'REVIEW' ? 'ยังไม่ได้ส่งอีเมล — จะส่งต้นฉบับลูกค้าไปที่ ' + (inv.emailTo || email || '-') + ' เมื่อกดยืนยัน' : (inv.emailStatus === 'SENT' ? 'ส่งต้นฉบับลูกค้าไปที่ ' + (inv.emailTo || email) + ' แล้ว (ดูย้อนหลังได้เฉพาะหน้า “ต้นฉบับลูกค้า” เท่านั้น)' : 'ยังไม่ได้ส่งอีเมล — ' + (inv.emailStatus || ''));
+      $('emailInfo').textContent = st === 'NEW' ? '' : (st === 'REVIEW' || st === 'WAITING') ? 'ยังไม่ได้ส่งอีเมล — เมื่อพนักงานยืนยันเสร็จสมบูรณ์ ระบบจะส่งต้นฉบับลูกค้าไปที่ ' + (inv.emailTo || email || '-') : (inv.emailStatus === 'SENT' ? 'ส่งต้นฉบับลูกค้าไปที่ ' + (inv.emailTo || email) + ' แล้ว (ดูย้อนหลังได้เฉพาะหน้า “ต้นฉบับลูกค้า” เท่านั้น)' : 'ยังไม่ได้ส่งอีเมล — ' + (inv.emailStatus || ''));
     }
     $('rvAgree').onchange = function () { $('btnConfirm').disabled = !this.checked; };
     $('btnEditEmail').onclick = function () { $('editEmail').classList.toggle('hidden'); $('newEmail').focus(); };
@@ -1078,12 +1086,12 @@ var DemoApi = (function () {
     $('chgOtp').oninput = function () { this.value = this.value.replace(/\D/g, ''); };
     $('btnChgVerify').onclick = async function () {
       $('chgErr').textContent = ''; busy(true, 'กำลังบันทึกอีเมล…');
-      try { var r = await api('dealerChangeEmailVerify', token, current.invoice.id, $('chgOtp').value); toast('เปลี่ยนอีเมลแล้ว — ระบบจะส่งต้นฉบับลูกค้าไปอีเมลนี้เมื่อกดยืนยัน'); await openDoc(current.invoice.id); }
+      try { var r = await api('dealerChangeEmailVerify', token, current.invoice.id, $('chgOtp').value); toast('เปลี่ยนอีเมลแล้ว — ระบบจะส่งต้นฉบับลูกค้าไปอีเมลนี้หลังพนักงานยืนยันเสร็จสมบูรณ์'); await openDoc(current.invoice.id); }
       catch (e) { $('chgErr').textContent = e.message; } finally { busy(false); }
     };
     $('btnConfirm').onclick = async function () {
       $('cfErr').textContent = ''; busy(true);
-      try { var cf = await api('dealerConfirm', token, current.invoice.id, true); toast(cf && cf.mail && cf.mail.sent ? 'ยืนยันเรียบร้อย · ส่งต้นฉบับลูกค้าเข้าอีเมลแล้ว — รอพนักงานตรวจสอบ' : 'ยืนยันเรียบร้อย — รอพนักงานตรวจสอบ' + (cf && cf.mail && !cf.mail.sent ? ' (ส่งอีเมลไม่สำเร็จ: ' + cf.mail.reason + ')' : '')); await openDoc(current.invoice.id); }
+      try { var cf = await api('dealerConfirm', token, current.invoice.id, true); toast('ยืนยันเรียบร้อย — รอพนักงานตรวจสอบ (ต้นฉบับลูกค้าจะส่งเข้าอีเมลหลังพนักงานยืนยันเสร็จสมบูรณ์)'); await openDoc(current.invoice.id); }
       catch (e) { $('cfErr').textContent = e.message; } finally { busy(false); }
     };
     function update() { $('btnSign').disabled = !(pad && !pad.isEmpty() && $('agree').checked); }
@@ -1096,7 +1104,7 @@ var DemoApi = (function () {
         var signed = await PdfLogic.stamp(PDFLib, current.bytes, { deliver: png }, current.anchors, null);
         var custPdf = await PdfLogic.subset(PDFLib, [signed], [PdfLogic.customerPages(current.pageLabels)]);
         var r = await api('dealerSubmitSigned', token, current.invoice.id, bytesToB64(signed), bytesToB64(custPdf), bytesToB64(png), { ua: navigator.userAgent });
-        toast('ลงนามเรียบร้อย — กรุณาตรวจทานอีเมลและกดยืนยันเสร็จสมบูรณ์ (ระบบจะส่งต้นฉบับลูกค้าเข้าอีเมลตอนกดยืนยัน)');
+        toast('ลงนามเรียบร้อย — กรุณาตรวจทานอีเมลและกดยืนยันเสร็จสมบูรณ์ (ระบบจะส่งต้นฉบับลูกค้าเข้าอีเมลหลังพนักงานยืนยันเสร็จสมบูรณ์)');
         rvDismissed = false; await openDoc(current.invoice.id);
       } catch (e) { $('signErr').textContent = e.message; update(); } finally { busy(false); }
     }
@@ -1117,7 +1125,7 @@ var DemoApi = (function () {
 <script>(function () {
 
     var APP_URL = new URL('./', location.href).href, BRANCH = APP_CONFIG.BRANCH;   // ลิงก์ให้ร้านค้า = หน้าแรกของเว็บ + ?inv=
-    var upSender = '', token = SS.getItem('staffToken'), me = null, all = [], dash = null, shopFilter = '', regPad = null, upCtx = null, selected = {};
+    var token = SS.getItem('staffToken'), me = null, all = [], dash = null, shopFilter = '', regPad = null, upCtx = null, selected = {};
     $('sbrand').innerHTML = brandBar(BRANCH); $('brand2').innerHTML = brandBar(BRANCH);
 
     function shopName(n) { return String(n || '').replace(/^Dealer\s+/, ''); }
@@ -1149,7 +1157,7 @@ var DemoApi = (function () {
       var bt = $('btnLogin'), t0 = bt.textContent; bt.disabled = true; bt.innerHTML = '<i class="spin2"></i> กำลังเข้าระบบ…'; $('loginErr').style.color = 'var(--muted)'; $('loginErr').textContent = 'กำลังตรวจสอบรหัสพนักงาน อาจใช้เวลาสักครู่…';
       try {
         var r = await api('staffLogin', $('user').value, $('pw').value, deviceId());
-        token = r.token; SS.setItem('staffToken', token); $('pw').value = ''; me = r.me; upSender = ''; upCtx = null; route();
+        token = r.token; SS.setItem('staffToken', token); $('pw').value = ''; me = r.me; upCtx = null; confirmCtx = null; route();
       } catch (e) {
         if (e.message === 'NEED_PASSWORD') { $('loginErr').textContent = ''; $('pwBox').classList.remove('hidden'); $('pw').focus(); $('loginErr').textContent = 'บัญชี Manager ต้องใส่รหัสผ่าน'; }
         else { $('loginErr').style.color = ''; $('loginErr').textContent = e.message; }
@@ -1221,7 +1229,7 @@ var DemoApi = (function () {
     };
     function renderMe() {
       $('meInfo').innerHTML = '<div><b>' + esc(me.fullName) + '</b> · ' + esc(me.position) + '</div><div class="muted">ผู้ใช้ ' + esc(me.username) + ' · ' +
-        (me.role === 'MANAGER' ? 'Manager — ลายเซ็นใช้ในช่อง “ผู้มีอำนาจลงนาม”' : 'พนักงาน — ลายเซ็นใช้ในช่อง “ผู้รับสินค้า/Receiver”') +
+        (me.role === 'MANAGER' ? 'Manager — ลายเซ็นใช้ในช่อง “ผู้มีอำนาจลงนาม”' : 'พนักงาน — ลายเซ็นใช้ในช่อง “ผู้รับสินค้า/Receiver” ตอนกดยืนยันเสร็จสมบูรณ์') +
         '</div><div class="muted">ลงทะเบียนเมื่อ ' + esc(fmtTime(me.registeredAt)) + '</div>';
     }
     $('btnReRegister').onclick = function () { showRegister(true); };
@@ -1317,14 +1325,64 @@ var DemoApi = (function () {
     }
     function disarm() { if (dArm) { dArm = null; clearTimeout(dArmTimer); } }
     function dFlash(ids) { ids.forEach(function (id) { var tr = document.querySelector('#shopRows tr[data-id="' + id + '"]'); if (tr) { tr.classList.add('flash'); setTimeout(function () { tr.classList.remove('flash'); }, 2500); } }); }
+    /* ---------- ยืนยันเสร็จสมบูรณ์: เลือกผู้เซ็นช่อง Receiver รายใบ → วางลายเซ็น → ส่งอีเมลฉบับเดียวต่อร้าน ---------- */
+    var confirmCtx = null;
+    function completeFlow(ids) {
+      return new Promise(async function (resolve) {
+        try { if (!confirmCtx) { busy(true, 'กำลังเตรียม…'); confirmCtx = await api('adminConfirmContext', token); } }
+        catch (e) { toast(e.message); return resolve(null); } finally { busy(false); }
+        var c = confirmCtx, invs = ids.map(function (id) { return all.filter(function (x) { return x.id === id; })[0]; }).filter(function (i) { return i && i.stage === 'WAITING'; });
+        if (!invs.length) { toast('ไม่มีใบที่รอยืนยัน'); return resolve(null); }
+        var opts = c.signers.map(function (u) { return '<option value="' + esc(u.username) + '">' + esc(u.fullName) + (u.position ? ' · ' + esc(u.position) : '') + '</option>'; }).join('');
+        $('cfList').innerHTML = invs.map(function (i) {
+          return '<div class="cfrow" data-id="' + esc(i.id) + '" style="display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)"><div style="flex:1;min-width:0"><b>INV ' + esc(i.invoiceNo || '-') + '</b><div class="muted">' + esc(shopName(i.dealerName || i.customerCode)) + '</div></div>' +
+            '<select class="cfsel" style="flex:1;min-width:150px;max-width:260px"' + (c.canPick ? '' : ' disabled') + '>' + opts + '</select></div>';
+        }).join('');
+        var sels = Array.prototype.slice.call($('cfList').querySelectorAll('.cfsel')); sels.forEach(function (x) { x.value = c.defaultSigner; });
+        $('cfAllWrap').classList.toggle('hidden', !(c.canPick && invs.length > 1)); $('cfAll').innerHTML = opts; $('cfAll').value = c.defaultSigner;
+        $('cfAll').onchange = function () { var v = this.value; sels.forEach(function (x) { x.value = v; }); };
+        var shops = {}; invs.forEach(function (i) { shops[i.customerCode] = 1; }); var nShops = Object.keys(shops).length;
+        $('cfSum').textContent = invs.length + ' ใบ · ' + nShops + ' ร้าน → จะส่งอีเมล ' + nShops + ' ฉบับ (ร้านที่มีหลายใบรวมไฟล์ไว้ในอีเมลเดียว)';
+        $('cfModal').classList.remove('hidden');
+        $('cfCancel').onclick = function () { $('cfModal').classList.add('hidden'); resolve(null); };
+        $('cfOk').onclick = async function () {
+          var picks = {}; Array.prototype.forEach.call($('cfList').querySelectorAll('.cfrow'), function (row) { picks[row.dataset.id] = row.querySelector('.cfsel').value; });
+          $('cfModal').classList.add('hidden');
+          try { resolve(await runComplete(invs, picks)); } catch (e) { toast(e.message); resolve(null); }
+        };
+      });
+    }
+    async function runComplete(invs, picks) {
+      var byShop = {}; invs.forEach(function (i) { (byShop[i.customerCode] = byShop[i.customerCode] || []).push(i); });
+      var done = [], fails = [], mails = 0, noMail = [], n = 0;
+      for (var code in byShop) {
+        var group = byShop[code], items = [], next = 0, nm = shopName(group[0].dealerName || code);
+        try {
+          busy(true, 'กำลังเตรียมไฟล์ ' + nm + '…');
+          var worker = async function () {
+            while (next < group.length) {
+              var inv = group[next++], f = await api('adminGetPdf', token, inv.id, 'signed'), bytes = b64ToBytes(f.base64);
+              var anchors = (f.anchors || []).filter(function (a) { return a.role === 'receiver'; }).map(function (a) { return { page: a.page, role: a.role, sig: a.sig, date: null }; });   // วางเฉพาะลายเซ็น (วันที่ลงไว้แล้วตอนอัปโหลด)
+              var stamped = await PdfLogic.stamp(PDFLib, bytes, { receiver: b64ToBytes(confirmCtx.sigs[picks[inv.id]]) }, anchors, '');
+              var cust = await PdfLogic.subset(PDFLib, [stamped], [PdfLogic.customerPages(f.pageLabels)]);
+              items.push({ id: inv.id, signer: picks[inv.id], signedB64: bytesToB64(stamped), customerB64: bytesToB64(cust) });
+            }
+          };
+          var ws = []; for (var w = 0; w < Math.min(3, group.length); w++) ws.push(worker()); await Promise.all(ws);
+          busy(true, 'กำลังบันทึกและส่งอีเมล ' + nm + ' (' + (++n) + '/' + Object.keys(byShop).length + ')…');
+          var r = await api('adminCompleteBatch', token, items);   // อีเมลเดียว แนบทุกไฟล์ของร้านนี้
+          r.invoices.forEach(function (up) { var cur = all.filter(function (x) { return x.id === up.id; })[0]; if (cur) Object.keys(up).forEach(function (k) { cur[k] = up[k]; }); done.push(up.id); });
+          if (r.mail && r.mail.sent) mails++; else noMail.push(nm + (r.mail && r.mail.reason ? ' (' + r.mail.reason + ')' : ''));
+        } catch (e) { fails.push(nm + ': ' + e.message); }
+      }
+      busy(false); try { SS.setItem('invCache', JSON.stringify(all)); } catch (e) {}
+      if (done.length) toast('✔ ยืนยันเสร็จสมบูรณ์ ' + done.length + ' ใบ · ส่งอีเมล ' + mails + ' ฉบับ' + (noMail.length ? ' · ส่งไม่ได้: ' + noMail.join(', ') : '') + (fails.length ? ' · ไม่สำเร็จ: ' + fails.join(' | ') : ''));
+      else if (fails.length) toast('ไม่สำเร็จ: ' + fails.join(' | '));
+      return done;
+    }
     async function dComplete(ids) {
-      busy(true, 'กำลังบันทึก…');
       try {
-        for (var k = 0; k < ids.length; k++) {
-          var inv = all.filter(function (x) { return x.id === ids[k]; })[0], up = await api('adminComplete', token, ids[k]);
-          Object.keys(up).forEach(function (key) { inv[key] = up[key]; });
-        }
-        toast('✔ ดำเนินการเสร็จสิ้นแล้ว ' + ids.length + ' รายการ');
+        ids = await completeFlow(ids); if (!ids || !ids.length) return;
         var gone = ids.filter(function (id) { var i = all.filter(function (x) { return x.id === id; })[0]; return !dMatch(i, dFilter); }), stay = ids.filter(function (id) { return gone.indexOf(id) < 0; });
         // ใบที่ไม่ตรงการ์ดที่เลือกแล้ว → จางหายไปเรียบๆ (ไม่กระชาก) แล้วค่อยจัดตารางใหม่ ส่วนที่ยังตรง → ไฮไลต์เขียว
         gone.forEach(function (id) {
@@ -1456,7 +1514,7 @@ var DemoApi = (function () {
         if (a === 'link') { await copy(shopMessage([inv], shopName(inv.dealerName || inv.customerCode))); toast('คัดลอกข้อความพร้อมลิงก์แล้ว — วางในไลน์ส่งร้านค้าได้เลย'); }
         else if (a === 'linkonly') { await copy(invLink(inv)); toast('คัดลอกเฉพาะลิงก์แล้ว'); }
         else if (a === 'print') await printCopies([id], true);
-        else if (a === 'complete') { busy(true); var up = await api('adminComplete', token, id); Object.keys(up).forEach(function (k) { inv[k] = up[k]; }); toast('✔ INV ' + inv.invoiceNo + ' ดำเนินการเสร็จสิ้นแล้ว'); keepIds[id] = 1; renderDocs(); flashRow(id); if (dash) loadDash(); }
+        else if (a === 'complete') { var dn = await completeFlow([id]); if (dn && dn.length) { keepIds[id] = 1; renderDocs(); flashRow(id); if (dash) renderDash(); } }
         else if (a === 'resend') { busy(true, 'กำลังส่งอีเมล…'); var r = await api('adminResendEmail', token, id); toast(r.sent ? 'ส่งไปที่ ' + r.to : 'ส่งไม่ได้: ' + r.reason); await loadDocs(); }
         else if (a === 'del') { if (!confirm('ลบเอกสาร INV ' + inv.invoiceNo + ' ? (ไฟล์จะถูกย้ายไปถังขยะ)')) return; busy(true); await api('adminDelete', token, id); await loadDocs(); }
         else { busy(true); var f = await api('adminGetPdf', token, id, a); downloadBytes(b64ToBytes(f.base64), f.name); }
@@ -1550,14 +1608,11 @@ var DemoApi = (function () {
     async function ensureUploadCtx(throwErr) {
       if (upCtx) return upCtx;
       try {
-        upCtx = await api('adminUploadContext', token, upSender);
-        upCtx.receiver = b64ToBytes(upCtx.receiverPng); upCtx.manager = b64ToBytes(upCtx.managerPng);
-        $('upCtx').innerHTML = '<div><img src="data:image/png;base64,' + upCtx.receiverPng + '"> Receiver: ' + esc(upCtx.me.fullName) + '</div><div><img src="data:image/png;base64,' + upCtx.managerPng + '"> ผู้มีอำนาจลงนาม: ' + esc(upCtx.manager.fullName) + '</div><div>📅 วันที่ในเอกสาร: <b>' + esc(upCtx.today) + '</b></div>';
-        if (upCtx.canPick) {
-          $('upCtx').innerHTML += '<div style="margin-top:8px"><label class="f" style="margin-bottom:4px">เลือกผู้ส่ง (Receiver)</label><select id="upSender">' + upCtx.senders.map(function (u) { return '<option value="' + esc(u.username) + '"' + (u.username === upCtx.sender ? ' selected' : '') + '>' + esc(u.fullName) + (u.position ? ' · ' + esc(u.position) : '') + '</option>'; }).join('') + '</select></div>';
-          $('upSender').onchange = function () { upSender = this.value; upCtx = null; ensureUploadCtx(false); };
-        }
-        upSender = upCtx.sender; $('upCtx').style.color = '';
+        upCtx = await api('adminUploadContext', token);
+        upCtx.manager = b64ToBytes(upCtx.managerPng);
+        $('upCtx').innerHTML = '<div><img src="data:image/png;base64,' + upCtx.managerPng + '"> ผู้มีอำนาจลงนาม: ' + esc(upCtx.manager.fullName) + '</div>' +
+          '<div class="muted" style="margin-top:6px">ช่อง “ผู้รับสินค้า/Receiver” จะให้ Admin/Manager เลือกผู้เซ็นตอนกด <b>ยืนยันเสร็จสมบูรณ์</b></div>';
+        $('upCtx').style.color = '';
         return upCtx;
       } catch (e) { $('upCtx').innerHTML = '⚠ ' + esc(e.message); $('upCtx').style.color = 'var(--red)'; if (throwErr) throw e; }
     }
@@ -1570,8 +1625,8 @@ var DemoApi = (function () {
           if (f.type && f.type !== 'application/pdf') throw new Error('ไม่ใช่ไฟล์ PDF');
           var bytes = new Uint8Array(await f.arrayBuffer());
           var meta = await PdfLogic.extract(pdfjsLib, bytes.slice());
-          var prepared = await PdfLogic.stamp(PDFLib, bytes, { receiver: ctx.receiver, manager: ctx.manager }, meta.anchors, ctx.today);
-          var r = await api('adminUpload', token, f.name, bytesToB64(bytes), bytesToB64(prepared), meta, ctx.today, upSender);
+          var prepared = await PdfLogic.stamp(PDFLib, bytes, { manager: ctx.manager }, meta.anchors, ctx.today);
+          var r = await api('adminUpload', token, f.name, bytesToB64(bytes), bytesToB64(prepared), meta, ctx.today);
           line.innerHTML = '✅ ' + esc(f.name) + ' → INV <b>' + esc(r.invoice.invoiceNo) + '</b> · ' +
             (r.dealerFound ? esc(r.invoice.dealerName) : '<span class="badge warn">ไม่พบ Customer Code ' + esc(r.invoice.customerCode) + ' ในคอลัมน์ C</span>');
         } catch (e) { line.innerHTML = '❌ ' + esc(f.name) + ' — <span style="color:var(--red)">' + esc(e.message) + '</span>'; }
