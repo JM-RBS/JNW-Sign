@@ -71,7 +71,7 @@ function doGet(e) {
   var page = p.page === 'admin' ? 'Admin' : 'Dealer';
   var url = ScriptApp.getService().getUrl();
   if (url) try { PropertiesService.getScriptProperties().setProperty('APP_URL', url); } catch (err) {}
-  var t = HtmlService.createTemplateFromFile(page);
+  var t = tpl_(page);
   t.invId = String(p.inv || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 40);
   t.appUrl = url;
   t.branch = CONFIG.BRANCH_NAME;
@@ -80,5 +80,7 @@ function doGet(e) {
     .addMetaTag('viewport', 'width=device-width, initial-scale=1')
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.DEFAULT);
 }
-function include_(name) { return HtmlService.createHtmlOutputFromFile(name).getContent(); }
+/** โหมดไฟล์เดียว (dist/Code.gs): หน้าเว็บฝังอยู่ในตัวแปร HTML_ / โหมดหลายไฟล์: อ่านจากไฟล์ .html */
+function tpl_(name) { return (typeof HTML_ !== 'undefined') ? HtmlService.createTemplate(HTML_[name]) : HtmlService.createTemplateFromFile(name); }
+function include_(name) { return (typeof HTML_ !== 'undefined') ? HTML_[name] : HtmlService.createHtmlOutputFromFile(name).getContent(); }
 function appUrl_() { return PropertiesService.getScriptProperties().getProperty('APP_URL') || ScriptApp.getService().getUrl() || ''; }
