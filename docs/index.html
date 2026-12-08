@@ -388,6 +388,7 @@
     <section id="vList" class="hidden">
       <h1 class="title" id="shopName"></h1>
       <div class="sub" id="summary"></div>
+      <div id="todoBanner" class="banner hidden" style="margin-bottom:14px"></div>
       <div id="list"></div>
     </section>
 
@@ -906,7 +907,7 @@ var DemoApi = (function () {
 </script>
 <script>(function () {
 
-    var INV_ID = (new URLSearchParams(location.search).get('inv') || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 40), BRANCH = APP_CONFIG.BRANCH;
+    var INV_ID = (new URLSearchParams(location.search).get('inv') || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 40), LIST_MODE = new URLSearchParams(location.search).get('all') === '1', BRANCH = APP_CONFIG.BRANCH;
     var token = SS.getItem('dealerToken'), current = null, pad = null, chosen = null, searchTimer = null;
     $('brand').innerHTML = brandBar(BRANCH);
 
@@ -998,7 +999,7 @@ var DemoApi = (function () {
     };
 
     async function afterLogin() {
-      if (INV_ID) { var id = INV_ID; INV_ID = ''; await openDoc(id); } else await loadList();
+      if (INV_ID && !LIST_MODE) { var id = INV_ID; INV_ID = ''; await openDoc(id); } else { INV_ID = ''; await loadList(); }   // ลิงก์รวม (&all=1) → ไปหน้ารายการเอกสารของร้าน
     }
 
     function stageBadge(s) {
@@ -1013,11 +1014,16 @@ var DemoApi = (function () {
         show('vList');
         $('shopName').textContent = r.name;
         var pending = r.invoices.filter(function (i) { return i.stage === 'NEW'; }).length;
+        var todo = r.invoices.filter(function (i) { return i.stage === 'NEW'; }), review = r.invoices.filter(function (i) { return i.stage === 'REVIEW'; }), tb = $('todoBanner');
+        tb.className = 'banner' + (todo.length || review.length ? ' yellow' : ' green');
+        tb.innerHTML = todo.length ? '✍ <b>มีเอกสารที่ต้องเซ็น ' + todo.length + ' รายการ</b> — กดเปิดทีละรายการ เซ็นช่อง “ผู้ส่งสินค้า/Deliver” ให้ครบทุกหน้า แล้วกดยืนยัน (เซ็นครบทุกรายการจึงเสร็จ)'
+          : review.length ? '✎ เซ็นแล้วแต่ <b>ยังไม่ได้กดยืนยัน ' + review.length + ' รายการ</b> — กดเปิดเพื่อกดยืนยันให้เสร็จ' : '✓ ไม่มีเอกสารค้างเซ็น ขอบคุณครับ/ค่ะ';
+        var order = {}; todo.forEach(function (i, k) { order[i.id] = k + 1; });
         $('summary').innerHTML = 'เอกสารเดือนนี้ ' + r.invoices.length + ' รายการ · <b>ยังไม่รับทราบ ' + pending + ' รายการ</b>';
         $('list').innerHTML = r.invoices.length ? r.invoices.map(function (i) {
           var isNew = i.stage === 'NEW';
           return '<div class="card inv' + (isNew ? ' unread' : '') + '" data-id="' + esc(i.id) + '">' +
-            '<div class="main"><div class="no">INV ' + esc(i.invoiceNo || '-') + '</div>' +
+            '<div class="main"><div class="no">' + (order[i.id] ? '<span class="badge new" style="margin-right:6px">ใบที่ ' + order[i.id] + '/' + todo.length + '</span>' : '') + 'INV ' + esc(i.invoiceNo || '-') + '</div>' +
             '<div class="muted">วันที่เอกสาร ' + esc(i.docDate || '-') + (i.total ? ' · ยอดรวม ' + esc(i.total) + ' บาท' : '') + '</div>' +
             '<div class="muted">ส่งมาเมื่อ ' + esc(fmtTime(i.uploadedAt)) + '</div></div>' + stageBadge(i.stage) + '</div>';
         }).join('') : '<div class="card muted" style="text-align:center">เดือนนี้ยังไม่มีเอกสาร</div>';
@@ -1458,13 +1464,15 @@ var DemoApi = (function () {
     }
     /* ข้อความพร้อมส่งไลน์: เรียนร้านค้า … มีเอกสารที่ยังไม่ได้เซ็น N รายการ + ลิงก์ของแต่ละใบ */
     function invLink(i) { return APP_URL + '?inv=' + encodeURIComponent(i.id); }
+    function listLink(list) { return APP_URL + '?inv=' + encodeURIComponent(list[0].id) + '&all=1'; }   // ลิงก์เดียวของทั้งร้าน → เปิดหน้ารายการเอกสาร
     function invLine(i) { return 'INV ' + (i.invoiceNo || '-') + (i.docDate ? ' (วันที่ ' + i.docDate + (i.total ? ' ยอด ' + i.total + ' บาท' : '') + ')' : (i.total ? ' (ยอด ' + i.total + ' บาท)' : '')); }
     function shopMessage(list, name) {
       var head = 'เรียนร้านค้า ' + name + '\n';
       var foot = '\nวิธีเซ็น: กดลิงก์ → ใส่รหัส 4 ตัวท้ายของ USER SG → เซ็นชื่อในช่อง “ผู้ส่งสินค้า/Deliver” แล้วกดยืนยัน\nขอบคุณครับ/ค่ะ\nJaymart MOBILE ' + BRANCH;
       if (list.length === 1) return head + 'ขณะนี้มีเอกสารที่ยังไม่ได้เซ็นรับทราบ 1 รายการ ดังนี้\n' + invLine(list[0]) + '\n' + invLink(list[0]) + '\n' + foot;
-      return head + 'ขณะนี้ยังมีเอกสารที่ยังไม่ได้เซ็นรับทราบ จำนวน ' + list.length + ' รายการ ดังนี้\n\n' +
-        list.map(function (i, k) { return (k + 1) + ') ' + invLine(i) + '\n' + invLink(i); }).join('\n\n') + '\n' + foot;
+      return head + 'ขณะนี้ยังมีเอกสารที่ยังไม่ได้เซ็นรับทราบ จำนวน ' + list.length + ' รายการ ดังนี้\n' +
+        list.map(function (i, k) { return (k + 1) + ') ' + invLine(i); }).join('\n') +
+        '\n\nกดลิงก์เดียวนี้ เพื่อเปิดรายการทั้งหมดของร้าน แล้วเซ็นให้ครบทุกรายการ (ไม่ต้องกดทีละลิงก์)\n' + listLink(list) + '\n' + foot;
     }
     async function copyShopPending(code) {
       if (!all.length) { busy(true); try { all = await api('adminListInvoices', token); } finally { busy(false); } }
