@@ -286,6 +286,25 @@
   @media (min-width:1500px) { .content { max-width:1440px; } .app { grid-template-columns:260px 1fr; } }
   @media (max-width:380px) { .wrap { padding-left:10px; padding-right:10px; } .brand .br { display:none; } .modal { padding:22px 14px 18px; } }
   @media (prefers-reduced-motion:reduce) { *, *::before, *::after { animation-duration:.01ms !important; transition-duration:.01ms !important; scroll-behavior:auto !important; } }
+  /* ถมสีการ์ดที่เลือก + กรอบตาราง/หัวตารางโค้งมน */
+  .tile.active { background:var(--c); border-color:var(--c); box-shadow:0 8px 20px -8px var(--c); }
+  .tile.active .n, .tile.active .l { color:#fff; }
+  .tile.active .ico { background:rgba(255,255,255,.22) !important; color:#fff; }
+  .dashcard.t-ALL{--t:#F1F5F9} .dashcard.t-NEW{--t:#FEF2F2} .dashcard.t-OVERDUE{--t:#FFF7ED} .dashcard.t-WAITING{--t:#FFFBEB} .dashcard.t-DONE{--t:#ECFDF5} .dashcard.t-TOPRINT{--t:#EEF2FF}
+  .dashcard { border-radius:26px; padding:10px 12px 14px !important; }
+  .dashcard[class*=" t-"] { background:var(--t); border-width:2px; }
+  .dtbl { border-collapse:separate; border-spacing:0; }
+  .dashcard[class*=" t-"] > div > .dtbl > thead th { background:var(--c); color:#fff; border-bottom:0; }
+  .dashcard[class*=" t-"] > div > .dtbl > thead th:first-child { border-radius:16px 0 0 16px; padding-left:16px; }
+  .dashcard[class*=" t-"] > div > .dtbl > thead th:last-child { border-radius:0 16px 16px 0; }
+  .dashcard[class*=" t-"] .dtbl tr.shoprow td { background:#fff; }
+  .dashcard[class*=" t-"] .dtbl tr.shoprow td:first-child { border-radius:14px 0 0 14px; padding-left:16px; }
+  .dashcard[class*=" t-"] .dtbl tr.shoprow td:last-child { border-radius:0 14px 14px 0; }
+  .dashcard[class*=" t-"] .dtbl tr.subrow > td { background:transparent; border-bottom:0; }
+  .dashcard[class*=" t-"] .dtbl tr.shoprow td { border-bottom:0; }
+  .dashcard[class*=" t-"] .dtbl tbody tr.shoprow { box-shadow:none; }
+  .dashcard[class*=" t-"] .dtbl tbody::before { content:""; display:block; height:6px; }
+  .dsub { border-radius:14px; overflow:hidden; }
 </style>
 
 </head>
