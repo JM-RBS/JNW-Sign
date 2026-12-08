@@ -1252,9 +1252,12 @@ var DemoApi = (function () {
       return k === 'NEW' ? i.status === 'NEW' : k === 'OVERDUE' ? !!i.overdue : k === 'WAITING' ? i.stage === 'WAITING' : k === 'DONE' ? i.stage === 'DONE'
         : k === 'TOPRINT' ? (i.status === 'SIGNED' && !i.printCount) : true;
     }
-    function cacheGet() { try { var j = SS.getItem('invCache'); return j ? JSON.parse(j) : null; } catch (e) { return null; } }
+    /* ใบที่ถูกล้างเซ็นอัตโนมัติแล้วร้านเซ็นใหม่ → พนักงานทั่วไปดู/ยืนยันไม่ได้จน Manager/Admin กดอนุมัติ (เซิร์ฟเวอร์ปฏิเสธด้วย) → ฝั่งหน้าเว็บทำเป็นสถานะ LOCKED */
+    function lockFix(list) { (list || []).forEach(function (i) { if (i.lockedForStaff && !me.canApprove) { i.status = 'LOCKED'; i.stage = 'LOCKED'; } }); return list; }
+    var LOCK_MSG = '🔒 ล้างเซ็นอัตโนมัติ แล้วร้านเซ็นใหม่ — รอ Manager/Admin กดอนุมัติก่อนจึงจะดู/ยืนยันได้ · รบกวนติดต่อ Manager หรือ Admin';
+    function cacheGet() { try { var j = SS.getItem('invCache'); return j ? lockFix(JSON.parse(j)) : null; } catch (e) { return null; } }
     async function refreshAll() {   // โหลดรายการเอกสารจากเซิร์ฟเวอร์ แล้วเก็บแคชไว้โชว์ทันทีในครั้งถัดไป
-      var r = await api('adminListInvoices', token); all = r; try { SS.setItem('invCache', JSON.stringify(r)); } catch (e) {} return r;
+      var r = lockFix(await api('adminListInvoices', token)); all = r; try { SS.setItem('invCache', JSON.stringify(r)); } catch (e) {} return r;
     }
     async function loadDash() {
       dash = dash || { overdueDays: 3 };
@@ -1275,15 +1278,18 @@ var DemoApi = (function () {
       });
     }
     function invBadge(i) {
+      if (i.stage === 'LOCKED') return '<span class="badge warn">🔒 รอ Manager/Admin อนุมัติ</span><div class="muted" style="color:#B45309;font-size:12px;margin-top:2px">' + esc(LOCK_MSG) + '</div>';
+      if (i.lockedForStaff && me.canApprove) return '<span class="badge warn">🔒 ร้านเซ็นใหม่หลังล้างอัตโนมัติ</span><div class="muted" style="color:#B45309;font-size:12px;margin-top:2px">พนักงานทั่วไปยังดู/ยืนยันไม่ได้ จนกว่าจะกดอนุมัติ</div>';
       if (i.status !== 'SIGNED') return (i.overdue ? '<span class="badge warn">⚠ เกินกำหนด</span>' : '<span class="badge new">✍ ยังไม่เซ็น</span>') + (i.resetReason ? '<div class="muted" style="color:#B45309;font-size:12px;margin-top:2px">↺ ส่งกลับให้เซ็นใหม่: ' + esc(i.resetReason) + '</div>' : '');
       return ({ REVIEW: '<span class="badge warn">✎ ร้านกำลังตรวจทาน</span>', WAITING: '<span class="badge yellow">⏳ รอยืนยัน</span>', DONE: '<span class="badge signed">✓ เสร็จสมบูรณ์</span>' }[i.stage] || '<span class="badge signed">✓ เซ็นแล้ว</span>');
     }
     /* ปุ่มจัดการ เปลี่ยนตามการ์ดที่เลือก: [ชื่อปุ่มหัวแถว, สี, ชื่อปุ่มรายใบ] */
     /* คำขอล้างเซ็น/ลบ ที่รอ Manager/Admin ยืนยัน (ไม่ทำอัตโนมัติ) */
+    function rmLeft(i) { return Math.max(0, 5 - Math.floor((Date.now() - new Date(String(i.delReqAt) + '+07:00').getTime()) / 60000)); }
     function rmBadge(i, mode) {   // mode 'a' = data-act (ตารางเอกสาร) · 'r' = data-ra (ภาพรวม)
       if (!i.delReqKind) return '';
       var at = mode === 'a' ? 'data-act' : 'data-ra', nm = i.delReqKind === 'del' ? 'ลบเอกสาร' : 'ล้างเซ็น';
-      return '<div class="rmreq" style="font-size:12px;color:#B45309;margin:2px 0">⏳ ' + esc(i.delReqBy || 'พนักงาน') + ' ขอ' + nm + (i.delReqReason ? ' — “' + esc(i.delReqReason) + '”' : '') + ' · รอ Manager/Admin ยืนยัน</div>' + (me.canApprove ? '' : '<div style="font-size:12px;color:#B45309;margin:0 0 4px">📞 รบกวนติดต่อ Manager หรือ Admin เพื่อกดยืนยัน (พนักงานทั่วไปอนุมัติเองไม่ได้)</div>') +
+      return '<div class="rmreq" style="font-size:12px;color:#B45309;margin:2px 0">⏳ ' + esc(i.delReqBy || 'พนักงาน') + ' ขอ' + nm + (i.delReqReason ? ' — “' + esc(i.delReqReason) + '”' : '') + ' · รอ Manager/Admin ยืนยัน (เหลือ ~' + rmLeft(i) + ' นาที ครบแล้วระบบทำให้เอง)</div>' + (me.canApprove ? '' : '<div style="font-size:12px;color:#B45309;margin:0 0 4px">📞 รบกวนติดต่อ Manager หรือ Admin เพื่อกดยืนยัน — ถ้าปล่อยให้ครบเวลา ระบบจะทำให้ แต่ถ้าร้านเซ็นใหม่ จะดู/ยืนยันไม่ได้จนกว่า Manager/Admin จะกดอนุมัติ</div>') +
         (me.canApprove ? '<button class="sm" ' + at + '="rmok" data-id="' + esc(i.id) + '" style="background:#16a34a">✔ อนุมัติ' + nm + '</button> <button class="sm light" ' + at + '="rmno" data-id="' + esc(i.id) + '">✕ ปฏิเสธ</button> ' : '');
     }
     function dBtn(k) {
@@ -1348,7 +1354,7 @@ var DemoApi = (function () {
           return '<tr data-id="' + esc(i.id) + '"><td><b>' + esc(i.invoiceNo || '-') + '</b><div class="muted">' + esc(i.docDate || '') + (i.total ? ' · ' + esc(i.total) + ' บาท' : '') + '</div>' +
             '<div class="muted only-m">อัปโหลด ' + esc(fmtTime(i.uploadedAt)) + (i.status === 'SIGNED' ? ' · เซ็น ' + esc(fmtTime(i.signedAt)) : ' · ค้าง ' + (i.ageDays || 0) + ' วัน') + '</div></td>' +
             '<td>' + invBadge(i) + '</td><td class="hm">' + esc(fmtTime(i.uploadedAt)) + '</td><td class="num hm">' + (i.status === 'SIGNED' ? '-' : (i.ageDays || 0) + ' วัน') + '</td><td class="hm">' + esc(i.status === 'SIGNED' ? fmtTime(i.signedAt) : '-') + '</td>' +
-            '<td style="text-align:right;white-space:nowrap">' + (i.delReqKind ? rmBadge(i, 'r') : ((i.stage === 'WAITING' || i.stage === 'DONE') ? '<button class="sm light" data-ra="resetsign" data-id="' + esc(i.id) + '" title="' + (me.canApprove ? 'ล้างประวัติเซ็น/ยืนยัน ให้ร้านเซ็นใหม่' : 'ขอล้างเซ็น (รอ Manager/Admin ยืนยัน)') + '" style="color:#DC2626">↺ ' + (me.canApprove ? 'ล้างเซ็น' : 'ขอล้างเซ็น') + '</button> ' : '')) + (b.act === 'print' && i.stage === 'DONE' ? '<button class="sm light" data-ra="view" data-id="' + esc(i.id) + '" title="ดูเอกสารที่จะพิมพ์">👁 ดู</button> ' : '') + (show ? '<button class="sm dbtn ' + b.cls + '" data-ra="' + b.act + '" data-id="' + esc(i.id) + '">' + (b.act === 'print' ? (i.printCount ? '🖨 พิมพ์ซ้ำ' : '🖨 ' + b.row) : b.row) + '</button>' : '') + '</td></tr>';
+            '<td style="text-align:right;white-space:nowrap">' + (i.lockedForStaff && me.canApprove ? '<button class="sm" data-ra="unlock" data-id="' + esc(i.id) + '" style="background:#16a34a">✔ อนุมัติ (ปลดล็อก)</button> ' : '') + (i.delReqKind ? rmBadge(i, 'r') : ((i.stage === 'WAITING' || i.stage === 'DONE') ? '<button class="sm light" data-ra="resetsign" data-id="' + esc(i.id) + '" title="' + (me.canApprove ? 'ล้างประวัติเซ็น/ยืนยัน ให้ร้านเซ็นใหม่' : 'ขอล้างเซ็น (รอ Manager/Admin ยืนยัน)') + '" style="color:#DC2626">↺ ' + (me.canApprove ? 'ล้างเซ็น' : 'ขอล้างเซ็น') + '</button> ' : '')) + (b.act === 'print' && i.stage === 'DONE' ? '<button class="sm light" data-ra="view" data-id="' + esc(i.id) + '" title="ดูเอกสารที่จะพิมพ์">👁 ดู</button> ' : '') + (show ? '<button class="sm dbtn ' + b.cls + '" data-ra="' + b.act + '" data-id="' + esc(i.id) + '">' + (b.act === 'print' ? (i.printCount ? '🖨 พิมพ์ซ้ำ' : '🖨 ' + b.row) : b.row) + '</button>' : '') + '</td></tr>';
         }).join('');
         return main + '<tr class="subrow" data-sub="' + esc(s.code) + '"><td colspan="9"><div style="overflow:auto"><table class="dsub"><thead><tr><th>เลขที่ Invoice</th><th>สถานะ</th><th class="hm">อัปโหลด</th><th class="num hm">ค้าง</th><th class="hm">เซ็นเมื่อ</th><th></th></tr></thead><tbody>' + sub + '</tbody></table></div></td></tr>';
       }).join('') || '<tr><td colspan="9" class="muted" style="text-align:center">ไม่มีร้านค้าที่ตรงเงื่อนไข</td></tr>';
@@ -1439,7 +1445,7 @@ var DemoApi = (function () {
           }
         } else {
           var id = rb.dataset.id, ra = rb.dataset.ra;
-          if (ra === 'copy') act(id, 'link'); else if (ra === 'print') act(id, 'print'); else if (ra === 'view') previewCopies([id]).catch(function (er) { toast(er.message); }); else if (ra === 'complete') dComplete([id]); else if (ra === 'resetsign' || ra === 'rmok' || ra === 'rmno') act(id, ra).then(function () { if (dash) renderDash(); });
+          if (ra === 'copy') act(id, 'link'); else if (ra === 'print') act(id, 'print'); else if (ra === 'view') previewCopies([id]).catch(function (er) { toast(er.message); }); else if (ra === 'complete') dComplete([id]); else if (ra === 'resetsign' || ra === 'rmok' || ra === 'rmno' || ra === 'unlock') act(id, ra).then(function () { if (dash) renderDash(); });
         }
         return;
       }
@@ -1497,7 +1503,7 @@ var DemoApi = (function () {
       $('counts').textContent = '· แสดง ' + list.length + ' จาก ' + all.length + ' รายการ';
       $('rows').innerHTML = list.map(function (i) {
         var signed = i.status === 'SIGNED';
-        var st = signed ? ({ REVIEW: '<span class="badge warn">✎ ร้านกำลังตรวจทาน</span>', WAITING: '<span class="badge yellow">⏳ รอยืนยัน</span>', DONE: '<span class="badge signed">✓ เสร็จสมบูรณ์</span>' }[i.stage] || '') + (i.stage === 'DONE' && i.completedBy ? '<div class="muted">โดย ' + esc(i.completedBy) + '</div>' : '') : (i.overdue ? '<span class="badge warn">⚠ เกินกำหนด</span>' : '<span class="badge new">✍ ยังไม่เซ็น</span>') + (i.viewedAt ? '<div class="muted">เปิดดูแล้ว</div>' : '');
+        var st = i.stage === 'LOCKED' || (i.lockedForStaff && me.canApprove) ? invBadge(i) : signed ? ({ REVIEW: '<span class="badge warn">✎ ร้านกำลังตรวจทาน</span>', WAITING: '<span class="badge yellow">⏳ รอยืนยัน</span>', DONE: '<span class="badge signed">✓ เสร็จสมบูรณ์</span>' }[i.stage] || '') + (i.stage === 'DONE' && i.completedBy ? '<div class="muted">โดย ' + esc(i.completedBy) + '</div>' : '') : (i.overdue ? '<span class="badge warn">⚠ เกินกำหนด</span>' : '<span class="badge new">✍ ยังไม่เซ็น</span>') + (i.viewedAt ? '<div class="muted">เปิดดูแล้ว</div>' : '');
         var mail = signed ? ({ SENT: '<span class="badge signed">ส่งแล้ว</span>', NO_EMAIL: '<span class="badge grey">ไม่มีอีเมล</span>', ERROR: '<span class="badge warn">ส่งไม่สำเร็จ</span>' }[i.emailStatus] || '-')
           : (i.reminderCount ? '<span class="muted">เตือนแล้ว ' + i.reminderCount + ' ครั้ง</span>' : '-');
         return '<tr data-id="' + esc(i.id) + '"><td>' + (signed ? '<input type="checkbox" class="sel"' + (selected[i.id] ? ' checked' : '') + '>' : '') + '</td><td>' + st + '</td>' +
@@ -1507,7 +1513,7 @@ var DemoApi = (function () {
           '<td>' + esc(fmtTime(i.uploadedAt)) + '<div class="muted">' + esc(i.uploadedByName || '') + '</div></td>' +
           '<td class="num">' + (signed ? '-' : i.ageDays + ' วัน') + '</td><td>' + esc(signed ? fmtTime(i.signedAt) : '-') + '</td><td>' + mail + '</td>' +
           '<td>' + (i.printCount ? '<span class="muted">✓ ' + esc(fmtDate(i.printedAt)) + '</span>' : '-') + '</td>' +
-          '<td style="white-space:nowrap">' + rmBadge(i, 'a') + (i.stage === 'WAITING' ? '<button class="sm" data-act="complete" style="background:#16a34a">✔ ยืนยันเสร็จสมบูรณ์</button> ' : '') + (signed ? '<button class="light sm" data-act="print" title="พิมพ์สำเนาบัญชี + สำเนาคลังสินค้า">🖨 พิมพ์</button> ' : '<button class="soft sm" data-act="link">🔗 ลิงก์</button> ') +
+          '<td style="white-space:nowrap">' + (i.lockedForStaff && me.canApprove ? '<button class="sm" data-act="unlock" style="background:#16a34a">✔ อนุมัติ (ปลดล็อก)</button> ' : '') + rmBadge(i, 'a') + (i.stage === 'WAITING' ? '<button class="sm" data-act="complete" style="background:#16a34a">✔ ยืนยันเสร็จสมบูรณ์</button> ' : '') + (signed ? '<button class="light sm" data-act="print" title="พิมพ์สำเนาบัญชี + สำเนาคลังสินค้า">🖨 พิมพ์</button> ' : '<button class="soft sm" data-act="link">🔗 ลิงก์</button> ') +
           '<select class="sm more" style="width:auto;padding:5px 8px;font-size:13px"><option value="">⋯</option>' +
             '<option value="linkonly">คัดลอกเฉพาะลิงก์</option><option value="original">ดาวน์โหลดต้นฉบับ (ไม่มีลายเซ็น)</option><option value="prepared">ดาวน์โหลดฉบับก่อนร้านเซ็น</option>' +
             (signed ? '<option value="signed">ดาวน์โหลดฉบับเซ็นครบ</option><option value="customer">ดาวน์โหลดต้นฉบับลูกค้า</option><option value="resend">ส่งอีเมลต้นฉบับลูกค้าอีกครั้ง</option>' + '<option value="resetsign">' + (me.canApprove ? 'ล้างประวัติเซ็น/ยืนยัน (ให้ร้านเซ็นใหม่)' : 'ขอล้างเซ็น (รอ Manager/Admin)') + '</option>' : '<option value="link">คัดลอกลิงก์ให้ร้านค้า</option>') +
@@ -1553,12 +1559,13 @@ var DemoApi = (function () {
               'INV ' + inv.invoiceNo + ' · ไฟล์ที่เซ็นไว้จะถูกล้าง ร้านจะต้องเซ็นใหม่ และจะเห็นเหตุผลที่ระบุนี้' + (me.canApprove ? '' : ''), me.canApprove ? 'ล้างเซ็น' : 'ส่งคำขอ');
             if (!reason) return;
           } else if (me.canApprove) { if (!confirm('ลบเอกสาร INV ' + inv.invoiceNo + ' ?\nไฟล์จะถูกย้ายไปถังขยะ')) return; }
-          else if (!confirm('ขอลบเอกสาร INV ' + inv.invoiceNo + ' ?\nต้องรอ Manager หรือ Admin กดยืนยันเท่านั้น (รบกวนติดต่อ 2 ตำแหน่งนี้)')) return;
+          else if (!confirm('ขอลบเอกสาร INV ' + inv.invoiceNo + ' ?\nรบกวนติดต่อ Manager หรือ Admin เพื่อกดยืนยัน\nถ้าครบ 5 นาทีโดยไม่มีใครตอบ ระบบจะทำให้เอง — แต่ถ้าร้านเซ็นใหม่ ท่านจะดู/ยืนยันใบนั้นไม่ได้จนกว่า Manager/Admin จะกดอนุมัติ')) return;
           busy(true);
           if (me.canApprove) { await api(isDel ? 'adminDelete' : 'adminResetSign', token, id, reason); toast(isDel ? 'ลบแล้ว' : 'ล้างแล้ว — ส่งลิงก์ให้ร้านเซ็นใหม่ได้ (ร้านจะเห็นเหตุผล)'); }
-          else { await api('adminRequestRemoval', token, id, isDel ? 'del' : 'reset', reason); alert('ส่งคำขอแล้ว\nรบกวนติดต่อ Manager หรือ Admin เพื่อกดยืนยัน — พนักงานทั่วไปอนุมัติเองไม่ได้ และระบบจะไม่ทำให้อัตโนมัติ'); }
+          else { await api('adminRequestRemoval', token, id, isDel ? 'del' : 'reset', reason); alert('ส่งคำขอแล้ว\nรบกวนติดต่อ Manager หรือ Admin เพื่อกดยืนยัน (พนักงานทั่วไปอนุมัติเองไม่ได้)\nครบ 5 นาทีระบบจะทำให้เอง แต่ถ้าร้านเซ็นใหม่ ใบนั้นจะติดล็อกจนกว่า Manager/Admin กดอนุมัติ'); }
           await loadDocs();
         }
+        else if (a === 'unlock') { busy(true); await api('adminApproveReset', token, id); toast('อนุมัติแล้ว — พนักงานดู/ยืนยันได้ตามปกติ'); await loadDocs(); }
         else if (a === 'rmok' || a === 'rmno') { busy(true); await api('adminResolveRemoval', token, id, a === 'rmok'); toast(a === 'rmok' ? 'อนุมัติแล้ว' : 'ปฏิเสธคำขอแล้ว'); await loadDocs(); }
         else { busy(true); var f = await api('adminGetPdf', token, id, a); downloadBytes(b64ToBytes(f.base64), f.name); }
       } catch (e) { toast(e.message); } finally { busy(false); }
