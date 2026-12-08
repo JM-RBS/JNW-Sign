@@ -234,8 +234,8 @@
       </div>
       <div id="signedArea" class="hidden" style="margin-top:14px">
         <div id="stageBanner" class="banner"></div>
-        <div id="reviewBox" class="card accent hidden" style="margin-top:12px">
-          <b>ตรวจทานก่อนยืนยัน</b>
+        <div id="rvModal" class="modal-bg hidden"><div class="modal" id="reviewBox">
+          <div class="row" style="justify-content:space-between"><b>ตรวจทานก่อนยืนยัน</b><button class="light sm" id="btnRvClose">ปิด</button></div>
           <div style="margin-top:8px">✉ ส่งต้นฉบับลูกค้าไปที่ <b id="rvEmail"></b> <button class="light sm" id="btnEditEmail" style="margin-left:6px">แก้ไขอีเมล</button></div>
           <div id="editEmail" class="hidden" style="margin-top:10px">
             <label class="f" for="newEmail">อีเมลใหม่</label>
@@ -246,7 +246,7 @@
           <label class="row chk" style="margin-top:14px"><input type="checkbox" id="rvAgree"> <span>ข้าพเจ้าตรวจสอบแล้ว เอกสารครบถ้วนทุกหน้า และอีเมลข้างต้นถูกต้อง</span></label>
           <button id="btnConfirm" class="block" style="margin-top:12px" disabled>ยืนยันเสร็จสมบูรณ์</button>
           <div id="cfErr" class="err"></div>
-        </div>
+        </div></div>
         <div class="card" style="margin-top:12px">
           <div class="muted" id="emailInfo"></div>
           <button class="soft" id="btnDownload" style="margin-top:8px">ดาวน์โหลดต้นฉบับลูกค้า (PDF)</button>
@@ -814,7 +814,8 @@ var DemoApi = (function () {
     }
 
     /* ---------- เปิดเอกสาร / เซ็น ---------- */
-    async function openDoc(id) {
+    async function openDoc(id, keep) {
+      if (!keep) rvDismissed = false;
       busy(true, 'กำลังเปิดเอกสาร…');
       try {
         var r = await api('dealerOpenInvoice', token, id);
@@ -831,14 +832,18 @@ var DemoApi = (function () {
         if (!signed) { $('agree').checked = false; pad = new SigPad($('sig'), update); $('btnClear').onclick = function () { pad.clear(); }; }
       } catch (e) { toast(e.message); await loadList(); } finally { busy(false); }
     }
+    var rvDismissed = false;
+    function showReview(on) { $('rvModal').classList.toggle('hidden', !on); document.body.classList.toggle('noscroll', !!on); }
+    $('btnRvClose').onclick = function () { rvDismissed = true; showReview(false); };
     function renderStage(inv, email) {
       var st = inv.stage, b = $('stageBanner');
-      $('reviewBox').classList.toggle('hidden', st !== 'REVIEW');
+      showReview(st === 'REVIEW' && !rvDismissed);
       b.className = 'banner' + (st === 'WAITING' ? ' yellow' : st === 'DONE' ? ' green' : st === 'REVIEW' ? ' yellow' : '');
       b.classList.toggle('hidden', st === 'NEW');
       b.innerHTML = st === 'DONE' ? '✅ <b>ดำเนินการเสร็จสิ้น</b> · พนักงานตรวจสอบและยืนยันเมื่อ ' + esc(fmtTime(inv.completedAt))
         : st === 'WAITING' ? '⏳ <b>รอพนักงานตรวจสอบและยืนยัน</b> · ท่านกดยืนยันแล้วเมื่อ ' + esc(fmtTime(inv.confirmedAt))
-        : st === 'REVIEW' ? '✍ ลงนามเมื่อ ' + esc(fmtTime(inv.signedAt)) + ' — กรุณาตรวจทานด้านล่างแล้วกด “ยืนยันเสร็จสมบูรณ์”' : '';
+        : st === 'REVIEW' ? '✍ ลงนามเมื่อ ' + esc(fmtTime(inv.signedAt)) + ' — <a href="#" id="lnkReview"><b>กดเพื่อตรวจทานและยืนยันเสร็จสมบูรณ์</b></a>' : '';
+      var lk = $('lnkReview'); if (lk) lk.onclick = function (e) { e.preventDefault(); rvDismissed = false; showReview(true); };
       $('demoComplete').classList.toggle('hidden', !(window.__DEMO && st === 'WAITING'));
       $('rvEmail').textContent = inv.emailTo || email || '-'; $('rvAgree').checked = false; $('btnConfirm').disabled = true;
       $('editEmail').classList.add('hidden'); $('chgOtpRow').classList.add('hidden'); $('chgErr').textContent = ''; $('cfErr').textContent = '';
@@ -873,7 +878,7 @@ var DemoApi = (function () {
         var custPdf = await PdfLogic.subset(PDFLib, [signed], [PdfLogic.customerPages(current.pageLabels)]);
         var r = await api('dealerSubmitSigned', token, current.invoice.id, bytesToB64(signed), bytesToB64(custPdf), bytesToB64(png), { ua: navigator.userAgent });
         toast(r.email && r.email.sent ? 'ลงนามเรียบร้อย · ส่งต้นฉบับลูกค้าเข้าอีเมลแล้ว — กรุณาตรวจทานและกดยืนยัน' : 'ลงนามเรียบร้อย');
-        await openDoc(current.invoice.id);
+        rvDismissed = false; await openDoc(current.invoice.id);
       } catch (e) { $('signErr').textContent = e.message; update(); } finally { busy(false); }
     }
     $('agree').onchange = update;
