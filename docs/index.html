@@ -1684,7 +1684,9 @@ var DemoApi = (function () {
         return upCtx;
       } catch (e) { $('upCtx').innerHTML = '⚠ ' + esc(e.message); $('upCtx').style.color = 'var(--red)'; if (throwErr) throw e; }
     }
+    var STAGE_TH = { NEW: 'รอร้านเซ็น', REVIEW: 'ร้านเซ็นแล้ว (ยังไม่ยืนยัน)', WAITING: 'รอพนักงานยืนยันเสร็จสมบูรณ์', DONE: 'เสร็จสมบูรณ์แล้ว' };
     async function uploadFiles(files) {
+      var dups = [], seen = {};   // เลข INV ที่ซ้ำ → แจ้งเตือน และ “ไม่อัปโหลดเข้าระบบ”
       for (var k = 0; k < files.length; k++) {
         var f = files[k], line = document.createElement('div');
         line.textContent = '⏳ ' + f.name; $('uploadLog').prepend(line);
@@ -1693,6 +1695,11 @@ var DemoApi = (function () {
           if (f.type && f.type !== 'application/pdf') throw new Error('ไม่ใช่ไฟล์ PDF');
           var bytes = new Uint8Array(await f.arrayBuffer());
           var meta = await PdfLogic.extract(pdfjsLib, bytes.slice());
+          var no = String(meta.invoiceNo || '').replace(/[^0-9A-Za-z-]/g, ''), why = '';
+          if (no && seen[no]) why = 'ซ้ำกับไฟล์ “' + seen[no] + '” ที่เลือกมาพร้อมกัน';
+          else if (no) { var ex = (await api('adminCheckInvoices', token, [no]))[no]; if (ex) why = 'มีอยู่ในระบบแล้ว — ' + (STAGE_TH[ex.stage] || ex.stage) + ' · ' + shopName(ex.dealerName) + ' · อัปโหลด ' + fmtTime(ex.uploadedAt) + (ex.uploadedByName ? ' โดย ' + ex.uploadedByName : ''); }
+          if (why) { dups.push({ file: f.name, no: no, why: why }); line.innerHTML = '⚠ ' + esc(f.name) + ' — <b style="color:#B45309">INV ' + esc(no) + ' ซ้ำ ไม่ได้อัปโหลด</b><div class="muted">' + esc(why) + '</div>'; continue; }
+          if (no) seen[no] = f.name;
           var prepared = await PdfLogic.stamp(PDFLib, bytes, { manager: ctx.manager }, meta.anchors, ctx.today);
           var r = await api('adminUpload', token, f.name, bytesToB64(bytes), bytesToB64(prepared), meta, ctx.today);
           line.innerHTML = '✅ ' + esc(f.name) + ' → INV <b>' + esc(r.invoice.invoiceNo) + '</b> · ' +
@@ -1700,6 +1707,7 @@ var DemoApi = (function () {
         } catch (e) { line.innerHTML = '❌ ' + esc(f.name) + ' — <span style="color:var(--red)">' + esc(e.message) + '</span>'; }
       }
       await loadDocs();
+      if (dups.length) alert('⚠ พบเอกสารซ้ำ ' + dups.length + ' ไฟล์ — ไม่ได้อัปโหลดเข้าระบบ\n\n' + dups.map(function (d) { return '• ' + d.file + '\n  INV ' + d.no + ': ' + d.why; }).join('\n'));
     }
     $('file').onchange = function () { uploadFiles(Array.prototype.slice.call(this.files)); this.value = ''; };
     var drop = $('drop');
