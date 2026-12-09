@@ -381,6 +381,20 @@
   body.dashlock #dashCard > div:last-child { flex:1; min-height:0; overflow:auto; overscroll-behavior:contain; }
   @media (max-width:860px) { body.dashlock .content { height:calc(100dvh - 86px - env(safe-area-inset-bottom)); padding-bottom:6px; } body.dashlock .app { padding-bottom:0; } }
   @media (min-width:1180px) { .tile:not(.active) { margin-bottom:12px; } }
+
+  /* ไอคอนการ์ดสรุปใหญ่ขึ้น + นาฬิกาทรายสั่นเตือนเมื่อมีรอยืนยัน + ป้าย “ใหม่” */
+  .tile .ico { width:56px !important; height:56px !important; font-size:30px !important; }
+  .tile { position:relative; }
+  @media (max-width:520px) { .tile .ico { display:flex !important; width:44px !important; height:44px !important; font-size:23px !important; } .tile { padding:12px; gap:10px; } }
+  @keyframes jmWig { 0%,55%,100% { transform:rotate(0); } 60% { transform:rotate(-16deg); } 67% { transform:rotate(14deg); } 74% { transform:rotate(-12deg); } 81% { transform:rotate(9deg); } 88% { transform:rotate(-5deg); } }
+  .tile.wig .ico { animation:jmWig 3s ease-in-out infinite; transform-origin:50% 55%; }
+  .tile.wig.fresh .ico { animation-duration:1.3s; }
+  .tile.fresh::after { content:'ใหม่'; position:absolute; top:-8px; right:12px; background:#DC2626; color:#fff; font-size:11px; font-weight:700; padding:2px 9px; border-radius:999px; box-shadow:0 3px 8px rgba(220,38,38,.35); animation:jmPop 1.6s ease-in-out infinite; }
+  @keyframes jmPop { 0%,100% { transform:scale(1); } 50% { transform:scale(1.12); } }
+  .pill-fresh { display:inline-block; background:#DC2626; color:#fff; border-radius:999px; font-size:11px; font-weight:700; padding:1px 9px; margin-left:6px; animation:jmPop 1.6s ease-in-out infinite; vertical-align:middle; }
+  @keyframes jmFlash { 0% { background:#FEF3C7; } 100% { background:transparent; } }
+  tr.freshrow > td { animation:jmFlash 3.5s ease-out 1; }
+  @media (prefers-reduced-motion: reduce) { .tile.wig .ico, .tile.fresh::after, .pill-fresh, tr.freshrow > td { animation:none !important; } }
 </style>
 
 </head>
@@ -1270,6 +1284,69 @@ var DemoApi = (function () {
       return k === 'NEW' ? i.status === 'NEW' : k === 'OVERDUE' ? !!i.overdue : k === 'WAITING' ? i.stage === 'WAITING' : k === 'DONE' ? i.stage === 'DONE'
         : k === 'TOPRINT' ? (i.status === 'SIGNED' && !i.printCount) : true;
     }
+    /* ---------- รีเฟรชเบื้องหลัง (ไม่ขวางการใช้งาน) + ป้าย “ใหม่” ---------- */
+    var POLL_MS = 25000, pollSig = '', pollFail = 0, pollBusy = false, freshMap = {}, FRESH_MS = 90000;
+    var FRESH_TXT = { signed: '✍ เพิ่งเซ็น', confirm: '⏳ เพิ่งกดยืนยัน', neu: 'ใหม่', done: '✔ เสร็จแล้ว', req: '🔔 ขออนุมัติ', reset: '↺ ส่งกลับ' };
+    function freshOf(i) { var f = freshMap[i.id]; return f && Date.now() - f.t < FRESH_MS ? f : null; }
+    function freshPill(i) { var f = freshOf(i); return f ? '<span class="pill-fresh">' + FRESH_TXT[f.k] + '</span>' : ''; }
+    function trAttr(i) { return '<tr data-id="' + esc(i.id) + '"' + (freshOf(i) ? ' class="freshrow"' : '') + '>'; }
+    function freshCount(k) { return k === 'ALL' ? 0 : all.filter(function (i) { return freshOf(i) && dMatch(i, k); }).length; }
+    function diffEvents(prev, cur) {
+      var pm = {}; prev.forEach(function (i) { pm[i.id] = i; }); var ev = [];
+      cur.forEach(function (i) {
+        var p = pm[i.id], k = '';
+        if (!p) k = 'neu'; else if (p.status === 'NEW' && i.status !== 'NEW' && i.status !== 'LOCKED') k = 'signed'; else if (!p.confirmedAt && i.confirmedAt) k = 'confirm';
+        else if (!p.completedAt && i.completedAt) k = 'done'; else if (i.delReqKind && !p.delReqKind) k = 'req'; else if (i.resetReason && i.resetReason !== p.resetReason) k = 'reset';
+        if (k) { ev.push({ i: i, k: k }); freshMap[i.id] = { k: k, t: Date.now() }; }
+      });
+      return ev;
+    }
+    function pollSkip() {
+      if (!me || !token || document.hidden || pollBusy) return true;
+      var o = $('busy'); if (o && !o.classList.contains('hidden')) return true;
+      if (document.querySelector('.modal-bg:not(.hidden)')) return true;
+      return false;
+    }
+    async function pollNow() {
+      if (pollSkip()) return; pollBusy = true;
+      try {
+        var r = await api('adminPoll', token, pollSig); pollFail = 0;
+        if (r.changed) {
+          var prev = all, base = !pollSig; pollSig = r.sig; all = lockFix(r.invoices); try { SS.setItem('invCache', JSON.stringify(all)); } catch (e) {}
+          var ev = base ? [] : diffEvents(prev, all);
+          var np = all.filter(function (i) { return i.status === 'NEW'; }).length; $('navPending').textContent = np; $('navPending').classList.toggle('hidden', !np);
+          var ae = document.activeElement, editing = ae && /^(SELECT|INPUT|TEXTAREA)$/.test(ae.tagName) && ae.closest('#tab-docs, #tab-dash');
+          if (!editing) {
+            if (!$('tab-dash').classList.contains('hidden')) { var sc = document.querySelector('#dashCard div[style*="overflow"]'), top = sc ? sc.scrollTop : 0; renderDash(); sc = document.querySelector('#dashCard div[style*="overflow"]'); if (sc) sc.scrollTop = top; }
+            else if (!$('tab-docs').classList.contains('hidden')) renderDocs();
+          }
+          if (ev.length) {
+            var c = {}; ev.forEach(function (e) { c[e.k] = (c[e.k] || 0) + 1; });
+            var parts = []; if (c.neu) parts.push('เอกสารใหม่ ' + c.neu); if (c.signed) parts.push('ร้านเซ็นแล้ว ' + c.signed); if (c.confirm) parts.push('รอยืนยัน ' + c.confirm); if (c.done) parts.push('เสร็จสมบูรณ์ ' + c.done); if (c.req) parts.push('ขออนุมัติ ' + c.req);
+            toast('🔄 มีอัปเดตใหม่: ' + parts.join(' · ') + (ev.length === 1 ? ' (INV ' + (ev[0].i.invoiceNo || '-') + ')' : ''));
+            setTimeout(function () { if (me && !document.querySelector('.modal-bg:not(.hidden)')) { if (!$('tab-dash').classList.contains('hidden')) renderDash(); else if (!$('tab-docs').classList.contains('hidden')) renderDocs(); } }, FRESH_MS + 500);   // ป้าย “ใหม่” หายเอง
+          }
+        }
+      } catch (e) { pollFail = Math.min(pollFail + 1, 4); } finally { pollBusy = false; }
+    }
+    (function pollLoop() { setTimeout(function () { pollNow().then(pollLoop, pollLoop); }, POLL_MS * Math.pow(2, pollFail)); })();   // เซิร์ฟเวอร์ไม่ตอบ → ถ่างเวลาออกเอง
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) pollNow(); });
+    /* ---------- ดูเอกสาร (ตรวจลายเซ็นก่อนคัดลอกข้อความ/ยืนยัน) ---------- */
+    async function viewDoc(id) {
+      var inv = all.filter(function (x) { return x.id === id; })[0]; if (!inv) return;
+      busy(true, 'กำลังเปิดเอกสาร…');
+      try {
+        var which = inv.status === 'NEW' ? 'prepared' : 'signed', f = await api('adminGetPdf', token, id, which), bytes = b64ToBytes(f.base64);
+        $('pvTitle').textContent = 'INV ' + (inv.invoiceNo || '-') + ' · ' + shopName(inv.dealerName || inv.customerCode) + ' · ' + (which === 'prepared' ? 'ฉบับก่อนร้านเซ็น (ลายเซ็น/วันที่ Manager)' : 'ฉบับที่ร้านเซ็นแล้ว' + (inv.stage === 'DONE' ? ' (เสร็จสมบูรณ์)' : ''));
+        $('pvPrint').classList.add('hidden'); $('pvModal').classList.remove('hidden'); var body = $('pvBody'); body.innerHTML = '';
+        var doc = await pdfjsLib.getDocument({ data: bytes.slice() }).promise;
+        for (var p = 1; p <= doc.numPages; p++) {
+          var cap = document.createElement('div'); cap.className = 'muted'; cap.style.cssText = 'margin:10px 4px 4px;font-weight:600'; cap.textContent = 'หน้า ' + p + '/' + doc.numPages + ((f.pageLabels || [])[p - 1] ? ' · ' + f.pageLabels[p - 1] : ''); body.appendChild(cap);
+          var page = await doc.getPage(p), vp = page.getViewport({ scale: 2 }), cv = document.createElement('canvas'); cv.width = vp.width; cv.height = vp.height; body.appendChild(cv);
+          await page.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise;
+        }
+      } catch (e) { toast(e.message); } finally { busy(false); }
+    }
     /* ใบที่ถูกล้างเซ็นอัตโนมัติแล้วร้านเซ็นใหม่ → พนักงานทั่วไปดู/ยืนยันไม่ได้จน Manager/Admin กดอนุมัติ (เซิร์ฟเวอร์ปฏิเสธด้วย) → ฝั่งหน้าเว็บทำเป็นสถานะ LOCKED */
     function lockFix(list) { (list || []).forEach(function (i) { if (i.lockedForStaff && !me.canApprove) { i.status = 'LOCKED'; i.stage = 'LOCKED'; } }); return list; }
     var LOCK_MSG = '🔒 ล้างเซ็นอัตโนมัติ แล้วร้านเซ็นใหม่ — รอ Manager/Admin กดอนุมัติก่อนจึงจะดู/ยืนยันได้ · รบกวนติดต่อ Manager หรือ Admin';
@@ -1295,7 +1372,8 @@ var DemoApi = (function () {
         $('rsOk').onclick = function () { var v = $('rsText').value.replace(/\s+/g, ' ').trim(); if (!v) { toast('กรุณาระบุเหตุผลก่อน'); $('rsText').focus(); return; } done(v); };
       });
     }
-    function invBadge(i) {
+    function invBadge(i) { return invBadge0(i) + freshPill(i); }
+    function invBadge0(i) {
       if (i.stage === 'LOCKED') return '<span class="badge warn">🔒 รอ Manager/Admin อนุมัติ</span><div class="muted" style="color:#B45309;font-size:12px;margin-top:2px">' + esc(LOCK_MSG) + '</div>';
       if (i.lockedForStaff && me.canApprove) return '<span class="badge warn">🔒 ร้านเซ็นใหม่หลังล้างอัตโนมัติ</span><div class="muted" style="color:#B45309;font-size:12px;margin-top:2px">พนักงานทั่วไปยังดู/ยืนยันไม่ได้ จนกว่าจะกดอนุมัติ</div>';
       if (i.status !== 'SIGNED') return (i.overdue ? '<span class="badge warn">⚠ เกินกำหนด</span>' : '<span class="badge new">✍ ยังไม่เซ็น</span>') + (i.resetReason ? '<div class="muted" style="color:#B45309;font-size:12px;margin-top:2px">↺ ส่งกลับให้เซ็นใหม่: ' + esc(i.resetReason) + '</div>' : '');
@@ -1323,7 +1401,7 @@ var DemoApi = (function () {
       $('navPending').textContent = cnt.NEW; $('navPending').classList.toggle('hidden', !cnt.NEW);
       $('tiles').innerHTML = D_CARDS.map(function (c) {
         var label = c[0] === 'OVERDUE' ? 'เกิน ' + od + ' วัน' : c[1];
-        return '<div class="tile" data-k="' + c[0] + '" role="button" tabindex="0" aria-pressed="' + (f === c[0]) + '"><div class="ico">' + c[2] + '</div><div><div class="n">' + cnt[c[0]] + '</div><div class="l">' + label + '</div></div></div>';
+        return '<div class="tile' + (c[0] === 'WAITING' && cnt.WAITING ? ' wig' : '') + (freshCount(c[0]) ? ' fresh' : '') + '" data-k="' + c[0] + '" role="button" tabindex="0" aria-pressed="' + (f === c[0]) + '"><div class="ico">' + c[2] + '</div><div><div class="n">' + cnt[c[0]] + '</div><div class="l">' + label + '</div></div></div>';
       }).join('');
       Array.prototype.forEach.call(document.querySelectorAll('#tiles .tile'), function (el) {
         if (el.dataset.k === f) el.classList.add('active');
@@ -1369,10 +1447,10 @@ var DemoApi = (function () {
         if (!open) return main;
         var sub = s.list.slice().sort(function (x, y) { return (x.invoiceNo || '') < (y.invoiceNo || '') ? -1 : 1; }).map(function (i) {
           var show = b.act === 'copy' ? i.status === 'NEW' : b.act === 'complete' ? i.stage === 'WAITING' : b.act === 'print' ? i.stage === 'DONE' : i.status === 'NEW';
-          return '<tr data-id="' + esc(i.id) + '"><td><b>' + esc(i.invoiceNo || '-') + '</b><div class="muted">' + esc(i.docDate || '') + (i.total ? ' · ' + esc(i.total) + ' บาท' : '') + '</div>' +
+          return trAttr(i) + '<td><b>' + esc(i.invoiceNo || '-') + '</b><div class="muted">' + esc(i.docDate || '') + (i.total ? ' · ' + esc(i.total) + ' บาท' : '') + '</div>' +
             '<div class="muted only-m">อัปโหลด ' + esc(fmtTime(i.uploadedAt)) + (i.status === 'SIGNED' ? ' · เซ็น ' + esc(fmtTime(i.signedAt)) : ' · ค้าง ' + (i.ageDays || 0) + ' วัน') + '</div></td>' +
             '<td>' + invBadge(i) + '</td><td class="hm">' + esc(fmtTime(i.uploadedAt)) + '</td><td class="num hm">' + (i.status === 'SIGNED' ? '-' : (i.ageDays || 0) + ' วัน') + '</td><td class="hm">' + esc(i.status === 'SIGNED' ? fmtTime(i.signedAt) : '-') + '</td>' +
-            '<td style="text-align:right;white-space:nowrap">' + (i.lockedForStaff && me.canApprove ? '<button class="sm" data-ra="unlock" data-id="' + esc(i.id) + '" style="background:#16a34a">✔ อนุมัติ (ปลดล็อก)</button> ' : '') + (i.delReqKind ? rmBadge(i, 'r') : ((i.stage === 'WAITING' || i.stage === 'DONE') ? '<button class="sm light" data-ra="resetsign" data-id="' + esc(i.id) + '" title="' + (me.canApprove ? 'ล้างประวัติเซ็น/ยืนยัน ให้ร้านเซ็นใหม่' : 'ขอล้างเซ็น (รอ Manager/Admin ยืนยัน)') + '" style="color:#DC2626">↺ ' + (me.canApprove ? 'ล้างเซ็น' : 'ขอล้างเซ็น') + '</button> ' : '')) + (b.act === 'print' && i.stage === 'DONE' ? '<button class="sm light" data-ra="view" data-id="' + esc(i.id) + '" title="ดูเอกสารที่จะพิมพ์">👁 ดู</button> ' : '') + (show ? '<button class="sm dbtn ' + b.cls + '" data-ra="' + b.act + '" data-id="' + esc(i.id) + '">' + (b.act === 'print' ? (i.printCount ? '🖨 พิมพ์ซ้ำ' : '🖨 ' + b.row) : b.row) + '</button>' : '') + '</td></tr>';
+            '<td style="text-align:right;white-space:nowrap">' + (i.status !== 'LOCKED' ? '<button class="sm light" data-ra="open" data-id="' + esc(i.id) + '" title="ดูเอกสารทั้งฉบับ ตรวจลายเซ็นก่อน">👁 ดูเอกสาร</button> ' : '') + (i.lockedForStaff && me.canApprove ? '<button class="sm" data-ra="unlock" data-id="' + esc(i.id) + '" style="background:#16a34a">✔ อนุมัติ (ปลดล็อก)</button> ' : '') + (i.delReqKind ? rmBadge(i, 'r') : ((i.stage === 'WAITING' || i.stage === 'DONE') ? '<button class="sm light" data-ra="resetsign" data-id="' + esc(i.id) + '" title="' + (me.canApprove ? 'ล้างประวัติเซ็น/ยืนยัน ให้ร้านเซ็นใหม่' : 'ขอล้างเซ็น (รอ Manager/Admin ยืนยัน)') + '" style="color:#DC2626">↺ ' + (me.canApprove ? 'ล้างเซ็น' : 'ขอล้างเซ็น') + '</button> ' : '')) + (b.act === 'print' && i.stage === 'DONE' ? '<button class="sm light" data-ra="view" data-id="' + esc(i.id) + '" title="ดูเอกสารที่จะพิมพ์">👁 ดูก่อนพิมพ์</button> ' : '') + (show ? '<button class="sm dbtn ' + b.cls + '" data-ra="' + b.act + '" data-id="' + esc(i.id) + '">' + (b.act === 'print' ? (i.printCount ? '🖨 พิมพ์ซ้ำ' : '🖨 ' + b.row) : b.row) + '</button>' : '') + '</td></tr>';
         }).join('');
         return main + '<tr class="subrow" data-sub="' + esc(s.code) + '"><td colspan="9"><div style="overflow:auto"><table class="dsub"><thead><tr><th>เลขที่ Invoice</th><th>สถานะ</th><th class="hm">อัปโหลด</th><th class="num hm">ค้าง</th><th class="hm">เซ็นเมื่อ</th><th></th></tr></thead><tbody>' + sub + '</tbody></table></div></td></tr>';
       }).join('') || '<tr><td colspan="9" class="muted" style="text-align:center">ไม่มีร้านค้าที่ตรงเงื่อนไข</td></tr>';
@@ -1463,7 +1541,7 @@ var DemoApi = (function () {
           }
         } else {
           var id = rb.dataset.id, ra = rb.dataset.ra;
-          if (ra === 'copy') act(id, 'link'); else if (ra === 'print') act(id, 'print'); else if (ra === 'view') previewCopies([id]).catch(function (er) { toast(er.message); }); else if (ra === 'complete') dComplete([id]); else if (ra === 'resetsign' || ra === 'rmok' || ra === 'rmno' || ra === 'unlock') act(id, ra).then(function () { if (dash) renderDash(); });
+          if (ra === 'copy') act(id, 'link'); else if (ra === 'print') act(id, 'print'); else if (ra === 'open') viewDoc(id); else if (ra === 'view') previewCopies([id]).catch(function (er) { toast(er.message); }); else if (ra === 'complete') dComplete([id]); else if (ra === 'resetsign' || ra === 'rmok' || ra === 'rmno' || ra === 'unlock') act(id, ra).then(function () { if (dash) renderDash(); });
         }
         return;
       }
@@ -1522,16 +1600,17 @@ var DemoApi = (function () {
       $('rows').innerHTML = list.map(function (i) {
         var signed = i.status === 'SIGNED';
         var st = i.stage === 'LOCKED' || (i.lockedForStaff && me.canApprove) ? invBadge(i) : signed ? ({ REVIEW: '<span class="badge warn">✎ ร้านกำลังตรวจทาน</span>', WAITING: '<span class="badge yellow">⏳ รอยืนยัน</span>', DONE: '<span class="badge signed">✓ เสร็จสมบูรณ์</span>' }[i.stage] || '') + (i.stage === 'DONE' && i.completedBy ? '<div class="muted">โดย ' + esc(i.completedBy) + '</div>' : '') : (i.overdue ? '<span class="badge warn">⚠ เกินกำหนด</span>' : '<span class="badge new">✍ ยังไม่เซ็น</span>') + (i.viewedAt ? '<div class="muted">เปิดดูแล้ว</div>' : '');
+        if (!(i.stage === 'LOCKED' || (i.lockedForStaff && me.canApprove))) st += freshPill(i);
         var mail = signed ? ({ SENT: '<span class="badge signed">ส่งแล้ว</span>', NO_EMAIL: '<span class="badge grey">ไม่มีอีเมล</span>', ERROR: '<span class="badge warn">ส่งไม่สำเร็จ</span>' }[i.emailStatus] || '-')
           : (i.reminderCount ? '<span class="muted">เตือนแล้ว ' + i.reminderCount + ' ครั้ง</span>' : '-');
-        return '<tr data-id="' + esc(i.id) + '"><td>' + (signed ? '<input type="checkbox" class="sel"' + (selected[i.id] ? ' checked' : '') + '>' : '') + '</td><td>' + st + '</td>' +
+        return trAttr(i) + '<td>' + (signed ? '<input type="checkbox" class="sel"' + (selected[i.id] ? ' checked' : '') + '>' : '') + '</td><td>' + st + '</td>' +
           '<td><b>' + esc(i.invoiceNo || '-') + '</b></td>' +
           '<td>' + (i.dealerFound ? esc(shopName(i.dealerName)) : '<span class="badge warn">ไม่พบ ' + esc(i.customerCode) + ' ใน Col C</span>') + '</td>' +
           '<td>' + esc(i.docDate) + '</td><td class="num">' + esc(i.total) + '</td>' +
           '<td>' + esc(fmtTime(i.uploadedAt)) + '<div class="muted">' + esc(i.uploadedByName || '') + '</div></td>' +
           '<td class="num">' + (signed ? '-' : i.ageDays + ' วัน') + '</td><td>' + esc(signed ? fmtTime(i.signedAt) : '-') + '</td><td>' + mail + '</td>' +
           '<td>' + (i.printCount ? '<span class="muted">✓ ' + esc(fmtDate(i.printedAt)) + '</span>' : '-') + '</td>' +
-          '<td style="white-space:nowrap">' + (i.lockedForStaff && me.canApprove ? '<button class="sm" data-act="unlock" style="background:#16a34a">✔ อนุมัติ (ปลดล็อก)</button> ' : '') + rmBadge(i, 'a') + (i.stage === 'WAITING' ? '<button class="sm" data-act="complete" style="background:#16a34a">✔ ยืนยันเสร็จสมบูรณ์</button> ' : '') + (signed ? '<button class="light sm" data-act="print" title="พิมพ์สำเนาบัญชี + สำเนาคลังสินค้า">🖨 พิมพ์</button> ' : '<button class="soft sm" data-act="link">🔗 ลิงก์</button> ') +
+          '<td style="white-space:nowrap">' + (i.status !== 'LOCKED' ? '<button class="light sm" data-act="view">👁 ดู</button> ' : '') + (i.lockedForStaff && me.canApprove ? '<button class="sm" data-act="unlock" style="background:#16a34a">✔ อนุมัติ (ปลดล็อก)</button> ' : '') + rmBadge(i, 'a') + (i.stage === 'WAITING' ? '<button class="sm" data-act="complete" style="background:#16a34a">✔ ยืนยันเสร็จสมบูรณ์</button> ' : '') + (signed ? '<button class="light sm" data-act="print" title="พิมพ์สำเนาบัญชี + สำเนาคลังสินค้า">🖨 พิมพ์</button> ' : '<button class="soft sm" data-act="link">🔗 ลิงก์</button> ') +
           '<select class="sm more" style="width:auto;padding:5px 8px;font-size:13px"><option value="">⋯</option>' +
             '<option value="linkonly">คัดลอกเฉพาะลิงก์</option><option value="original">ดาวน์โหลดต้นฉบับ (ไม่มีลายเซ็น)</option><option value="prepared">ดาวน์โหลดฉบับก่อนร้านเซ็น</option>' +
             (signed ? '<option value="signed">ดาวน์โหลดฉบับเซ็นครบ</option><option value="customer">ดาวน์โหลดต้นฉบับลูกค้า</option><option value="resend">ส่งอีเมลต้นฉบับลูกค้าอีกครั้ง</option>' + '<option value="resetsign">' + (me.canApprove ? 'ล้างประวัติเซ็น/ยืนยัน (ให้ร้านเซ็นใหม่)' : 'ขอล้างเซ็น (รอ Manager/Admin)') + '</option>' : '<option value="link">คัดลอกลิงก์ให้ร้านค้า</option>') +
@@ -1583,6 +1662,7 @@ var DemoApi = (function () {
           else { await api('adminRequestRemoval', token, id, isDel ? 'del' : 'reset', reason); alert('ส่งคำขอแล้ว\nรบกวนติดต่อ Manager หรือ Admin เพื่อกดยืนยัน (พนักงานทั่วไปอนุมัติเองไม่ได้)\nครบ 5 นาทีระบบจะทำให้เอง แต่ถ้าร้านเซ็นใหม่ ใบนั้นจะติดล็อกจนกว่า Manager/Admin กดอนุมัติ'); }
           await loadDocs();
         }
+        else if (a === 'view') { await viewDoc(id); }
         else if (a === 'unlock') { busy(true); await api('adminApproveReset', token, id); toast('อนุมัติแล้ว — พนักงานดู/ยืนยันได้ตามปกติ'); await loadDocs(); }
         else if (a === 'rmok' || a === 'rmno') { busy(true); await api('adminResolveRemoval', token, id, a === 'rmok'); toast(a === 'rmok' ? 'อนุมัติแล้ว' : 'ปฏิเสธคำขอแล้ว'); await loadDocs(); }
         else { busy(true); var f = await api('adminGetPdf', token, id, a); downloadBytes(b64ToBytes(f.base64), f.name); }
@@ -1636,7 +1716,7 @@ var DemoApi = (function () {
     async function previewCopies(ids) {
       busy(true, 'กำลังเตรียมเอกสาร…');
       try {
-        pvPdf = await buildCopiesPdf(ids); pvIds = ids;
+        pvPdf = await buildCopiesPdf(ids); pvIds = ids; $('pvPrint').classList.remove('hidden');
         $('pvTitle').textContent = 'ตัวอย่างก่อนพิมพ์ · ' + ids.length + ' ใบ (สำเนาบัญชี + สำเนาคลังสินค้า)';
         $('pvModal').classList.remove('hidden');
         await renderPdf(pvPdf, $('pvBody'));
