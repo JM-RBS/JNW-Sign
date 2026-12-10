@@ -1846,6 +1846,14 @@ var DemoApi = (function () {
     function upSet(d, ic, st, pct, cls, busy) {
       d.querySelector('.upr-ic').textContent = ic; d.querySelector('.upr-st').textContent = st;
       var b = d.querySelector('.pbar'); b.className = 'pbar' + (cls ? ' ' + cls : '') + (busy ? ' busy' : ''); b.firstChild.style.width = pct + '%';
+      if (upIsl) upIslSync();
+    }
+    var upIsl = null;   // เกาะลอยของการอัปโหลด: {rows,total,st}
+    function upIslSync() {
+      var u = upIsl, fin = u.st.done + u.st.dup + u.st.err, total = u.total, pct = total ? Math.round(fin * 100 / total) : 0, waiting = total - fin;
+      $('islBar').style.width = pct + '%'; $('islTx').textContent = (waiting || u.step ? 'กำลังอัปโหลด ' : 'อัปโหลดแล้ว ') + u.st.done + '/' + total + ' ไฟล์' + (u.st.dup ? ' · ซ้ำ ' + u.st.dup : '') + (u.st.err ? ' · ผิดพลาด ' + u.st.err : '');
+      var busyNow = waiting > 0 || !!u.step; $('islIc').innerHTML = busyNow ? '<span class="spin"></span>' : (u.st.err && !u.st.done ? '⚠' : '✔'); $('island').classList.toggle('done', !busyNow);
+      $('cpBatch').innerHTML = $('upBatch').innerHTML; $('cpList').innerHTML = ''; u.rows.forEach(function (r) { $('cpList').appendChild(r.cloneNode(true)); });
     }
     function upBatch(total, st) {   // st: {done, dup, err, step}
       var el = $('upBatch'), fin = st.done + st.dup + st.err, pct = total ? Math.round(fin * 100 / total) : 0;
@@ -1856,6 +1864,8 @@ var DemoApi = (function () {
       var dups = [], seen = {}, newIds = [], st = { done: 0, dup: 0, err: 0 }, rows = files.map(function (f) { return upRow(f.name); });
       rows.slice().reverse().forEach(function (r) { $('uploadLog').prepend(r); });   // เรียงตามลำดับไฟล์ ใหม่อยู่บน
       upBatch(files.length, st);
+      upIsl = { rows: rows, total: files.length, st: st, step: '' }; islOpen(false); $('island').classList.remove('hidden', 'done'); $('island').classList.add('show');
+      $('islPill').onclick = function () { islOpen(!isIslOpen()); }; $('cpClose').onclick = function () { islOpen(false); }; upIslSync();
       for (var k = 0; k < files.length; k++) {
         var f = files[k], line = rows[k];
         try {
@@ -1888,11 +1898,13 @@ var DemoApi = (function () {
         upBatch(files.length, st);
       }
       if (newIds.length) {
-        var nl = upRow('ส่งอีเมลแจ้งร้านค้า'); $('uploadLog').prepend(nl); upSet(nl, '✉', 'กำลังส่งอีเมล…', 60, '', true); upBatch(files.length, Object.assign({ step: 'กำลังส่งอีเมลแจ้งร้านค้า' }, st));
+        var nl = upRow('ส่งอีเมลแจ้งร้านค้า'); $('uploadLog').prepend(nl); upIsl.rows = [nl].concat(rows); upIsl.step = 'email'; upSet(nl, '✉', 'กำลังส่งอีเมล…', 60, '', true); upBatch(files.length, Object.assign({ step: 'กำลังส่งอีเมลแจ้งร้านค้า' }, st));
         try { var nr = await api('adminNotifyNew', token, newIds); upSet(nl, '✉', 'ส่งแล้ว', 100, 'ok'); nl.querySelector('.upr-msg').innerHTML = 'ส่งอีเมลแจ้งร้านค้าแล้ว <b>' + nr.sent + '</b> จาก ' + nr.shops + ' ร้าน' + (nr.sent < nr.shops ? ' (ร้านที่ไม่มีอีเมลในชีตจะไม่ได้รับ)' : ''); }
         catch (e) { upSet(nl, '✉', 'ไม่สำเร็จ', 100, 'err'); nl.querySelector('.upr-msg').innerHTML = 'ส่งอีเมลแจ้งร้านไม่สำเร็จ — <span style="color:var(--red)">' + esc(e.message) + '</span>'; }
       }
-      upBatch(files.length, st);
+      upBatch(files.length, st); var uu = upIsl; uu.step = ''; upIslSync();
+      var keepIsl = st.err || st.dup;   // มีซ้ำ/ผิดพลาด → ค้างให้แตะดู · สำเร็จหมด → ยุบหายเอง
+      setTimeout(function () { if (upIsl === uu && !keepIsl && !isIslOpen()) { $('island').classList.remove('show'); $('island').classList.add('hidden'); upIsl = null; } else if (upIsl === uu && keepIsl) { $('cpClose').textContent = 'ปิด'; $('cpClose').onclick = function () { islOpen(false); $('island').classList.add('hidden'); upIsl = null; $('cpClose').textContent = 'ย่อ'; }; } }, 2500);
       await loadDocs();
       if (dups.length) alert('⚠ พบเอกสารซ้ำ ' + dups.length + ' ไฟล์ — ไม่ได้อัปโหลดเข้าระบบ\n\n' + dups.map(function (d) { return '• ' + d.file + '\n  INV ' + d.no + ': ' + d.why; }).join('\n'));
     }
