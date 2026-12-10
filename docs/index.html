@@ -454,6 +454,7 @@
             <label class="f" for="newEmail">อีเมลใหม่</label>
             <div class="row"><input id="newEmail" type="email" inputmode="email" autocapitalize="off" placeholder="example@email.com" style="flex:1;min-width:200px"><button id="btnChgSend" class="soft">ส่งรหัส OTP</button></div>
             <div id="chgOtpRow" class="row hidden" style="margin-top:8px"><input id="chgOtp" class="pin" style="max-width:170px;letter-spacing:6px" inputmode="numeric" maxlength="6" placeholder="OTP 6 หลัก"><button id="btnChgVerify">ยืนยันอีเมลใหม่</button></div>
+            <div class="hint" id="chgTip" style="margin-top:10px;text-align:left;font-size:13px;line-height:1.7"></div>
             <div id="chgErr" class="err"></div>
           </div>
           <label class="row chk" style="margin-top:14px"><input type="checkbox" id="rvAgree"> <span>ข้าพเจ้าตรวจสอบแล้ว เอกสารครบถ้วนทุกหน้า และอีเมลข้างต้นถูกต้อง</span></label>
@@ -485,6 +486,7 @@
           <input id="mEmail" type="email" inputmode="email" autocapitalize="off" placeholder="example@email.com" style="text-align:center"></div>
         <div id="otpEnter" class="hidden"><div class="hint">ส่งรหัส OTP 6 หลักไปที่ <b id="otpTo"></b> แล้ว (อายุ 10 นาที)</div>
           <input id="otp" class="pin" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="• • • • • •">
+          <div class="hint" id="otpTip" style="margin-top:10px;text-align:left;font-size:13px;line-height:1.7"></div>
           <div style="margin-top:8px"><a href="#" id="otpResend" style="color:var(--red);font-size:14px">ส่งรหัสอีกครั้ง</a></div></div>
       </div>
       <div id="mErr" class="errbar hidden"><span class="ico">!</span><span id="mErrTxt"></span></div>
@@ -1010,6 +1012,11 @@ var DemoApi = (function () {
     }
     $('btnCancel').onclick = function () { $('modal').classList.add('hidden'); pre = null; };
     var pre = null, step = 'pin';
+    // คำแนะนำ “หาอีเมลไม่เจอ” แสดงที่หน้าเว็บตอนส่ง OTP (ไม่ใส่ในตัวอีเมล เพราะถ้าอีเมลอยู่ในขยะ ผู้รับจะไม่เห็น)
+    function showMailTip(id, sender) {
+      var sd = String(sender || '').replace(/[<>&"']/g, '');
+      $(id).innerHTML = '<b>ไม่พบอีเมล?</b> ตรวจใน <b>จดหมายขยะ (Spam)</b> หรือแท็บ <b>โปรโมชั่น</b> หรือค้นหาคำว่า <b>Jaymart</b>' + (sd ? ' (ผู้ส่ง: <b>' + sd + '</b>)' : '') + ' ถ้าเจอในขยะ กด <b>“ไม่ใช่สแปม”</b><br><span style="color:#777">Can’t find the email? Check <b>Spam</b> or <b>Promotions</b>, or search for <b>Jaymart</b>. If it’s in Spam, click <b>“Not spam”</b>.</span>';
+    }
     function setStep(s, d) {
       step = s; $('stPin').classList.toggle('hidden', s !== 'pin'); $('stOtp').classList.toggle('hidden', s === 'pin');
       $('otpAsk').classList.toggle('hidden', s !== 'email'); $('otpEnter').classList.toggle('hidden', s !== 'otp');
@@ -1027,9 +1034,9 @@ var DemoApi = (function () {
             token = r.token; SS.setItem('dealerToken', token); SS.setItem('dealerName', r.name);
             $('modal').classList.add('hidden'); await afterLogin(); return;
           }
-          pre = r.pre; SS.setItem('dealerName', r.name); setStep(r.step, r.emailMasked);
+          pre = r.pre; SS.setItem('dealerName', r.name); setStep(r.step, r.emailMasked); if (r.step === 'otp') showMailTip('otpTip', r.sender);
         } else if (step === 'email') {
-          var e = await api('dealerOtpSend', pre, $('mEmail').value.trim()); setStep('otp', e.emailMasked);
+          var e = await api('dealerOtpSend', pre, $('mEmail').value.trim()); setStep('otp', e.emailMasked); showMailTip('otpTip', e.sender);
         } else {
           var f = await api('dealerOtpVerify', pre, $('otp').value);
           token = f.token; SS.setItem('dealerToken', token); SS.setItem('dealerName', f.name);
@@ -1044,7 +1051,7 @@ var DemoApi = (function () {
     $('otp').oninput = function () { this.value = this.value.replace(/\D/g, ''); };
     $('otpResend').onclick = async function (e) {
       e.preventDefault();
-      try { var r = await api('dealerOtpSend', pre, $('mEmail').value.trim()); toast('ส่งรหัสใหม่ไปที่ ' + r.emailMasked); } catch (err) { $('mErrTxt').textContent = err.message; $('mErr').classList.remove('hidden'); }
+      try { var r = await api('dealerOtpSend', pre, $('mEmail').value.trim()); toast('ส่งรหัสใหม่ไปที่ ' + r.emailMasked); showMailTip('otpTip', r.sender); } catch (err) { $('mErrTxt').textContent = err.message; $('mErr').classList.remove('hidden'); }
     };
 
     async function afterLogin() {
@@ -1123,7 +1130,7 @@ var DemoApi = (function () {
     $('btnEditEmail').onclick = function () { $('editEmail').classList.toggle('hidden'); $('newEmail').focus(); };
     $('btnChgSend').onclick = async function () {
       $('chgErr').textContent = '';
-      try { var r = await api('dealerChangeEmailSend', token, current.invoice.id, $('newEmail').value.trim()); $('chgOtpRow').classList.remove('hidden'); $('chgOtp').value = ''; $('chgOtp').focus(); toast('ส่งรหัส OTP ไปที่ ' + r.emailMasked + ' แล้ว'); }
+      try { var r = await api('dealerChangeEmailSend', token, current.invoice.id, $('newEmail').value.trim()); showMailTip('chgTip', r.sender); $('chgOtpRow').classList.remove('hidden'); $('chgOtp').value = ''; $('chgOtp').focus(); toast('ส่งรหัส OTP ไปที่ ' + r.emailMasked + ' แล้ว'); }
       catch (e) { $('chgErr').textContent = e.message; }
     };
     $('chgOtp').oninput = function () { this.value = this.value.replace(/\D/g, ''); };
