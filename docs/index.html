@@ -1766,7 +1766,7 @@ var DemoApi = (function () {
     }
     var STAGE_TH = { NEW: 'รอร้านเซ็น', REVIEW: 'ร้านเซ็นแล้ว (ยังไม่ยืนยัน)', WAITING: 'รอพนักงานยืนยันเสร็จสมบูรณ์', DONE: 'เสร็จสมบูรณ์แล้ว' };
     async function uploadFiles(files) {
-      var dups = [], seen = {};   // เลข INV ที่ซ้ำ → แจ้งเตือน และ “ไม่อัปโหลดเข้าระบบ”
+      var dups = [], seen = {}, newIds = [];   // เลข INV ที่ซ้ำ → แจ้งเตือน และ “ไม่อัปโหลดเข้าระบบ”
       for (var k = 0; k < files.length; k++) {
         var f = files[k], line = document.createElement('div');
         line.textContent = '⏳ ' + f.name; $('uploadLog').prepend(line);
@@ -1782,9 +1782,15 @@ var DemoApi = (function () {
           if (no) seen[no] = f.name;
           var prepared = await PdfLogic.stamp(PDFLib, bytes, { manager: ctx.manager }, meta.anchors, ctx.today);
           var r = await api('adminUpload', token, f.name, bytesToB64(bytes), bytesToB64(prepared), meta, ctx.today);
+          newIds.push(r.invoice.id);
           line.innerHTML = '✅ ' + esc(f.name) + ' → INV <b>' + esc(r.invoice.invoiceNo) + '</b> · ' +
             (r.dealerFound ? esc(r.invoice.dealerName) : '<span class="badge warn">ไม่พบ Customer Code ' + esc(r.invoice.customerCode) + ' ในคอลัมน์ C</span>');
         } catch (e) { line.innerHTML = '❌ ' + esc(f.name) + ' — <span style="color:var(--red)">' + esc(e.message) + '</span>'; }
+      }
+      if (newIds.length) {
+        var nl = document.createElement('div'); nl.textContent = '✉ กำลังส่งอีเมลแจ้งร้านค้า…'; $('uploadLog').prepend(nl);
+        try { var nr = await api('adminNotifyNew', token, newIds); nl.innerHTML = '✉ ส่งอีเมลแจ้งร้านค้าแล้ว <b>' + nr.sent + '</b> จาก ' + nr.shops + ' ร้าน' + (nr.sent < nr.shops ? ' <span class="muted">(ร้านที่ไม่มีอีเมลในชีตจะไม่ได้รับ)</span>' : ''); }
+        catch (e) { nl.innerHTML = '✉ ส่งอีเมลแจ้งร้านไม่สำเร็จ — <span style="color:var(--red)">' + esc(e.message) + '</span>'; }
       }
       await loadDocs();
       if (dups.length) alert('⚠ พบเอกสารซ้ำ ' + dups.length + ' ไฟล์ — ไม่ได้อัปโหลดเข้าระบบ\n\n' + dups.map(function (d) { return '• ' + d.file + '\n  INV ' + d.no + ': ' + d.why; }).join('\n'));
