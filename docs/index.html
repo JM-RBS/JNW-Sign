@@ -92,13 +92,25 @@
   .sgbox small { color:var(--muted); display:block; }
   .sgbox .sg { color:var(--red); font-family:ui-monospace,Menlo,Consolas,monospace; font-weight:700; font-size:22px; letter-spacing:3px; }
   .hint { color:#4b5058; margin:16px 0 14px; }
+  /* เกาะลอยด้านบน (Dynamic Island): สรุปความคืบหน้า แตะเพื่อดูรายละเอียดรายใบ */
+  .island { position:fixed; top:max(10px, env(safe-area-inset-top)); left:50%; transform:translateX(-50%); z-index:70; width:min(92vw,440px); display:flex; flex-direction:column; align-items:center; gap:8px; }
+  .island.show .isl-pill { animation:islIn .35s cubic-bezier(.2,.9,.3,1.2); }
+  .isl-pill { display:flex; align-items:center; gap:10px; background:#0b0b0d; color:#fff; border-radius:999px; padding:9px 16px; font-size:14px; font-weight:600; cursor:pointer; box-shadow:0 8px 24px rgba(0,0,0,.28); max-width:100%; user-select:none; }
+  .isl-pill .spin { display:inline-block; width:16px; height:16px; border-radius:50%; border:2px solid rgba(255,255,255,.3); border-top-color:#fff; animation:spin .7s linear infinite; }
+  .isl-ic { display:inline-flex; width:18px; justify-content:center; flex:none; } .island.done .isl-ic { color:#4ade80; }
+  .isl-tx { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .isl-bar { width:52px; height:5px; border-radius:99px; background:rgba(255,255,255,.22); overflow:hidden; flex:none; }
+  .isl-bar > i { display:block; height:100%; width:0; background:#4ade80; border-radius:99px; transition:width .5s ease; }
+  .isl-chev { opacity:.7; font-size:12px; }
+  .isl-panel { width:100%; background:#fff; border-radius:22px; padding:12px; box-shadow:0 14px 40px rgba(0,0,0,.28); animation:islIn .25s ease; }
+  @keyframes islIn { from { transform:scale(.6); opacity:0; } to { transform:scale(1); opacity:1; } }
   .upr { background:#fff; border:1px solid #eee; border-radius:12px; padding:10px 12px; margin:6px 0; }
   .upr-top { display:flex; gap:8px; align-items:center; margin-bottom:6px; }
   .upr-name { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:600; }
   .upr-st { color:#6b7280; font-size:13px; margin-left:auto; text-align:right; }
   .upr-msg { margin-top:6px; font-size:13px; } .upr-msg:empty { display:none; }
   .pbar { height:8px; background:#e5e7eb; border-radius:99px; overflow:hidden; }
-  .pbar > i { display:block; height:100%; width:0; background:var(--red); border-radius:99px; transition:width .6s ease; }
+  .pbar > i { display:block; height:100%; width:0; background:#2563EB; border-radius:99px; transition:width .6s ease; }
   .pbar.ok > i { background:#16a34a; } .pbar.warn > i { background:#f59e0b; } .pbar.err > i { background:#dc2626; }
   .pbar.busy > i { background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.28) 0 8px,transparent 8px 16px); background-size:22px 22px; animation:jmStripe 1s linear infinite; }
   @keyframes jmStripe { to { background-position:22px 0; } }
@@ -646,12 +658,11 @@
     <div id="cfSum" class="muted" style="margin:10px 0 0"></div>
     <div class="actions" style="justify-content:flex-end"><button class="light" id="cfCancel">ยกเลิก</button><button id="cfOk" style="background:#059669">✔ ยืนยันเสร็จสมบูรณ์ + ส่งอีเมล</button></div>
   </div></div>
-  <div class="modal-bg hidden" id="cpModal"><div class="modal" style="max-width:640px;text-align:left">
-    <h2 style="text-align:left;font-size:20px;margin-bottom:8px" id="cpTitle">กำลังยืนยันเสร็จสมบูรณ์</h2>
-    <div id="cpBatch" class="upr"></div>
-    <div id="cpList" style="max-height:46vh;overflow:auto;overscroll-behavior:contain"></div>
-    <div class="actions" style="justify-content:flex-end"><button class="light" id="cpClose" disabled>ปิด</button></div>
-  </div></div>
+  <div id="island" class="island hidden">
+    <div class="isl-pill" id="islPill" role="button" tabindex="0" aria-expanded="false"><span class="isl-ic" id="islIc"><span class="spin"></span></span><span class="isl-tx" id="islTx">กำลังยืนยัน…</span><span class="isl-bar"><i id="islBar"></i></span><span class="isl-chev" id="islChev">▾</span></div>
+    <div class="isl-panel hidden" id="islPanel"><div id="cpBatch" class="upr"></div><div id="cpList" style="max-height:48vh;overflow:auto;overscroll-behavior:contain"></div>
+      <div class="actions" style="justify-content:flex-end;margin-top:8px"><button class="light sm" id="cpClose">ย่อ</button></div></div>
+  </div>
   <div class="modal-bg hidden" id="rsModal"><div class="modal" style="max-width:520px;text-align:left">
     <h2 style="text-align:left;font-size:20px;margin-bottom:6px" id="rsTitle">ล้างเซ็น — ส่งกลับให้ร้านเซ็นใหม่</h2>
     <div class="muted" id="rsSub" style="margin-bottom:10px"></div>
@@ -1333,6 +1344,7 @@ var DemoApi = (function () {
       if (!me || !token || document.hidden || pollBusy) return true;
       var o = $('busy'); if (o && !o.classList.contains('hidden')) return true;
       if (document.querySelector('.modal-bg:not(.hidden)')) return true;
+      var il = $('island'); if (il && !il.classList.contains('hidden')) return true;
       return false;
     }
     async function pollNow() {
@@ -1512,17 +1524,21 @@ var DemoApi = (function () {
         };
       });
     }
+    function isIslOpen() { return !$('islPanel').classList.contains('hidden'); }
+    function islOpen(on) { $('islPanel').classList.toggle('hidden', !on); $('islPill').setAttribute('aria-expanded', on ? 'true' : 'false'); $('islChev').textContent = on ? '▴' : '▾'; }
     async function runComplete(invs, picks) {
       var byShop = {}; invs.forEach(function (i) { (byShop[i.customerCode] = byShop[i.customerCode] || []).push(i); });
       var done = [], fails = [], mails = 0, noMail = [], n = 0, st = { done: 0, dup: 0, err: 0 }, rowOf = {};
       // หน้าต่างความคืบหน้า: หลอดรวม + หลอดรายใบ (รอคิว → ดึงไฟล์ → วางลายเซ็น → บันทึก/ส่งอีเมล → เสร็จ)
-      $('cpList').innerHTML = ''; $('cpTitle').textContent = 'กำลังยืนยันเสร็จสมบูรณ์'; $('cpClose').disabled = true;
+      $('cpList').innerHTML = ''; islOpen(false);
       invs.forEach(function (i) { var r = upRow('INV ' + (i.invoiceNo || '-') + ' · ' + shopName(i.dealerName || i.customerCode)); rowOf[i.id] = r; $('cpList').appendChild(r); });
       function cpBar(step) {
         var fin = st.done + st.err, total = invs.length, pct = total ? Math.round(fin * 100 / total) : 0, waiting = total - fin;
-        $('cpBatch').innerHTML = '<div class="upr-top"><b>' + (step || (waiting ? 'กำลังดำเนินการ' : 'เสร็จสิ้น')) + '</b><span class="upr-st">เสร็จแล้ว ' + st.done + ' · รอ ' + waiting + (st.err ? ' · ผิดพลาด ' + st.err : '') + ' (ทั้งหมด ' + total + ' ใบ)</span></div><div class="pbar' + (waiting ? ' busy' : (st.err ? ' warn' : ' ok')) + '"><i style="width:' + pct + '%"></i></div>';
+        $('cpBatch').innerHTML = '<div class="upr-top"><b>' + (step || (waiting ? 'กำลังดำเนินการ' : 'เสร็จสิ้น')) + '</b><span class="upr-st">เสร็จแล้ว ' + st.done + ' · รอ ' + waiting + (st.err ? ' · ผิดพลาด ' + st.err : '') + ' (ทั้งหมด ' + total + ' ใบ)</span></div><div class="pbar' + (waiting ? ' busy' : (st.done ? ' ok' : ' err')) + '"><i style="width:' + pct + '%"></i></div>';
+        $('islBar').style.width = pct + '%'; $('islTx').textContent = (waiting ? 'กำลังยืนยัน ' : 'ยืนยันแล้ว ') + st.done + '/' + total + ' ใบ' + (st.err ? ' · ผิดพลาด ' + st.err : '');
+        $('islIc').innerHTML = waiting ? '<span class="spin"></span>' : (st.err ? '⚠' : '✔'); $('island').classList.toggle('done', !waiting);
       }
-      $('cpModal').classList.remove('hidden'); cpBar();
+      $('island').classList.remove('hidden', 'done'); $('island').classList.add('show'); $('islPill').onclick = function () { islOpen(!isIslOpen()); }; $('cpClose').onclick = function () { islOpen(false); }; cpBar();
       for (var code in byShop) {
         var group = byShop[code], items = [], next = 0, nm = shopName(group[0].dealerName || code);
         try {
@@ -1554,12 +1570,16 @@ var DemoApi = (function () {
         cpBar();
       }
       busy(false); try { SS.setItem('invCache', JSON.stringify(all)); } catch (e) {}
-      cpBar(); $('cpTitle').textContent = fails.length ? 'เสร็จสิ้น (มีรายการผิดพลาด)' : 'ยืนยันเสร็จสมบูรณ์แล้ว'; $('cpClose').disabled = false;
+      cpBar();
       await new Promise(function (res) {
-        var t = fails.length || noMail.length ? 0 : setTimeout(function () { res(); }, 1500);   // สำเร็จหมด → ปิดเองหลัง 1.5 วินาที ถ้ามีปัญหา → รอให้กดปิด
-        $('cpClose').onclick = function () { clearTimeout(t); res(); };
+        var keep = fails.length || noMail.length, t = 0;
+        function tryClose() { if (!keep && !isIslOpen()) res(); }   // สำเร็จหมด → เกาะยุบหายเอง เว้นแต่กำลังเปิดดูรายละเอียดอยู่
+        t = setTimeout(tryClose, keep ? 1e9 : 2500);
+        $('islPill').onclick = function () { clearTimeout(t); islOpen(!isIslOpen()); if (!keep && !isIslOpen()) t = setTimeout(tryClose, 1500); };
+        $('cpClose').onclick = function () { if (isIslOpen() && !keep) { islOpen(false); t = setTimeout(tryClose, 800); } else if (keep) { clearTimeout(t); res(); } else { islOpen(false); } };
+        if (keep) $('cpClose').textContent = 'ปิด';
       });
-      $('cpModal').classList.add('hidden');
+      $('island').classList.remove('show'); $('island').classList.add('hidden'); islOpen(false); $('cpClose').textContent = 'ย่อ';
       if (done.length) toast('✔ ยืนยันเสร็จสมบูรณ์ ' + done.length + ' ใบ · ส่งอีเมล ' + mails + ' ฉบับ' + (noMail.length ? ' · ส่งไม่ได้: ' + noMail.join(', ') : '') + (fails.length ? ' · ไม่สำเร็จ: ' + fails.join(' | ') : ''));
       else if (fails.length) toast('ไม่สำเร็จ: ' + fails.join(' | '));
       return done;
@@ -1830,7 +1850,7 @@ var DemoApi = (function () {
     function upBatch(total, st) {   // st: {done, dup, err, step}
       var el = $('upBatch'), fin = st.done + st.dup + st.err, pct = total ? Math.round(fin * 100 / total) : 0;
       el.classList.remove('hidden');
-      el.innerHTML = '<div class="upr-top"><b>' + (st.step || (fin < total ? 'กำลังอัปโหลด' : 'เสร็จสิ้น')) + '</b><span class="upr-st">' + fin + '/' + total + ' ไฟล์ · สำเร็จ ' + st.done + (st.dup ? ' · ซ้ำ ' + st.dup : '') + (st.err ? ' · ผิดพลาด ' + st.err : '') + '</span></div><div class="pbar' + (fin >= total && !st.step ? (st.err ? ' err' : st.dup ? ' warn' : ' ok') : ' busy') + '"><i style="width:' + pct + '%"></i></div>';
+      el.innerHTML = '<div class="upr-top"><b>' + (st.step || (fin < total ? 'กำลังอัปโหลด' : 'เสร็จสิ้น')) + '</b><span class="upr-st">' + fin + '/' + total + ' ไฟล์ · สำเร็จ ' + st.done + (st.dup ? ' · ซ้ำ ' + st.dup : '') + (st.err ? ' · ผิดพลาด ' + st.err : '') + '</span></div><div class="pbar' + (fin >= total && !st.step ? (st.done ? ' ok' : st.err ? ' err' : ' warn') : ' busy') + '"><i style="width:' + pct + '%"></i></div>';
     }
     async function uploadFiles(files) {
       var dups = [], seen = {}, newIds = [], st = { done: 0, dup: 0, err: 0 }, rows = files.map(function (f) { return upRow(f.name); });
