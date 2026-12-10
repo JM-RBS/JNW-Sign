@@ -1215,7 +1215,7 @@ var DemoApi = (function () {
     function tab(t) {
       Array.prototype.forEach.call(document.querySelectorAll('.nav button'), function (b) { b.classList.toggle('on', b.dataset.tab === t); });
       ['dash', 'docs', 'upload', 'users', 'me'].forEach(function (x) { $('tab-' + x).classList.toggle('hidden', x !== t); });
-      document.body.classList.toggle('dashlock', t === 'dash');
+      document.body.classList.toggle('dashlock', t === 'dash'); if (upIsl) upIslShow();
       if (t === 'dash') loadDash(); if (t === 'docs') loadDocs(); if (t === 'upload') ensureUploadCtx(false); if (t === 'users') loadUsers(); if (t === 'me') renderMe();
     }
     Array.prototype.forEach.call(document.querySelectorAll('.nav button'), function (b) { b.onclick = function () { if (b.dataset.tab === 'docs') { $('fMonth').dataset.init = ''; $('fStatus').value = ''; shopFilter = ''; $('sq').value = ''; } tab(b.dataset.tab); }; });
@@ -1849,6 +1849,11 @@ var DemoApi = (function () {
       if (upIsl) upIslSync();
     }
     var upIsl = null;   // เกาะลอยของการอัปโหลด: {rows,total,st}
+    // เกาะลอยของอัปโหลดจะขึ้นเฉพาะตอนอยู่หน้าอื่น (อยู่หน้าอัปโหลดมีหลอดในหน้าให้ดูอยู่แล้ว)
+    function upIslShow() {
+      if (!upIsl) return; var away = $('tab-upload').classList.contains('hidden');
+      $('island').classList.toggle('hidden', !away); if (away) $('island').classList.add('show'); else islOpen(false);
+    }
     function upIslSync() {
       var u = upIsl, fin = u.st.done + u.st.dup + u.st.err, total = u.total, pct = total ? Math.round(fin * 100 / total) : 0, waiting = total - fin;
       $('islBar').style.width = pct + '%'; $('islTx').textContent = (waiting || u.step ? 'กำลังอัปโหลด ' : 'อัปโหลดแล้ว ') + u.st.done + '/' + total + ' ไฟล์' + (u.st.dup ? ' · ซ้ำ ' + u.st.dup : '') + (u.st.err ? ' · ผิดพลาด ' + u.st.err : '');
@@ -1864,8 +1869,8 @@ var DemoApi = (function () {
       var dups = [], seen = {}, newIds = [], st = { done: 0, dup: 0, err: 0 }, rows = files.map(function (f) { return upRow(f.name); });
       rows.slice().reverse().forEach(function (r) { $('uploadLog').prepend(r); });   // เรียงตามลำดับไฟล์ ใหม่อยู่บน
       upBatch(files.length, st);
-      upIsl = { rows: rows, total: files.length, st: st, step: '' }; islOpen(false); $('island').classList.remove('hidden', 'done'); $('island').classList.add('show');
-      $('islPill').onclick = function () { islOpen(!isIslOpen()); }; $('cpClose').onclick = function () { islOpen(false); }; upIslSync();
+      upIsl = { rows: rows, total: files.length, st: st, step: '' }; islOpen(false); $('island').classList.remove('done');
+      $('islPill').onclick = function () { islOpen(!isIslOpen()); }; $('cpClose').onclick = function () { islOpen(false); }; upIslSync(); upIslShow();
       for (var k = 0; k < files.length; k++) {
         var f = files[k], line = rows[k];
         try {
