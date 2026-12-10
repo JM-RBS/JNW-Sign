@@ -92,6 +92,16 @@
   .sgbox small { color:var(--muted); display:block; }
   .sgbox .sg { color:var(--red); font-family:ui-monospace,Menlo,Consolas,monospace; font-weight:700; font-size:22px; letter-spacing:3px; }
   .hint { color:#4b5058; margin:16px 0 14px; }
+  .upr { background:#fff; border:1px solid #eee; border-radius:12px; padding:10px 12px; margin:6px 0; }
+  .upr-top { display:flex; gap:8px; align-items:center; margin-bottom:6px; }
+  .upr-name { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:600; }
+  .upr-st { color:#6b7280; font-size:13px; margin-left:auto; text-align:right; }
+  .upr-msg { margin-top:6px; font-size:13px; } .upr-msg:empty { display:none; }
+  .pbar { height:8px; background:#e5e7eb; border-radius:99px; overflow:hidden; }
+  .pbar > i { display:block; height:100%; width:0; background:var(--red); border-radius:99px; transition:width .6s ease; }
+  .pbar.ok > i { background:#16a34a; } .pbar.warn > i { background:#f59e0b; } .pbar.err > i { background:#dc2626; }
+  .pbar.busy > i { background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.28) 0 8px,transparent 8px 16px); background-size:22px 22px; animation:jmStripe 1s linear infinite; }
+  @keyframes jmStripe { to { background-position:22px 0; } }
   .pin { display:block; width:100%; max-width:100%; min-width:0; text-align:center; font-size:clamp(18px,6vw,24px) !important; letter-spacing:clamp(4px,2.4vw,10px); font-weight:700; font-family:ui-monospace,Menlo,Consolas,monospace !important; border:1.5px solid var(--red-line) !important; padding:12px 8px !important; text-indent:clamp(4px,2.4vw,10px); }
   .pin::placeholder { letter-spacing:4px; font-weight:400; text-indent:0; }
   .errbar { background:#efefef; margin:18px -28px 0; padding:10px 18px; color:#4b5058; font-size:14px; display:flex; align-items:center; justify-content:center; gap:8px; }
@@ -455,7 +465,7 @@
             <label class="f" for="newEmail">อีเมลใหม่</label>
             <div class="row"><input id="newEmail" type="email" inputmode="email" autocapitalize="off" placeholder="example@email.com" style="flex:1;min-width:200px"><button id="btnChgSend" class="soft">ส่งรหัส OTP</button></div>
             <div id="chgOtpRow" class="row hidden" style="margin-top:8px"><input id="chgOtp" class="pin" type="text" style="flex:1;min-width:150px" inputmode="numeric" maxlength="6" placeholder="OTP 6 หลัก"><button id="btnChgVerify">ยืนยันอีเมลใหม่</button></div>
-            <div class="hint" id="chgTip" style="margin-top:10px;text-align:left;font-size:13px;line-height:1.7"></div>
+            <div id="chgTip" style="margin-top:12px;text-align:left;font-size:14px;line-height:1.7"></div>
             <div id="chgErr" class="err"></div>
           </div>
           <label class="row chk" style="margin-top:14px"><input type="checkbox" id="rvAgree"> <span>ข้าพเจ้าตรวจสอบแล้ว เอกสารครบถ้วนทุกหน้า และอีเมลข้างต้นถูกต้อง</span></label>
@@ -487,7 +497,7 @@
           <input id="mEmail" type="email" inputmode="email" autocapitalize="off" placeholder="example@email.com" style="text-align:center"></div>
         <div id="otpEnter" class="hidden"><div class="hint">ส่งรหัส OTP 6 หลักไปที่ <b id="otpTo"></b> แล้ว (อายุ 10 นาที)</div>
           <input id="otp" class="pin" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="• • • • • •">
-          <div class="hint" id="otpTip" style="margin-top:10px;text-align:left;font-size:13px;line-height:1.7"></div>
+          <div id="otpTip" style="margin-top:12px;text-align:left;font-size:14px;line-height:1.7"></div>
           <div style="margin-top:8px"><a href="#" id="otpResend" style="color:var(--red);font-size:14px">ส่งรหัสอีกครั้ง</a></div></div>
       </div>
       <div id="mErr" class="errbar hidden"><span class="ico">!</span><span id="mErrTxt"></span></div>
@@ -573,6 +583,7 @@
           <label class="drop" id="drop"><div style="font-size:26px">⬆</div><b>ลากไฟล์ PDF มาวาง</b> หรือ <u>คลิกเพื่อเลือกไฟล์</u><div class="muted">เลือกได้หลายไฟล์ · ระบบจับคู่ร้านจาก Customer Code ให้อัตโนมัติ</div>
             <input type="file" id="file" accept="application/pdf" multiple class="hidden"></label>
           <div class="sigstat" id="upCtxBox"><div class="muted">ช่องที่ระบบเซ็นให้อัตโนมัติตอนอัปโหลด</div><div id="upCtx" class="muted"></div></div>
+          <div id="upBatch" class="upr hidden" style="grid-column:1/-1;margin-bottom:6px"></div>
           <div id="uploadLog" style="grid-column:1/-1;font-size:14px"></div>
         </div>
       </div>
@@ -1016,8 +1027,10 @@ var DemoApi = (function () {
     // คำแนะนำ “หาอีเมลไม่เจอ” แสดงที่หน้าเว็บตอนส่ง OTP (ไม่ใส่ในตัวอีเมล เพราะถ้าอีเมลอยู่ในขยะ ผู้รับจะไม่เห็น)
     function showMailTip(id, sender) {
       var sd = String(sender || '').replace(/[<>&"']/g, '');
-      var R = function (t) { return '<b style="color:#CB1415">' + t + '</b>'; };
-      $(id).innerHTML = '<b>ไม่พบอีเมล?</b> ตรวจใน ' + R('จดหมายขยะ (Spam)') + ' หรือแท็บ ' + R('โปรโมชั่น') + ' หรือค้นหาคำว่า ' + R('Jaymart') + (sd ? ' (ผู้ส่ง: <b>' + sd + '</b>)' : '') + ' ถ้าเจอในขยะ กด ' + R('“ไม่ใช่สแปม”') + '<br><span style="color:#777">Can’t find the email? Check ' + R('Spam') + ' or ' + R('Promotions') + ', or search for ' + R('Jaymart') + '. If it’s in Spam, click ' + R('“Not spam”') + '.</span>';
+      var R = function (t) { return '<b style="color:#E03A3A">' + t + '</b>'; };
+      $(id).innerHTML = '<div style="border-left:5px solid #E03A3A;padding:2px 0 2px 12px;color:#2b2f3a"><div style="font-weight:700;color:#111;margin-bottom:2px">หมายเหตุเพิ่มเติม / Note</div>' +
+        'ไม่พบอีเมล? ตรวจใน ' + R('“จดหมายขยะ (Spam)”') + ' หรือแท็บ ' + R('“โปรโมชั่น”') + ' หรือค้นหาคำว่า ' + R('“Jaymart”') + (sd ? ' (ผู้ส่ง: <b>' + sd + '</b>)' : '') + ' ถ้าเจอในขยะ กด ' + R('“ไม่ใช่สแปม”') +
+        '<br><span style="color:#555">Can’t find the email? Check ' + R('“Spam”') + ' or ' + R('“Promotions”') + ', or search for ' + R('“Jaymart”') + '. If it’s in Spam, click ' + R('“Not spam”') + '.</span></div>';
     }
     function setStep(s, d) {
       step = s; $('stPin').classList.toggle('hidden', s !== 'pin'); $('stOtp').classList.toggle('hidden', s === 'pin');
@@ -1774,33 +1787,62 @@ var DemoApi = (function () {
       } catch (e) { $('upCtx').innerHTML = '⚠ ' + esc(e.message); $('upCtx').style.color = 'var(--red)'; if (throwErr) throw e; }
     }
     var STAGE_TH = { NEW: 'รอร้านเซ็น', REVIEW: 'ร้านเซ็นแล้ว (ยังไม่ยืนยัน)', WAITING: 'รอพนักงานยืนยันเสร็จสมบูรณ์', DONE: 'เสร็จสมบูรณ์แล้ว' };
+    // ---- ความคืบหน้าการอัปโหลด: หลอดรวม (#upBatch) + หลอดรายไฟล์ ----
+    function upRow(name) {
+      var d = document.createElement('div'); d.className = 'upr';
+      d.innerHTML = '<div class="upr-top"><span class="upr-ic">⏳</span><span class="upr-name"></span><span class="upr-st">รอคิว</span></div><div class="pbar"><i></i></div><div class="upr-msg muted"></div>';
+      d.querySelector('.upr-name').textContent = name; return d;
+    }
+    function upSet(d, ic, st, pct, cls, busy) {
+      d.querySelector('.upr-ic').textContent = ic; d.querySelector('.upr-st').textContent = st;
+      var b = d.querySelector('.pbar'); b.className = 'pbar' + (cls ? ' ' + cls : '') + (busy ? ' busy' : ''); b.firstChild.style.width = pct + '%';
+    }
+    function upBatch(total, st) {   // st: {done, dup, err, step}
+      var el = $('upBatch'), fin = st.done + st.dup + st.err, pct = total ? Math.round(fin * 100 / total) : 0;
+      el.classList.remove('hidden');
+      el.innerHTML = '<div class="upr-top"><b>' + (st.step || (fin < total ? 'กำลังอัปโหลด' : 'เสร็จสิ้น')) + '</b><span class="upr-st">' + fin + '/' + total + ' ไฟล์ · สำเร็จ ' + st.done + (st.dup ? ' · ซ้ำ ' + st.dup : '') + (st.err ? ' · ผิดพลาด ' + st.err : '') + '</span></div><div class="pbar' + (fin >= total && !st.step ? (st.err ? ' err' : st.dup ? ' warn' : ' ok') : ' busy') + '"><i style="width:' + pct + '%"></i></div>';
+    }
     async function uploadFiles(files) {
-      var dups = [], seen = {}, newIds = [];   // เลข INV ที่ซ้ำ → แจ้งเตือน และ “ไม่อัปโหลดเข้าระบบ”
+      var dups = [], seen = {}, newIds = [], st = { done: 0, dup: 0, err: 0 }, rows = files.map(function (f) { return upRow(f.name); });
+      rows.slice().reverse().forEach(function (r) { $('uploadLog').prepend(r); });   // เรียงตามลำดับไฟล์ ใหม่อยู่บน
+      upBatch(files.length, st);
       for (var k = 0; k < files.length; k++) {
-        var f = files[k], line = document.createElement('div');
-        line.textContent = '⏳ ' + f.name; $('uploadLog').prepend(line);
+        var f = files[k], line = rows[k];
         try {
+          upSet(line, '⏳', 'กำลังอ่านไฟล์…', 15, '', true);
           var ctx = await ensureUploadCtx(true);
           if (f.type && f.type !== 'application/pdf') throw new Error('ไม่ใช่ไฟล์ PDF');
           var bytes = new Uint8Array(await f.arrayBuffer());
+          upSet(line, '⏳', 'กำลังตรวจข้อความในไฟล์…', 30, '', true);
           var meta = await PdfLogic.extract(pdfjsLib, bytes.slice());
           var no = String(meta.invoiceNo || '').replace(/[^0-9A-Za-z-]/g, ''), why = '';
+          upSet(line, '⏳', 'กำลังตรวจเลข INV ซ้ำ…', 50, '', true);
           if (no && seen[no]) why = 'ซ้ำกับไฟล์ “' + seen[no] + '” ที่เลือกมาพร้อมกัน';
           else if (no) { var ex = (await api('adminCheckInvoices', token, [no]))[no]; if (ex) why = 'มีอยู่ในระบบแล้ว — ' + (STAGE_TH[ex.stage] || ex.stage) + ' · ' + shopName(ex.dealerName) + ' · อัปโหลด ' + fmtTime(ex.uploadedAt) + (ex.uploadedByName ? ' โดย ' + ex.uploadedByName : ''); }
-          if (why) { dups.push({ file: f.name, no: no, why: why }); line.innerHTML = '⚠ ' + esc(f.name) + ' — <b style="color:#B45309">INV ' + esc(no) + ' ซ้ำ ไม่ได้อัปโหลด</b><div class="muted">' + esc(why) + '</div>'; continue; }
+          if (why) {
+            dups.push({ file: f.name, no: no, why: why }); st.dup++;
+            upSet(line, '⚠', 'INV ' + no + ' ซ้ำ ไม่ได้อัปโหลด', 100, 'warn'); line.querySelector('.upr-msg').textContent = why; upBatch(files.length, st); continue;
+          }
           if (no) seen[no] = f.name;
+          upSet(line, '⏳', 'กำลังประทับลายเซ็น Manager…', 65, '', true);
           var prepared = await PdfLogic.stamp(PDFLib, bytes, { manager: ctx.manager }, meta.anchors, ctx.today);
+          upSet(line, '⏳', 'กำลังส่งเข้าระบบ…', 85, '', true);
           var r = await api('adminUpload', token, f.name, bytesToB64(bytes), bytesToB64(prepared), meta, ctx.today);
-          newIds.push(r.invoice.id);
-          line.innerHTML = '✅ ' + esc(f.name) + ' → INV <b>' + esc(r.invoice.invoiceNo) + '</b> · ' +
+          newIds.push(r.invoice.id); st.done++;
+          upSet(line, '✅', 'เสร็จแล้ว', 100, 'ok');
+          line.querySelector('.upr-msg').innerHTML = '→ INV <b>' + esc(r.invoice.invoiceNo) + '</b> · ' +
             (r.dealerFound ? esc(r.invoice.dealerName) : '<span class="badge warn">ไม่พบ Customer Code ' + esc(r.invoice.customerCode) + ' ในคอลัมน์ C</span>');
-        } catch (e) { line.innerHTML = '❌ ' + esc(f.name) + ' — <span style="color:var(--red)">' + esc(e.message) + '</span>'; }
+        } catch (e) {
+          st.err++; upSet(line, '❌', 'ไม่สำเร็จ', 100, 'err'); line.querySelector('.upr-msg').innerHTML = '<span style="color:var(--red)">' + esc(e.message) + '</span>';
+        }
+        upBatch(files.length, st);
       }
       if (newIds.length) {
-        var nl = document.createElement('div'); nl.textContent = '✉ กำลังส่งอีเมลแจ้งร้านค้า…'; $('uploadLog').prepend(nl);
-        try { var nr = await api('adminNotifyNew', token, newIds); nl.innerHTML = '✉ ส่งอีเมลแจ้งร้านค้าแล้ว <b>' + nr.sent + '</b> จาก ' + nr.shops + ' ร้าน' + (nr.sent < nr.shops ? ' <span class="muted">(ร้านที่ไม่มีอีเมลในชีตจะไม่ได้รับ)</span>' : ''); }
-        catch (e) { nl.innerHTML = '✉ ส่งอีเมลแจ้งร้านไม่สำเร็จ — <span style="color:var(--red)">' + esc(e.message) + '</span>'; }
+        var nl = upRow('ส่งอีเมลแจ้งร้านค้า'); $('uploadLog').prepend(nl); upSet(nl, '✉', 'กำลังส่งอีเมล…', 60, '', true); upBatch(files.length, Object.assign({ step: 'กำลังส่งอีเมลแจ้งร้านค้า' }, st));
+        try { var nr = await api('adminNotifyNew', token, newIds); upSet(nl, '✉', 'ส่งแล้ว', 100, 'ok'); nl.querySelector('.upr-msg').innerHTML = 'ส่งอีเมลแจ้งร้านค้าแล้ว <b>' + nr.sent + '</b> จาก ' + nr.shops + ' ร้าน' + (nr.sent < nr.shops ? ' (ร้านที่ไม่มีอีเมลในชีตจะไม่ได้รับ)' : ''); }
+        catch (e) { upSet(nl, '✉', 'ไม่สำเร็จ', 100, 'err'); nl.querySelector('.upr-msg').innerHTML = 'ส่งอีเมลแจ้งร้านไม่สำเร็จ — <span style="color:var(--red)">' + esc(e.message) + '</span>'; }
       }
+      upBatch(files.length, st);
       await loadDocs();
       if (dups.length) alert('⚠ พบเอกสารซ้ำ ' + dups.length + ' ไฟล์ — ไม่ได้อัปโหลดเข้าระบบ\n\n' + dups.map(function (d) { return '• ' + d.file + '\n  INV ' + d.no + ': ' + d.why; }).join('\n'));
     }
