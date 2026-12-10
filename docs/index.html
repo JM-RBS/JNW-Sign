@@ -1016,7 +1016,8 @@ var DemoApi = (function () {
     // คำแนะนำ “หาอีเมลไม่เจอ” แสดงที่หน้าเว็บตอนส่ง OTP (ไม่ใส่ในตัวอีเมล เพราะถ้าอีเมลอยู่ในขยะ ผู้รับจะไม่เห็น)
     function showMailTip(id, sender) {
       var sd = String(sender || '').replace(/[<>&"']/g, '');
-      $(id).innerHTML = '<b>ไม่พบอีเมล?</b> ตรวจใน <b>จดหมายขยะ (Spam)</b> หรือแท็บ <b>โปรโมชั่น</b> หรือค้นหาคำว่า <b>Jaymart</b>' + (sd ? ' (ผู้ส่ง: <b>' + sd + '</b>)' : '') + ' ถ้าเจอในขยะ กด <b>“ไม่ใช่สแปม”</b><br><span style="color:#777">Can’t find the email? Check <b>Spam</b> or <b>Promotions</b>, or search for <b>Jaymart</b>. If it’s in Spam, click <b>“Not spam”</b>.</span>';
+      var R = function (t) { return '<b style="color:#CB1415">' + t + '</b>'; };
+      $(id).innerHTML = '<b>ไม่พบอีเมล?</b> ตรวจใน ' + R('จดหมายขยะ (Spam)') + ' หรือแท็บ ' + R('โปรโมชั่น') + ' หรือค้นหาคำว่า ' + R('Jaymart') + (sd ? ' (ผู้ส่ง: <b>' + sd + '</b>)' : '') + ' ถ้าเจอในขยะ กด ' + R('“ไม่ใช่สแปม”') + '<br><span style="color:#777">Can’t find the email? Check ' + R('Spam') + ' or ' + R('Promotions') + ', or search for ' + R('Jaymart') + '. If it’s in Spam, click ' + R('“Not spam”') + '.</span>';
     }
     function setStep(s, d) {
       step = s; $('stPin').classList.toggle('hidden', s !== 'pin'); $('stOtp').classList.toggle('hidden', s === 'pin');
