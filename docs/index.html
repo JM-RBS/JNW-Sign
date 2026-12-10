@@ -646,6 +646,12 @@
     <div id="cfSum" class="muted" style="margin:10px 0 0"></div>
     <div class="actions" style="justify-content:flex-end"><button class="light" id="cfCancel">ยกเลิก</button><button id="cfOk" style="background:#059669">✔ ยืนยันเสร็จสมบูรณ์ + ส่งอีเมล</button></div>
   </div></div>
+  <div class="modal-bg hidden" id="cpModal"><div class="modal" style="max-width:640px;text-align:left">
+    <h2 style="text-align:left;font-size:20px;margin-bottom:8px" id="cpTitle">กำลังยืนยันเสร็จสมบูรณ์</h2>
+    <div id="cpBatch" class="upr"></div>
+    <div id="cpList" style="max-height:46vh;overflow:auto;overscroll-behavior:contain"></div>
+    <div class="actions" style="justify-content:flex-end"><button class="light" id="cpClose" disabled>ปิด</button></div>
+  </div></div>
   <div class="modal-bg hidden" id="rsModal"><div class="modal" style="max-width:520px;text-align:left">
     <h2 style="text-align:left;font-size:20px;margin-bottom:6px" id="rsTitle">ล้างเซ็น — ส่งกลับให้ร้านเซ็นใหม่</h2>
     <div class="muted" id="rsSub" style="margin-bottom:10px"></div>
@@ -1508,28 +1514,52 @@ var DemoApi = (function () {
     }
     async function runComplete(invs, picks) {
       var byShop = {}; invs.forEach(function (i) { (byShop[i.customerCode] = byShop[i.customerCode] || []).push(i); });
-      var done = [], fails = [], mails = 0, noMail = [], n = 0;
+      var done = [], fails = [], mails = 0, noMail = [], n = 0, st = { done: 0, dup: 0, err: 0 }, rowOf = {};
+      // หน้าต่างความคืบหน้า: หลอดรวม + หลอดรายใบ (รอคิว → ดึงไฟล์ → วางลายเซ็น → บันทึก/ส่งอีเมล → เสร็จ)
+      $('cpList').innerHTML = ''; $('cpTitle').textContent = 'กำลังยืนยันเสร็จสมบูรณ์'; $('cpClose').disabled = true;
+      invs.forEach(function (i) { var r = upRow('INV ' + (i.invoiceNo || '-') + ' · ' + shopName(i.dealerName || i.customerCode)); rowOf[i.id] = r; $('cpList').appendChild(r); });
+      function cpBar(step) {
+        var fin = st.done + st.err, total = invs.length, pct = total ? Math.round(fin * 100 / total) : 0, waiting = total - fin;
+        $('cpBatch').innerHTML = '<div class="upr-top"><b>' + (step || (waiting ? 'กำลังดำเนินการ' : 'เสร็จสิ้น')) + '</b><span class="upr-st">เสร็จแล้ว ' + st.done + ' · รอ ' + waiting + (st.err ? ' · ผิดพลาด ' + st.err : '') + ' (ทั้งหมด ' + total + ' ใบ)</span></div><div class="pbar' + (waiting ? ' busy' : (st.err ? ' warn' : ' ok')) + '"><i style="width:' + pct + '%"></i></div>';
+      }
+      $('cpModal').classList.remove('hidden'); cpBar();
       for (var code in byShop) {
         var group = byShop[code], items = [], next = 0, nm = shopName(group[0].dealerName || code);
         try {
-          busy(true, 'กำลังเตรียมไฟล์ ' + nm + '…');
           var worker = async function () {
             while (next < group.length) {
-              var inv = group[next++], f = await api('adminGetPdf', token, inv.id, 'signed'), bytes = b64ToBytes(f.base64);
+              var inv = group[next++], row = rowOf[inv.id];
+              upSet(row, '⏳', 'กำลังดึงเอกสารที่ร้านเซ็น…', 30, '', true);
+              var f = await api('adminGetPdf', token, inv.id, 'signed'), bytes = b64ToBytes(f.base64);
+              upSet(row, '⏳', 'กำลังวางลายเซ็นผู้ส่งสินค้า/Deliver…', 55, '', true);
               var anchors = (f.anchors || []).filter(function (a) { return a.role === 'receiver'; }).map(function (a) { return { page: a.page, role: a.role, sig: a.sig, date: null }; });   // วางเฉพาะลายเซ็น (วันที่ลงไว้แล้วตอนอัปโหลด)
               var stamped = await PdfLogic.stamp(PDFLib, bytes, { receiver: b64ToBytes(confirmCtx.sigs[picks[inv.id]]) }, anchors, '');
+              upSet(row, '⏳', 'กำลังสร้างต้นฉบับลูกค้า…', 75, '', true);
               var cust = await PdfLogic.subset(PDFLib, [stamped], [PdfLogic.customerPages(f.pageLabels)]);
               items.push({ id: inv.id, signer: picks[inv.id], signedB64: bytesToB64(stamped), customerB64: bytesToB64(cust) });
+              upSet(row, '⏳', 'พร้อมบันทึก — รอส่งทั้งร้าน', 85, '', true);
             }
           };
           var ws = []; for (var w = 0; w < Math.min(3, group.length); w++) ws.push(worker()); await Promise.all(ws);
-          busy(true, 'กำลังบันทึกและส่งอีเมล ' + nm + ' (' + (++n) + '/' + Object.keys(byShop).length + ')…');
+          group.forEach(function (g) { upSet(rowOf[g.id], '⏳', 'กำลังบันทึกและส่งอีเมล…', 92, '', true); });
+          cpBar('กำลังบันทึกและส่งอีเมล ' + nm + ' (' + (++n) + '/' + Object.keys(byShop).length + ')');
           var r = await api('adminCompleteBatch', token, items);   // อีเมลเดียว แนบทุกไฟล์ของร้านนี้
-          r.invoices.forEach(function (up) { var cur = all.filter(function (x) { return x.id === up.id; })[0]; if (cur) Object.keys(up).forEach(function (k) { cur[k] = up[k]; }); done.push(up.id); });
-          if (r.mail && r.mail.sent) mails++; else noMail.push(nm + (r.mail && r.mail.reason ? ' (' + r.mail.reason + ')' : ''));
-        } catch (e) { fails.push(nm + ': ' + e.message); }
+          r.invoices.forEach(function (up) { var cur = all.filter(function (x) { return x.id === up.id; })[0]; if (cur) Object.keys(up).forEach(function (k) { cur[k] = up[k]; }); done.push(up.id); st.done++; var rr = rowOf[up.id]; if (rr) { upSet(rr, '✅', 'เสร็จแล้ว', 100, 'ok'); } });
+          var mailOk = r.mail && r.mail.sent; if (mailOk) mails++; else noMail.push(nm + (r.mail && r.mail.reason ? ' (' + r.mail.reason + ')' : ''));
+          group.forEach(function (g) { var rr = rowOf[g.id]; if (rr) rr.querySelector('.upr-msg').textContent = mailOk ? 'ส่งอีเมลให้ร้านแล้ว' : 'บันทึกแล้ว แต่ส่งอีเมลไม่ได้' + (r.mail && r.mail.reason ? ' — ' + r.mail.reason : ''); });
+        } catch (e) {
+          fails.push(nm + ': ' + e.message);
+          group.forEach(function (g) { var rr = rowOf[g.id]; if (rr && done.indexOf(g.id) < 0) { st.err++; upSet(rr, '❌', 'ไม่สำเร็จ', 100, 'err'); rr.querySelector('.upr-msg').innerHTML = '<span style="color:var(--red)">' + esc(e.message) + '</span>'; } });
+        }
+        cpBar();
       }
       busy(false); try { SS.setItem('invCache', JSON.stringify(all)); } catch (e) {}
+      cpBar(); $('cpTitle').textContent = fails.length ? 'เสร็จสิ้น (มีรายการผิดพลาด)' : 'ยืนยันเสร็จสมบูรณ์แล้ว'; $('cpClose').disabled = false;
+      await new Promise(function (res) {
+        var t = fails.length || noMail.length ? 0 : setTimeout(function () { res(); }, 1500);   // สำเร็จหมด → ปิดเองหลัง 1.5 วินาที ถ้ามีปัญหา → รอให้กดปิด
+        $('cpClose').onclick = function () { clearTimeout(t); res(); };
+      });
+      $('cpModal').classList.add('hidden');
       if (done.length) toast('✔ ยืนยันเสร็จสมบูรณ์ ' + done.length + ' ใบ · ส่งอีเมล ' + mails + ' ฉบับ' + (noMail.length ? ' · ส่งไม่ได้: ' + noMail.join(', ') : '') + (fails.length ? ' · ไม่สำเร็จ: ' + fails.join(' | ') : ''));
       else if (fails.length) toast('ไม่สำเร็จ: ' + fails.join(' | '));
       return done;
