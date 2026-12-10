@@ -92,7 +92,8 @@
   .sgbox small { color:var(--muted); display:block; }
   .sgbox .sg { color:var(--red); font-family:ui-monospace,Menlo,Consolas,monospace; font-weight:700; font-size:22px; letter-spacing:3px; }
   .hint { color:#4b5058; margin:16px 0 14px; }
-  .pin { text-align:center; font-size:22px !important; letter-spacing:10px; font-weight:700; font-family:ui-monospace,Menlo,Consolas,monospace !important; border:1.5px solid var(--red-line) !important; padding:12px !important; }
+  .pin { display:block; width:100%; max-width:100%; min-width:0; text-align:center; font-size:clamp(18px,6vw,24px) !important; letter-spacing:clamp(4px,2.4vw,10px); font-weight:700; font-family:ui-monospace,Menlo,Consolas,monospace !important; border:1.5px solid var(--red-line) !important; padding:12px 8px !important; text-indent:clamp(4px,2.4vw,10px); }
+  .pin::placeholder { letter-spacing:4px; font-weight:400; text-indent:0; }
   .errbar { background:#efefef; margin:18px -28px 0; padding:10px 18px; color:#4b5058; font-size:14px; display:flex; align-items:center; justify-content:center; gap:8px; }
   .errbar .ico { width:22px; height:22px; border-radius:50%; background:#f06a6a; color:#fff; font-weight:700; display:inline-flex; align-items:center; justify-content:center; flex:none; }
   .actions { display:flex; gap:10px; justify-content:center; margin-top:22px; }
@@ -453,7 +454,7 @@
           <div id="editEmail" class="hidden" style="margin-top:10px">
             <label class="f" for="newEmail">อีเมลใหม่</label>
             <div class="row"><input id="newEmail" type="email" inputmode="email" autocapitalize="off" placeholder="example@email.com" style="flex:1;min-width:200px"><button id="btnChgSend" class="soft">ส่งรหัส OTP</button></div>
-            <div id="chgOtpRow" class="row hidden" style="margin-top:8px"><input id="chgOtp" class="pin" style="max-width:170px;letter-spacing:6px" inputmode="numeric" maxlength="6" placeholder="OTP 6 หลัก"><button id="btnChgVerify">ยืนยันอีเมลใหม่</button></div>
+            <div id="chgOtpRow" class="row hidden" style="margin-top:8px"><input id="chgOtp" class="pin" type="text" style="flex:1;min-width:150px" inputmode="numeric" maxlength="6" placeholder="OTP 6 หลัก"><button id="btnChgVerify">ยืนยันอีเมลใหม่</button></div>
             <div class="hint" id="chgTip" style="margin-top:10px;text-align:left;font-size:13px;line-height:1.7"></div>
             <div id="chgErr" class="err"></div>
           </div>
@@ -485,7 +486,7 @@
         <div id="otpAsk" class="hidden"><div class="hint">ร้านนี้ยังไม่มีอีเมลในระบบ — กรอกอีเมลเพื่อรับรหัส OTP</div>
           <input id="mEmail" type="email" inputmode="email" autocapitalize="off" placeholder="example@email.com" style="text-align:center"></div>
         <div id="otpEnter" class="hidden"><div class="hint">ส่งรหัส OTP 6 หลักไปที่ <b id="otpTo"></b> แล้ว (อายุ 10 นาที)</div>
-          <input id="otp" class="pin" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="• • • • • •">
+          <input id="otp" class="pin" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="• • • • • •">
           <div class="hint" id="otpTip" style="margin-top:10px;text-align:left;font-size:13px;line-height:1.7"></div>
           <div style="margin-top:8px"><a href="#" id="otpResend" style="color:var(--red);font-size:14px">ส่งรหัสอีกครั้ง</a></div></div>
       </div>
