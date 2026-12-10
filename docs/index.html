@@ -102,6 +102,8 @@
   .isl-bar { width:52px; height:5px; border-radius:99px; background:rgba(255,255,255,.22); overflow:hidden; flex:none; }
   .isl-bar > i { display:block; height:100%; width:0; background:#4ade80; border-radius:99px; transition:width .5s ease; }
   .isl-chev { opacity:.7; font-size:12px; }
+  .isl-back { position:fixed; inset:0; z-index:65; background:rgba(20,22,26,.42); -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px); animation:islFade .2s ease; }
+  @keyframes islFade { from { opacity:0; } to { opacity:1; } }
   .isl-panel { width:100%; background:#fff; border-radius:22px; padding:12px; box-shadow:0 14px 40px rgba(0,0,0,.28); animation:islIn .25s ease; }
   @keyframes islIn { from { transform:scale(.6); opacity:0; } to { transform:scale(1); opacity:1; } }
   .upr { background:#fff; border:1px solid #eee; border-radius:12px; padding:10px 12px; margin:6px 0; }
@@ -658,6 +660,7 @@
     <div id="cfSum" class="muted" style="margin:10px 0 0"></div>
     <div class="actions" style="justify-content:flex-end"><button class="light" id="cfCancel">ยกเลิก</button><button id="cfOk" style="background:#059669">✔ ยืนยันเสร็จสมบูรณ์ + ส่งอีเมล</button></div>
   </div></div>
+  <div id="islBack" class="isl-back hidden"></div>
   <div id="island" class="island hidden">
     <div class="isl-pill" id="islPill" role="button" tabindex="0" aria-expanded="false"><span class="isl-ic" id="islIc"><span class="spin"></span></span><span class="isl-tx" id="islTx">กำลังยืนยัน…</span><span class="isl-bar"><i id="islBar"></i></span><span class="isl-chev" id="islChev">▾</span></div>
     <div class="isl-panel hidden" id="islPanel"><div id="cpBatch" class="upr"></div><div id="cpList" style="max-height:48vh;overflow:auto;overscroll-behavior:contain"></div>
@@ -1524,8 +1527,9 @@ var DemoApi = (function () {
         };
       });
     }
+    $('islBack').onclick = function () { islOpen(false); };
     function isIslOpen() { return !$('islPanel').classList.contains('hidden'); }
-    function islOpen(on) { $('islPanel').classList.toggle('hidden', !on); $('islPill').setAttribute('aria-expanded', on ? 'true' : 'false'); $('islChev').textContent = on ? '▴' : '▾'; }
+    function islOpen(on) { $('islPanel').classList.toggle('hidden', !on); $('islBack').classList.toggle('hidden', !on); $('islPill').setAttribute('aria-expanded', on ? 'true' : 'false'); $('islChev').textContent = on ? '▴' : '▾'; }
     async function runComplete(invs, picks) {
       var byShop = {}; invs.forEach(function (i) { (byShop[i.customerCode] = byShop[i.customerCode] || []).push(i); });
       var done = [], fails = [], mails = 0, noMail = [], n = 0, st = { done: 0, dup: 0, err: 0 }, rowOf = {};
