@@ -485,7 +485,6 @@
           <input id="mEmail" type="email" inputmode="email" autocapitalize="off" placeholder="example@email.com" style="text-align:center"></div>
         <div id="otpEnter" class="hidden"><div class="hint">ส่งรหัส OTP 6 หลักไปที่ <b id="otpTo"></b> แล้ว (อายุ 10 นาที)</div>
           <input id="otp" class="pin" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="• • • • • •">
-          <div style="margin-top:6px"><button type="button" class="soft sm" id="otpPaste">📋 วางรหัสที่คัดลอกมา</button></div>
           <div style="margin-top:8px"><a href="#" id="otpResend" style="color:var(--red);font-size:14px">ส่งรหัสอีกครั้ง</a></div></div>
       </div>
       <div id="mErr" class="errbar hidden"><span class="ico">!</span><span id="mErrTxt"></span></div>
@@ -1043,14 +1042,6 @@ var DemoApi = (function () {
     $('pin').onkeydown = $('otp').onkeydown = $('mEmail').onkeydown = function (e) { if (e.key === 'Enter') verify(); };
     $('pin').oninput = function () { this.value = this.value.replace(/\D/g, ''); };
     $('otp').oninput = function () { this.value = this.value.replace(/\D/g, ''); };
-    // วางรหัส OTP: ดึงเลข 6 หลักจากข้อความที่คัดลอกมา (วางได้ทั้งปุ่มและกด วาง ในช่อง)
-    function otp6(t) { var m = String(t || '').replace(/[\s-]/g, '').match(/\d{6}/); return m ? m[0] : String(t || '').replace(/\D/g, '').slice(0, 6); }
-    function otpPasteInto(el) { return function (e) { var t = (e.clipboardData || window.clipboardData).getData('text'); e.preventDefault(); el.value = otp6(t); el.dispatchEvent(new Event('input')); }; }
-    $('otp').onpaste = otpPasteInto($('otp')); $('chgOtp').onpaste = otpPasteInto($('chgOtp'));
-    $('otpPaste').onclick = async function () {
-      try { var t = await navigator.clipboard.readText(); var c = otp6(t); if (c.length !== 6) { toast('ยังไม่พบรหัส 6 หลักที่คัดลอกไว้'); return; } $('otp').value = c; toast('วางรหัสแล้ว'); $('otp').focus(); }
-      catch (e) { toast('เบราว์เซอร์ไม่อนุญาตให้อ่านคลิปบอร์ด — กดค้างที่ช่องแล้วเลือก “วาง” แทน'); }
-    };
     $('otpResend').onclick = async function (e) {
       e.preventDefault();
       try { var r = await api('dealerOtpSend', pre, $('mEmail').value.trim()); toast('ส่งรหัสใหม่ไปที่ ' + r.emailMasked); } catch (err) { $('mErrTxt').textContent = err.message; $('mErr').classList.remove('hidden'); }
