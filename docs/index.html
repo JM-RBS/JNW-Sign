@@ -1753,7 +1753,7 @@ var DemoApi = (function () {
     /* ข้อความพร้อมส่งไลน์: เรียนร้านค้า … มีเอกสารที่ยังไม่ได้เซ็น N รายการ + ลิงก์ของแต่ละใบ */
     function invLink(i) { return APP_URL + '?inv=' + encodeURIComponent(i.id); }
     function listLink(list) { return APP_URL + '?inv=' + encodeURIComponent(list[0].id) + '&all=1'; }   // ลิงก์เดียวของทั้งร้าน → เปิดหน้ารายการเอกสาร
-    function invLine(i) { return (i.resetReason ? '⚠ ' : '') + 'INV ' + (i.invoiceNo || '-') + (i.resetReason ? ' (ข้อผิดพลาดจากสาขา ต้องเซ็นใหม่: ' + i.resetReason + ')' : '') + (i.docDate ? ' (วันที่ ' + i.docDate + (i.total ? ' ยอด ' + i.total + ' บาท' : '') + ')' : (i.total ? ' (ยอด ' + i.total + ' บาท)' : '')); }
+    function invLine(i) { return (i.resetReason ? '⚠ ' : '') + 'INV ' + (i.invoiceNo || '-') + (i.resetReason ? ' (ข้อผิดพลาดจากสาขา ต้องเซ็นใหม่: ' + i.resetReason + ')' : '') + (i.docDate ? ' (วันที่ ' + i.docDate + ')' : ''); }
     function shopMessage(list, name) {
       var NUM = ['1️⃣', '2️⃣', '3️⃣', '4️⃣', '5️⃣', '6️⃣', '7️⃣', '8️⃣', '9️⃣'];
       var head = 'สวัสดีครับ/ค่ะ 🙏\nเรียนร้านค้า ' + name + '\n';
