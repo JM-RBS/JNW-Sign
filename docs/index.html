@@ -1537,7 +1537,7 @@ var DemoApi = (function () {
       $('cpList').innerHTML = ''; islOpen(false);
       invs.forEach(function (i) { var r = upRow('INV ' + (i.invoiceNo || '-') + ' · ' + shopName(i.dealerName || i.customerCode)); rowOf[i.id] = r; $('cpList').appendChild(r); });
       function cpBar(step) {
-        var fin = st.done + st.err, total = invs.length, pct = total ? Math.round(fin * 100 / total) : 0, waiting = total - fin;
+        var fin = st.done + st.err, total = invs.length, waiting = total - fin, sum = 0; invs.forEach(function (x) { sum += parseFloat(rowOf[x.id].querySelector('.pbar > i').style.width) || 0; }); var pct = total ? Math.round(sum / total) : 0;
         $('cpBatch').innerHTML = '<div class="upr-top"><b>' + (step || (waiting ? 'กำลังดำเนินการ' : 'เสร็จสิ้น')) + '</b><span class="upr-st">เสร็จแล้ว ' + st.done + ' · รอ ' + waiting + (st.err ? ' · ผิดพลาด ' + st.err : '') + ' (ทั้งหมด ' + total + ' ใบ)</span></div><div class="pbar' + (waiting ? ' busy' : (st.done ? ' ok' : ' err')) + '"><i style="width:' + pct + '%"></i></div>';
         $('islBar').style.width = pct + '%'; $('islTx').textContent = (waiting ? 'กำลังยืนยัน ' : 'ยืนยันแล้ว ') + st.done + '/' + total + ' ใบ' + (st.err ? ' · ผิดพลาด ' + st.err : '');
         $('islIc').innerHTML = waiting ? '<span class="spin"></span>' : (st.err ? '⚠' : '✔'); $('island').classList.toggle('done', !waiting);
@@ -1859,7 +1859,7 @@ var DemoApi = (function () {
       $('island').classList.toggle('hidden', !away); if (away) $('island').classList.add('show'); else islOpen(false);
     }
     function upIslSync() {
-      var u = upIsl, fin = u.st.done + u.st.dup + u.st.err, total = u.total, pct = total ? Math.round(fin * 100 / total) : 0, waiting = total - fin;
+      var u = upIsl, fin = u.st.done + u.st.dup + u.st.err, total = u.total, waiting = total - fin, sum = 0; u.rows.forEach(function (r) { sum += parseFloat(r.querySelector('.pbar > i').style.width) || 0; }); var pct = total ? Math.round(sum / total) : 0;
       $('islBar').style.width = pct + '%'; $('islTx').textContent = (waiting || u.step ? 'กำลังอัปโหลด ' : 'อัปโหลดแล้ว ') + u.st.done + '/' + total + ' ไฟล์' + (u.st.dup ? ' · ซ้ำ ' + u.st.dup : '') + (u.st.err ? ' · ผิดพลาด ' + u.st.err : '');
       var busyNow = waiting > 0 || !!u.step; $('islIc').innerHTML = busyNow ? '<span class="spin"></span>' : (u.st.err && !u.st.done ? '⚠' : '✔'); $('island').classList.toggle('done', !busyNow);
       $('cpBatch').innerHTML = $('upBatch').innerHTML; $('cpList').innerHTML = ''; u.rows.forEach(function (r) { $('cpList').appendChild(r.cloneNode(true)); });
@@ -1905,11 +1905,6 @@ var DemoApi = (function () {
           st.err++; upSet(line, '❌', 'ไม่สำเร็จ', 100, 'err'); line.querySelector('.upr-msg').innerHTML = '<span style="color:var(--red)">' + esc(e.message) + '</span>';
         }
         upBatch(files.length, st);
-      }
-      if (newIds.length) {
-        var nl = upRow('ส่งอีเมลแจ้งร้านค้า'); $('uploadLog').prepend(nl); upIsl.rows = [nl].concat(rows); upIsl.step = 'email'; upSet(nl, '✉', 'กำลังส่งอีเมล…', 60, '', true); upBatch(files.length, Object.assign({ step: 'กำลังส่งอีเมลแจ้งร้านค้า' }, st));
-        try { var nr = await api('adminNotifyNew', token, newIds); upSet(nl, '✉', 'ส่งแล้ว', 100, 'ok'); nl.querySelector('.upr-msg').innerHTML = 'ส่งอีเมลแจ้งร้านค้าแล้ว <b>' + nr.sent + '</b> จาก ' + nr.shops + ' ร้าน' + (nr.sent < nr.shops ? ' (ร้านที่ไม่มีอีเมลในชีตจะไม่ได้รับ)' : ''); }
-        catch (e) { upSet(nl, '✉', 'ไม่สำเร็จ', 100, 'err'); nl.querySelector('.upr-msg').innerHTML = 'ส่งอีเมลแจ้งร้านไม่สำเร็จ — <span style="color:var(--red)">' + esc(e.message) + '</span>'; }
       }
       upBatch(files.length, st); var uu = upIsl; uu.step = ''; upIslSync();
       var keepIsl = st.err || st.dup;   // มีซ้ำ/ผิดพลาด → ค้างให้แตะดู · สำเร็จหมด → ยุบหายเอง
