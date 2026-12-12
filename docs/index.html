@@ -1756,13 +1756,13 @@ var DemoApi = (function () {
     function invLine(i) { return (i.resetReason ? '⚠ ' : '') + 'INV ' + (i.invoiceNo || '-') + (i.resetReason ? ' (ข้อผิดพลาดจากสาขา ต้องเซ็นใหม่: ' + i.resetReason + ')' : '') + (i.docDate ? ' (วันที่ ' + i.docDate + ')' : ''); }
     function shopMessage(list, name) {
       var NUM = ['1️⃣', '2️⃣', '3️⃣', '4️⃣', '5️⃣', '6️⃣', '7️⃣', '8️⃣', '9️⃣'];
-      var head = 'สวัสดีครับ/ค่ะ 🙏\nเรียนร้านค้า ' + name + '\n';
+      var head = 'สวัสดีครับ 🙏\nเรียนร้านค้า ' + name + '\n';
       var how = '\n📝 วิธีเซ็นง่าย ๆ\n1. กดลิงก์ด้านบน\n2. ใส่รหัส 4 ตัวท้ายของ USER SG\n3. เซ็นชื่อในช่อง “ผู้รับสินค้า/Receiver”\n4. กดยืนยัน ✅\n';
-      var foot = '\nขอบคุณมากครับ/ค่ะ 😊🙏\nJaymart MOBILE ' + BRANCH;
-      if (list.length === 1) return head + 'ทางสาขาขออนุญาตแจ้งว่า ตอนนี้มีเอกสารใบส่งของรอเซ็นรับทราบอยู่ 1 รายการนะครับ/คะ 📄\n\n' + invLine(list[0]) + '\n\n👉 รบกวนกดลิงก์นี้เพื่อเซ็นได้เลยครับ/ค่ะ\n' + invLink(list[0]) + '\n' + how + foot;
-      return head + 'ทางสาขาขออนุญาตแจ้งว่า ตอนนี้ยังมีเอกสารใบส่งของรอเซ็นรับทราบอยู่ ' + list.length + ' รายการนะครับ/คะ 📄\n\n' +
+      var foot = '\nขอบคุณมากครับ 😊🙏\nJaymart MOBILE ' + BRANCH;
+      if (list.length === 1) return head + 'ทางสาขาขออนุญาตแจ้งว่า ตอนนี้มีเอกสารใบส่งของรอเซ็นรับทราบอยู่ 1 รายการนะครับ 📄\n\n' + invLine(list[0]) + '\n\n👉 รบกวนกดลิงก์นี้เพื่อเซ็นได้เลยครับ\n' + invLink(list[0]) + '\n' + how + foot;
+      return head + 'ทางสาขาขออนุญาตแจ้งว่า ตอนนี้ยังมีเอกสารใบส่งของรอเซ็นรับทราบอยู่ ' + list.length + ' รายการนะครับ 📄\n\n' +
         list.map(function (i, k) { return (NUM[k] || (k + 1) + ')') + ' ' + invLine(i); }).join('\n') +
-        '\n\n👉 รบกวนกดลิงก์นี้ จะเห็นรายการทั้งหมดของร้านเลยครับ/ค่ะ\n' + listLink(list) + '\n' + how + '\nรบกวนเซ็นให้ครบทุกใบด้วยนะครับ/คะ 🙇' + foot;
+        '\n\n👉 รบกวนกดลิงก์นี้ จะเห็นรายการทั้งหมดของร้านเลยครับ\n' + listLink(list) + '\n' + how + '\nรบกวนเซ็นให้ครบทุกใบด้วยนะครับ 🙇' + foot;
     }
     async function copyShopPending(code) {
       if (!all.length) { busy(true); try { all = await api('adminListInvoices', token); } finally { busy(false); } }
