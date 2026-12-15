@@ -604,6 +604,7 @@
             <input type="file" id="file" accept="application/pdf" multiple class="hidden"></label>
           <div class="sigstat" id="upCtxBox"><div class="muted">ช่องที่ระบบเซ็นให้อัตโนมัติตอนอัปโหลด</div><div id="upCtx" class="muted"></div></div>
           <div id="upBatch" class="upr hidden" style="grid-column:1/-1;margin-bottom:6px"></div>
+          <div id="upCopy" class="hidden" style="grid-column:1/-1;margin-bottom:8px"></div>
           <div id="uploadLog" style="grid-column:1/-1;font-size:14px"></div>
         </div>
       </div>
@@ -1878,7 +1879,7 @@ var DemoApi = (function () {
       el.innerHTML = '<div class="upr-top"><b>' + (st.step || (fin < total ? 'กำลังอัปโหลด' : 'เสร็จสิ้น')) + '</b><span class="upr-st">' + fin + '/' + total + ' ไฟล์ · สำเร็จ ' + st.done + (st.dup ? ' · ซ้ำ ' + st.dup : '') + (st.err ? ' · ผิดพลาด ' + st.err : '') + '</span></div><div class="pbar' + (fin >= total && !st.step ? (st.done ? ' ok' : st.err ? ' err' : ' warn') : ' busy') + '"><i style="width:' + pct + '%"></i></div>';
     }
     async function uploadFiles(files) {
-      var dups = [], seen = {}, newIds = [], st = { done: 0, dup: 0, err: 0 }, rows = files.map(function (f) { return upRow(f.name); });
+      var dups = [], seen = {}, newIds = [], newInvs = [], st = { done: 0, dup: 0, err: 0 }, rows = files.map(function (f) { return upRow(f.name); });
       rows.slice().reverse().forEach(function (r) { $('uploadLog').prepend(r); });   // เรียงตามลำดับไฟล์ ใหม่อยู่บน
       upBatch(files.length, st);
       upIsl = { rows: rows, total: files.length, st: st, step: '' }; islOpen(false); $('island').classList.remove('done');
@@ -1905,7 +1906,7 @@ var DemoApi = (function () {
           var prepared = await PdfLogic.stamp(PDFLib, bytes, { manager: ctx.manager }, meta.anchors, ctx.today);
           upSet(line, '⏳', 'กำลังส่งเข้าระบบ…', 85, '', true);
           var r = await api('adminUpload', token, f.name, bytesToB64(bytes), bytesToB64(prepared), meta, ctx.today);
-          newIds.push(r.invoice.id); st.done++;
+          newIds.push(r.invoice.id); newInvs.push(r.invoice); st.done++;
           upSet(line, '✅', 'เสร็จแล้ว', 100, 'ok');
           line.querySelector('.upr-msg').innerHTML = '→ INV <b>' + esc(r.invoice.invoiceNo) + '</b> · ' +
             (r.dealerFound ? esc(r.invoice.dealerName) : '<span class="badge warn">ไม่พบ Customer Code ' + esc(r.invoice.customerCode) + ' ในคอลัมน์ C</span>');
@@ -1917,14 +1918,36 @@ var DemoApi = (function () {
       upBatch(files.length, st); var uu = upIsl; uu.step = ''; upIslSync();
       var keepIsl = st.err || st.dup;   // มีซ้ำ/ผิดพลาด → ค้างให้แตะดู · สำเร็จหมด → ยุบหายเอง
       setTimeout(function () { if (upIsl === uu && !keepIsl && !isIslOpen()) { $('island').classList.remove('show'); $('island').classList.add('hidden'); upIsl = null; } else if (upIsl === uu && keepIsl) { $('cpClose').textContent = 'ปิด'; $('cpClose').onclick = function () { islOpen(false); $('island').classList.add('hidden'); upIsl = null; $('cpClose').textContent = 'ย่อ'; }; } }, 2500);
+      upCopyShow(newInvs);
       await loadDocs();
       if (dups.length) alert('⚠ พบเอกสารซ้ำ ' + dups.length + ' ไฟล์ — ไม่ได้อัปโหลดเข้าระบบ\n\n' + dups.map(function (d) { return '• ' + d.file + '\n  INV ' + d.no + ': ' + d.why; }).join('\n'));
     }
-    $('file').onchange = function () { uploadFiles(Array.prototype.slice.call(this.files)); this.value = ''; };
+    /* หลังอัปโหลด: ข้อความพร้อมส่งไลน์ของแต่ละร้าน (เฉพาะใบที่เพิ่งอัปโหลดรอบนี้) — คัดลอกแยกร้าน หรือรวมทุกร้านได้เลย ไม่ต้องไปหน้าภาพรวม */
+    function upCopyHide() { var b = $('upCopy'); b.classList.add('hidden'); b.innerHTML = ''; }
+    function upCopyShow(invs) {
+      var box = $('upCopy'), groups = {}, order = [];
+      invs.forEach(function (i) { var k = i.customerCode || '-'; if (!groups[k]) { groups[k] = []; order.push(k); } groups[k].push(i); });
+      if (!order.length) { box.classList.add('hidden'); box.innerHTML = ''; return; }
+      var msgs = order.map(function (k) {
+        var l = groups[k].slice().sort(function (a, b) { return (a.invoiceNo || '') < (b.invoiceNo || '') ? -1 : 1; });
+        return { code: k, name: shopName(l[0].dealerName || k), n: l.length, text: shopMessage(l, shopName(l[0].dealerName || k)) };
+      });
+      box.innerHTML = '<div class="card" style="padding:12px 14px;border-left:4px solid var(--red)"><b>📋 ข้อความส่งร้านค้า (เฉพาะที่เพิ่งอัปโหลด)</b>' +
+        msgs.map(function (m, k) { return '<div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap"><span style="flex:1;min-width:150px">' + esc(m.name) + ' · <b>' + m.n + '</b> ใบ</span><button class="soft sm" data-k="' + k + '">คัดลอกข้อความ</button></div>'; }).join('') +
+        (msgs.length > 1 ? '<div style="margin-top:10px"><button class="sm" data-k="all">คัดลอกรวมทุกร้าน (' + msgs.length + ' ร้าน)</button></div>' : '') + '</div>';
+      box.classList.remove('hidden');
+      box.onclick = async function (e) {
+        var b = e.target.closest('button'); if (!b) return;
+        var t = b.dataset.k === 'all' ? msgs.map(function (m) { return '【 ' + m.name + ' 】\n' + m.text; }).join('\n\n━━━━━━━━━━\n\n') : msgs[+b.dataset.k].text;
+        await copy(t); toast(b.dataset.k === 'all' ? 'คัดลอกรวมทุกร้านแล้ว' : 'คัดลอกข้อความร้านนี้แล้ว — วางในไลน์ได้เลย');
+      };
+      if (msgs.length === 1) copy(msgs[0].text).then(function () { toast('คัดลอกข้อความให้แล้ว — วางในไลน์ได้เลย'); }).catch(function () {});
+    }
+    $('file').onchange = function () { upCopyHide(); uploadFiles(Array.prototype.slice.call(this.files)); this.value = ''; };
     var drop = $('drop');
     drop.ondragover = function (e) { e.preventDefault(); drop.classList.add('over'); };
     drop.ondragleave = function () { drop.classList.remove('over'); };
-    drop.ondrop = function (e) { e.preventDefault(); drop.classList.remove('over'); uploadFiles(Array.prototype.slice.call(e.dataTransfer.files)); };
+    drop.ondrop = function (e) { upCopyHide(); e.preventDefault(); drop.classList.remove('over'); uploadFiles(Array.prototype.slice.call(e.dataTransfer.files)); };
 
     /* ---------- พนักงาน (Manager) ---------- */
     async function loadUsers() {
