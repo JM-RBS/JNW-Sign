@@ -1754,15 +1754,25 @@ var DemoApi = (function () {
     /* ข้อความพร้อมส่งไลน์: เรียนร้านค้า … มีเอกสารที่ยังไม่ได้เซ็น N รายการ + ลิงก์ของแต่ละใบ */
     function invLink(i) { return APP_URL + '?inv=' + encodeURIComponent(i.id); }
     function listLink(list) { return APP_URL + '?inv=' + encodeURIComponent(list[0].id) + '&all=1'; }   // ลิงก์เดียวของทั้งร้าน → เปิดหน้ารายการเอกสาร
-    function invLine(i) { return (i.resetReason ? '⚠ ' : '') + 'INV ' + (i.invoiceNo || '-') + (i.resetReason ? ' (ข้อผิดพลาดจากสาขา ต้องเซ็นใหม่: ' + i.resetReason + ')' : '') + (i.docDate ? ' (วันที่ ' + i.docDate + ')' : ''); }
+    function ageTier(i) { var d = i.ageDays || 0; return d >= 3 ? 'late' : d >= 1 ? 'wait' : 'new'; }   // เกิน 3 วัน / ค้าง 1-2 วัน / เอกสารมาใหม่
+    function invLine(i) {
+      var d = i.ageDays || 0, t = ageTier(i);
+      var tag = t === 'late' ? '\n    ❗ ค้างเกิน ' + d + ' วันแล้ว รบกวนเซ็นด่วนครับ' : t === 'wait' ? '\n    ⏳ ค้างเซ็น ' + d + ' วัน' : '\n    🆕 เอกสารมาใหม่';
+      return (i.resetReason ? '⚠ ' : '') + 'INV ' + (i.invoiceNo || '-') + (i.resetReason ? ' (ข้อผิดพลาดจากสาขา ต้องเซ็นใหม่: ' + i.resetReason + ')' : '') + (i.docDate ? ' (วันที่ ' + i.docDate + ')' : '') + tag;
+    }
     function shopMessage(list, name) {
-      var NUM = ['1️⃣', '2️⃣', '3️⃣', '4️⃣', '5️⃣', '6️⃣', '7️⃣', '8️⃣', '9️⃣'];
+      var NUM = ['1️⃣', '2️⃣', '3️⃣', '4️⃣', '5️⃣', '6️⃣', '7️⃣', '8️⃣', '9️⃣'], n = list.length;
+      list = list.slice().sort(function (a, b) { return (b.ageDays || 0) - (a.ageDays || 0) || ((a.invoiceNo || '') < (b.invoiceNo || '') ? -1 : 1); });   // ค้างนานสุดขึ้นก่อน
+      var late = list.filter(function (i) { return ageTier(i) === 'late'; }).length, wait = list.filter(function (i) { return ageTier(i) === 'wait'; }).length;
       var head = 'สวัสดีครับ 🙏\nเรียนร้านค้า ' + name + '\n';
       var how = '\n📝 วิธีเซ็นง่าย ๆ\n1. กดลิงก์ด้านบน\n2. ใส่รหัส 4 ตัวท้ายของ USER SG\n3. เซ็นชื่อในช่อง “ผู้รับสินค้า/Receiver”\n4. กดยืนยัน ✅\n\n📧 หมายเหตุ: ถ้าขอรหัส OTP ครั้งแรก หรือรอรับเอกสาร แล้วไม่เจออีเมล รบกวนตรวจสอบในกล่อง “จดหมายขยะ/สแปม” ด้วยนะครับ และกด “ไม่ใช่สแปม” ให้ด้วย เพราะต้นฉบับเอกสารจะถูกส่งเข้าอีเมลของร้านทุกครั้งครับ\n';
       var foot = '\nขอบคุณมากครับ 😊🙏\nJaymart MOBILE ' + BRANCH;
-      if (list.length === 1) return head + 'ทางสาขาขออนุญาตแจ้งว่า ตอนนี้มีเอกสารใบส่งของรอเซ็นรับทราบอยู่ 1 รายการนะครับ 📄\n\n' + invLine(list[0]) + '\n\n👉 รบกวนกดลิงก์นี้เพื่อเซ็นได้เลยครับ\n' + invLink(list[0]) + '\n' + how + foot;
-      return head + 'ทางสาขาขออนุญาตแจ้งว่า ตอนนี้ยังมีเอกสารใบส่งของรอเซ็นรับทราบอยู่ ' + list.length + ' รายการนะครับ 📄\n\n' +
-        list.map(function (i, k) { return (NUM[k] || (k + 1) + ')') + ' ' + invLine(i); }).join('\n') +
+      var intro = late
+        ? '❗ ทางสาขาขออนุญาตแจ้งเตือนครับ ตอนนี้มีเอกสารใบส่งของค้างเซ็นรับทราบเกิน 3 วันแล้ว ' + late + ' รายการ' + (n > late ? ' (จากทั้งหมด ' + n + ' รายการ)' : '') + ' รบกวนเซ็นด่วนนะครับ 🙏'
+        : wait ? 'ทางสาขาขออนุญาตแจ้งว่า ตอนนี้ยังมีเอกสารใบส่งของค้างรอเซ็นรับทราบอยู่ ' + n + ' รายการนะครับ ⏳'
+        : 'ทางสาขาขออนุญาตแจ้งว่า มีเอกสารใบส่งของใหม่ ' + n + ' รายการ รอเซ็นรับทราบนะครับ 🆕📄';
+      if (n === 1) return head + intro + '\n\n' + invLine(list[0]) + '\n\n👉 รบกวนกดลิงก์นี้เพื่อเซ็นได้เลยครับ\n' + invLink(list[0]) + '\n' + how + foot;
+      return head + intro + '\n\n' + list.map(function (i, k) { return (NUM[k] || (k + 1) + ')') + ' ' + invLine(i); }).join('\n') +
         '\n\n👉 รบกวนกดลิงก์นี้ จะเห็นรายการทั้งหมดของร้านเลยครับ\n' + listLink(list) + '\n' + how + '\nรบกวนเซ็นให้ครบทุกใบด้วยนะครับ 🙇' + foot;
     }
     async function copyShopPending(code) {
