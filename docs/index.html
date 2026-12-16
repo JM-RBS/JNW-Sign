@@ -577,18 +577,54 @@
   @keyframes rgIn { from { opacity:0; transform:translateY(14px); filter:blur(4px); } to { opacity:1; transform:none; filter:none; } }
   :is(#dealerApp,#staffApp) .card, :is(#dealerApp,#staffApp) .modal { animation:rgIn 280ms cubic-bezier(.22,1,.36,1) both; }
   @media (prefers-reduced-motion:reduce) { #staffApp .stg-row, :is(#dealerApp,#staffApp) .card, :is(#dealerApp,#staffApp) .modal { animation:none; } }
-  /* แถบบน: ไม่ตัดบรรทัด — ชื่อสาขาย่อด้วย … ปุ่มอยู่ขวาสุดเสมอ · ปุ่มบนแถบมีขอบให้เห็นบนกระจกขาว */
-  :is(#dealerApp,#staffApp) .topbar { flex-wrap:nowrap; gap:8px; }
-  :is(#dealerApp,#staffApp) .topbar .brand .br { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  :is(#dealerApp,#staffApp) .topbar button.light { border:1px solid var(--line); box-shadow:var(--btn-float); }
-  :is(#dealerApp,#staffApp) #btnLogout, :is(#dealerApp,#staffApp) #sBtnLogout { color:var(--brand-text); border-color:var(--line-red); }
+  /* AppBar: หัวแอปแถวเดียว ย้อนกลับ(เบา) · โลโก้ Jaymart Mobile · เส้นคั่น · ชื่อสาขา … ออกจากระบบ(ปุ่มรอง) */
+  :is(#dealerApp,#staffApp) .topbar { display:flex; align-items:center; flex-wrap:nowrap; gap:12px; min-height:64px; padding:8px 10px 8px 8px; background:var(--surface-raised); -webkit-backdrop-filter:none; backdrop-filter:none; border:1px solid var(--line); border-radius:24px; box-shadow:var(--card-shadow); }
+  :is(#dealerApp,#staffApp) .topbar .spacer { flex:1; }
+  :is(#dealerApp,#staffApp) .topbar #brand, :is(#dealerApp,#staffApp) .topbar #sbrand { min-width:0; flex:0 1 auto; }
+  :is(#dealerApp,#staffApp) .topbar .brand { display:flex; align-items:center; gap:12px; min-width:0; max-width:100%; padding:0; background:none; border:0; box-shadow:none; }
+  :is(#dealerApp,#staffApp) .topbar .brand .jmlogo { height:26px; width:auto; flex:none; display:block; }
+  :is(#dealerApp,#staffApp) .topbar .brand .sep { flex:none; width:1px; height:28px; background:var(--line); }
+  :is(#dealerApp,#staffApp) .topbar .brand .br { display:inline-flex; align-items:center; gap:6px; min-width:0; color:var(--ink); font-size:15px; font-weight:500; }
+  :is(#dealerApp,#staffApp) .topbar .brand .br svg { flex:none; width:18px; height:18px; color:var(--brand); }
+  :is(#dealerApp,#staffApp) .topbar .brand .br span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  :is(#dealerApp,#staffApp) button.back { flex:none; min-height:44px; padding:0 12px 0 8px; gap:4px; background:transparent !important; box-shadow:none !important; border:0 !important; color:var(--ink-muted); font-weight:500; font-size:14px; -webkit-backdrop-filter:none; backdrop-filter:none; }
+  :is(#dealerApp,#staffApp) button.back::before { display:none; }
+  :is(#dealerApp,#staffApp) button.back:hover { background:var(--surface) !important; color:var(--ink); }
+  :is(#dealerApp,#staffApp) button.out, :is(#dealerApp,#staffApp) #sBtnLogout { flex:none; min-height:44px; padding:0 16px 0 12px; gap:6px; background:var(--surface-raised) !important; color:var(--ink); border:1px solid var(--line) !important; box-shadow:none !important; font-weight:500; font-size:14px; }
+  :is(#dealerApp,#staffApp) button.out::before { display:none; }
+  :is(#dealerApp,#staffApp) button.out:hover, :is(#dealerApp,#staffApp) #sBtnLogout:hover { border-color:var(--line-red) !important; color:var(--brand-text); background:var(--brand-soft) !important; }
+  @media (max-width:640px) {
+    :is(#dealerApp,#staffApp) .topbar { flex-wrap:wrap; row-gap:4px; padding:6px 6px 10px; }
+    :is(#dealerApp,#staffApp) .topbar .brand { flex-wrap:wrap; row-gap:4px; }
+    :is(#dealerApp,#staffApp) .topbar .brand .sep { display:none; }
+    :is(#dealerApp,#staffApp) .topbar .brand .jmlogo { height:22px; }
+    :is(#dealerApp,#staffApp) .topbar .brand .br { flex-basis:100%; font-size:14px; padding-left:4px; }
+    :is(#dealerApp,#staffApp) button.back.has-ico, :is(#dealerApp,#staffApp) #goDealer, :is(#dealerApp,#staffApp) button.out { padding:0; width:44px; justify-content:center; }
+    :is(#dealerApp,#staffApp) button .txt { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+  }
+  /* ร้านค้า: คอลัมน์แคบ (≤520px) ใช้ผังมือถือเสมอ — ชื่อสาขาลงบรรทัดสอง ปุ่มเหลือไอคอน */
+  #dealerApp .topbar { flex-wrap:wrap; row-gap:4px; padding:6px 6px 10px; }
+  #dealerApp .topbar .brand { flex-wrap:wrap; row-gap:4px; }
+  #dealerApp .topbar .brand .sep { display:none; }
+  #dealerApp .topbar .brand .jmlogo { height:22px; }
+  #dealerApp .topbar .brand .br { flex-basis:100%; font-size:14px; padding-left:4px; }
+  #dealerApp button.back.has-ico, #dealerApp #goDealer, #dealerApp button.out { padding:0; width:44px; justify-content:center; }
+  #dealerApp button .txt { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+  @media (prefers-reduced-motion:reduce) { :is(#dealerApp,#staffApp) button.back, :is(#dealerApp,#staffApp) button.out { transition:none; } }
+  /* StatTabs: การ์ดที่เลือก = พื้นอ่อนของโทน + ขอบโทน ตัวเลขสีโทน ป้ายสี ink (ห้ามตัวขาวบนพื้นอ่อน) */
+  #staffApp .tile .n { font-variant-numeric:tabular-nums; }
+  #staffApp .tile.active { background:var(--t) !important; border:1.5px solid var(--c) !important; box-shadow:none !important; }
+  #staffApp .tile.active .n { color:var(--c) !important; } #staffApp .tile.active .l { color:var(--ink) !important; }
+  #staffApp .tile.active .ico { background:#fff !important; color:var(--c) !important; transform:scale(1.06) rotate(-4deg); }
+  #staffApp .tile .ico { transition:transform 520ms cubic-bezier(.34,1.56,.64,1), background 160ms; }
+  @media (prefers-reduced-motion:reduce) { #staffApp .tile.active .ico { transform:none; } }
 </style>
 
 </head>
 <body>
 <div id="dealerApp">
   <div class="wrap">
-    <div class="topbar"><div id="brand"></div><span class="spacer"></span><button id="goStaff" class="light sm">พนักงาน ›</button><button id="btnLogout" class="light sm hidden">ออกจากระบบ</button></div>
+    <div class="topbar"><div id="brand"></div><span class="spacer"></span><button id="goStaff" class="back">พนักงาน<svg viewBox="0 0 24 24" aria-hidden="true" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></button><button id="btnLogout" class="out hidden"><svg viewBox="0 0 24 24" aria-hidden="true" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h3M16 8l4 4-4 4M20 12H9"/></svg><span class="txt">ออกจากระบบ</span></button></div>
 
     <div id="demoBar" class="banner yellow hidden" style="margin-top:14px;font-size:13px">🧪 <b>โหมดทดลอง</b> — เอกสารและข้อมูลสมมติทั้งหมด ไม่บันทึกจริง ไม่ส่งอีเมลจริง · รหัส OTP ตอนแก้อีเมลคือ <b>123456</b>
       <button id="demoComplete" class="light sm hidden" style="margin-top:8px">จำลอง: พนักงานกดยืนยันเสร็จสมบูรณ์</button></div>
@@ -693,7 +729,7 @@
 <div id="staffApp" class="hidden">
   <!-- เข้าระบบ / ลงทะเบียน -->
   <div id="vGate" class="wrap">
-    <div class="topbar"><div id="sbrand"></div><span class="spacer"></span><button id="goDealer" class="light sm">← สำหรับร้านค้า</button></div>
+    <div class="topbar"><button id="goDealer" class="back"><svg viewBox="0 0 24 24" aria-hidden="true" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg><span class="txt">สำหรับร้านค้า</span></button><div id="sbrand"></div><span class="spacer"></span></div>
     <section id="sLogin" class="center-page">
       <h1 class="title" style="margin-top:22px">หลังบ้าน</h1>
       <div class="sub">ระบบเซ็นรับทราบใบส่งของ · สำหรับ<b>พนักงาน</b></div>
@@ -919,7 +955,7 @@
     }
   }
   function brandBar(branch) {
-    return '<div class="brand"><img class="jmlogo" src="jaymart-logo.png" alt="Jaymart" width="120" height="23"><span class="mb">MOBILE</span><span class="br">' + esc(branch) + '</span></div>';
+    return '<div class="brand"><img class="jmlogo" src="jaymart-mobile-logo.png" alt="Jaymart Mobile" width="140" height="27"><span class="sep"></span><span class="br" title="' + esc(branch) + '"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg><span>' + esc(branch) + '</span></span></div>';
   }
 
   /** กรอบเซ็นลายมือ */
