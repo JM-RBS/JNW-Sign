@@ -577,6 +577,11 @@
   @keyframes rgIn { from { opacity:0; transform:translateY(14px); filter:blur(4px); } to { opacity:1; transform:none; filter:none; } }
   :is(#dealerApp,#staffApp) .card, :is(#dealerApp,#staffApp) .modal { animation:rgIn 280ms cubic-bezier(.22,1,.36,1) both; }
   @media (prefers-reduced-motion:reduce) { #staffApp .stg-row, :is(#dealerApp,#staffApp) .card, :is(#dealerApp,#staffApp) .modal { animation:none; } }
+  /* แถบบน: ไม่ตัดบรรทัด — ชื่อสาขาย่อด้วย … ปุ่มอยู่ขวาสุดเสมอ · ปุ่มบนแถบมีขอบให้เห็นบนกระจกขาว */
+  :is(#dealerApp,#staffApp) .topbar { flex-wrap:nowrap; gap:8px; }
+  :is(#dealerApp,#staffApp) .topbar .brand .br { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  :is(#dealerApp,#staffApp) .topbar button.light { border:1px solid var(--line); box-shadow:var(--btn-float); }
+  :is(#dealerApp,#staffApp) #btnLogout, :is(#dealerApp,#staffApp) #sBtnLogout { color:var(--brand-text); border-color:var(--line-red); }
 </style>
 
 </head>
