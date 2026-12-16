@@ -526,7 +526,7 @@
         <input id="pin" class="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="one-time-code" placeholder="• • • •">
       </div>
       <div id="stOtp" class="hidden">
-        <div id="otpConfirm" class="hidden"><div class="cf-lead">ตรวจสอบข้อมูลติดต่อของร้าน<br>ถูกต้องแล้วกดขอรหัส OTP ได้เลย</div>
+        <div id="otpConfirm" class="hidden"><div class="cf-lead">ตรวจสอบข้อมูลติดต่อของร้าน<br>ถ้าถูกต้องกด “ถูกต้อง” แล้วระบบจะส่งรหัส OTP ไปที่อีเมล</div>
           <div id="cInfo"></div>
           <div id="cEditWrap" class="hidden">
             <div class="fld"><label for="mPhone">เบอร์โทร</label><input id="mPhone" type="tel" inputmode="tel" maxlength="12" autocomplete="tel"></div>
@@ -1082,14 +1082,14 @@ var DemoApi = (function () {
     function setEdit(on) {
       cEditing = on; $('cEditWrap').classList.toggle('hidden', !on); $('cInfo').classList.toggle('hidden', on); $('cEdit').classList.toggle('hidden', on);
       if (on && cData) { $('mPhone').value = fmtPhone(cData.phone); $('mEmail').value = cData.email || ''; $('mPhone').placeholder = '0812345678'; $('mEmail').placeholder = 'example@email.com'; }
-      if (step === 'confirm') $('btnVerify').textContent = on ? 'ส่งรหัส OTP' : 'ถูกต้อง — ขอรหัส OTP';
+      if (step === 'confirm') $('btnVerify').textContent = on ? 'ยืนยัน' : 'ถูกต้อง';
       if (on) setTimeout(function () { $(cData && !cData.phone ? 'mPhone' : 'mEmail').focus(); }, 50);
     }
     function fmtPhone(p) { p = String(p || '').replace(/\D/g, ''); return p.length === 10 ? p.slice(0, 3) + '-' + p.slice(3, 6) + '-' + p.slice(6) : p.length === 9 ? p.slice(0, 2) + '-' + p.slice(2, 5) + '-' + p.slice(5) : p; }
     function setStep(s, d) {
       step = s; $('stPin').classList.toggle('hidden', s !== 'pin'); $('stOtp').classList.toggle('hidden', s === 'pin');
       $('otpConfirm').classList.toggle('hidden', s !== 'confirm'); $('otpEnter').classList.toggle('hidden', s !== 'otp');
-      $('btnVerify').textContent = s === 'pin' ? 'ตรวจสอบรหัส' : s === 'confirm' ? 'ถูกต้อง — ขอรหัส OTP' : 'ยืนยัน OTP';
+      $('btnVerify').textContent = s === 'pin' ? 'ตรวจสอบรหัส' : s === 'confirm' ? 'ถูกต้อง' : 'ยืนยัน OTP';
       $('mErr').classList.add('hidden');
       if (s === 'confirm') {
         cData = d;
