@@ -477,6 +477,7 @@
   #dealerApp button.grey { color:#4b5058; }
   #dealerApp button.soft { background:rgba(255,226,230,.7); color:var(--red); box-shadow:inset 0 1px 0 rgba(255,255,255,.8); }
   #dealerApp button:active { transform:scale(.97); }
+  #dealerApp input[type=checkbox] { accent-color:#1fa84f; width:24px; height:24px; }
   /* ปุ่มที่ยังกดไม่ได้ = เทาล้วนชัด ๆ (ไม่ใช่แดงจาง) · ปุ่มที่กดได้ = แดงสดเต็ม */
   #dealerApp button:disabled, #dealerApp button.light:disabled, #dealerApp button.soft:disabled { background:#e6e8ec; color:#9aa1ab; border:1px solid #dcdfe4; box-shadow:none; filter:none; opacity:1; cursor:not-allowed; -webkit-backdrop-filter:none; backdrop-filter:none; }
   /* ช่องกรอก */
@@ -551,8 +552,8 @@
         <div class="muted">ลายเซ็นจะถูกวางในช่อง “ผู้รับสินค้า/Receiver” ทุกหน้าของเอกสาร</div>
         <canvas id="sig" class="sigbox" style="margin-top:10px"></canvas>
         <div class="row" style="margin-top:10px"><button class="light sm" id="btnClear">ล้างลายเซ็น</button></div>
-        <label class="row chk" style="margin-top:14px"><input type="checkbox" id="agree"> ข้าพเจ้ารับทราบและยืนยันความถูกต้องของเอกสารฉบับนี้</label>
         <button id="btnSign" class="block" style="margin-top:14px" disabled>ยืนยันการลงนาม</button>
+        <div class="muted" style="text-align:center;margin-top:8px">กดแล้วจะเปิดหน้าตรวจทานให้ยืนยันอีกครั้งก่อนส่ง</div>
         <div id="signErr" class="err"></div>
       </div>
       <div id="signedArea" class="hidden" style="margin-top:14px">
@@ -1249,7 +1250,7 @@ var DemoApi = (function () {
         $('signedArea').classList.toggle('hidden', !signed);
         var cp = PdfLogic.customerPages(current.pageLabels);
         await renderPdf(current.bytes, $('pdfView'), cp);
-        if (!signed) { $('agree').checked = false; pad = new SigPad($('sig'), update); $('btnClear').onclick = function () { pad.clear(); }; }
+        if (!signed) { pad = new SigPad($('sig'), update); $('btnClear').onclick = function () { pad.clear(); }; }
       } catch (e) { toast(e.message); await loadList(); } finally { busy(false); }
     }
     var rvDismissed = false;
@@ -1265,7 +1266,7 @@ var DemoApi = (function () {
         : st === 'REVIEW' ? '✍ ลงนามเมื่อ ' + esc(fmtTime(inv.signedAt)) + ' — <a href="#" id="lnkReview"><b>กดเพื่อตรวจทานและยืนยันเสร็จสมบูรณ์</b></a>' : '';
       var lk = $('lnkReview'); if (lk) lk.onclick = function (e) { e.preventDefault(); rvDismissed = false; showReview(true); };
       $('demoComplete').classList.toggle('hidden', !(window.__DEMO && st === 'WAITING'));
-      $('rvEmail').textContent = inv.emailTo || email || '-'; $('rvAgree').checked = false; $('btnConfirm').disabled = true;
+      $('rvEmail').textContent = inv.emailTo || email || '-'; $('rvAgree').checked = true; $('btnConfirm').disabled = false;
       $('editEmail').classList.add('hidden'); $('chgOtpRow').classList.add('hidden'); $('chgErr').textContent = ''; $('cfErr').textContent = '';
       $('emailInfo').textContent = st === 'NEW' ? '' : (st === 'REVIEW' || st === 'WAITING') ? 'ยังไม่ได้ส่งอีเมล — เมื่อพนักงานยืนยันเสร็จสมบูรณ์ ระบบจะส่งต้นฉบับลูกค้าไปที่ ' + (inv.emailTo || email || '-') : (inv.emailStatus === 'SENT' ? 'ส่งต้นฉบับลูกค้าไปที่ ' + (inv.emailTo || email) + ' แล้ว (ดูย้อนหลังได้เฉพาะหน้า “ต้นฉบับลูกค้า” เท่านั้น)' : 'ยังไม่ได้ส่งอีเมล — ' + (inv.emailStatus || ''));
     }
@@ -1287,7 +1288,7 @@ var DemoApi = (function () {
       try { var cf = await api('dealerConfirm', token, current.invoice.id, true); toast('ยืนยันเรียบร้อย — รอพนักงานตรวจสอบ (ต้นฉบับลูกค้าจะส่งเข้าอีเมลหลังพนักงานยืนยันเสร็จสมบูรณ์)'); await openDoc(current.invoice.id); }
       catch (e) { $('cfErr').textContent = e.message; } finally { busy(false); }
     };
-    function update() { $('btnSign').disabled = !(pad && !pad.isEmpty() && $('agree').checked); }
+    function update() { $('btnSign').disabled = !(pad && !pad.isEmpty()); }
     async function doSign() {
       $('signErr').textContent = '';
       if (!current.anchors.length) { $('signErr').textContent = 'ไม่พบตำแหน่งช่องเซ็นในเอกสาร กรุณาติดต่อเจ้าหน้าที่'; return; }
@@ -1301,7 +1302,6 @@ var DemoApi = (function () {
         rvDismissed = false; await openDoc(current.invoice.id);
       } catch (e) { $('signErr').textContent = e.message; update(); } finally { busy(false); }
     }
-    $('agree').onchange = update;
     $('btnSign').onclick = doSign;
     $('btnBack').onclick = loadList;
     $('btnDownload').onclick = function () { downloadBytes(current.bytes, 'INV_' + (current.invoice.invoiceNo || current.invoice.id) + '_ต้นฉบับลูกค้า.pdf'); };
