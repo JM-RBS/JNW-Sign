@@ -577,40 +577,74 @@
   @keyframes rgIn { from { opacity:0; transform:translateY(14px); filter:blur(4px); } to { opacity:1; transform:none; filter:none; } }
   :is(#dealerApp,#staffApp) .card, :is(#dealerApp,#staffApp) .modal { animation:rgIn 280ms cubic-bezier(.22,1,.36,1) both; }
   @media (prefers-reduced-motion:reduce) { #staffApp .stg-row, :is(#dealerApp,#staffApp) .card, :is(#dealerApp,#staffApp) .modal { animation:none; } }
-  /* AppBar: หัวแอปแถวเดียว ย้อนกลับ(เบา) · โลโก้ Jaymart Mobile · เส้นคั่น · ชื่อสาขา … ออกจากระบบ(ปุ่มรอง) */
-  :is(#dealerApp,#staffApp) .topbar { display:flex; align-items:center; flex-wrap:nowrap; gap:12px; min-height:64px; padding:8px 10px 8px 8px; background:var(--surface-raised); -webkit-backdrop-filter:none; backdrop-filter:none; border:1px solid var(--line); border-radius:24px; box-shadow:var(--card-shadow); }
-  :is(#dealerApp,#staffApp) .topbar .spacer { flex:1; }
-  :is(#dealerApp,#staffApp) .topbar #brand, :is(#dealerApp,#staffApp) .topbar #sbrand { min-width:0; flex:0 1 auto; }
-  :is(#dealerApp,#staffApp) .topbar .brand { display:flex; align-items:center; gap:12px; min-width:0; max-width:100%; padding:0; background:none; border:0; box-shadow:none; }
-  :is(#dealerApp,#staffApp) .topbar .brand .jmlogo { height:26px; width:auto; flex:none; display:block; }
-  :is(#dealerApp,#staffApp) .topbar .brand .sep { flex:none; width:1px; height:28px; background:var(--line); }
-  :is(#dealerApp,#staffApp) .topbar .brand .br { display:inline-flex; align-items:center; gap:6px; min-width:0; color:var(--ink); font-size:15px; font-weight:500; }
-  :is(#dealerApp,#staffApp) .topbar .brand .br svg { flex:none; width:18px; height:18px; color:var(--brand); }
-  :is(#dealerApp,#staffApp) .topbar .brand .br span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  :is(#dealerApp,#staffApp) button.back { flex:none; min-height:44px; padding:0 12px 0 8px; gap:4px; background:transparent !important; box-shadow:none !important; border:0 !important; color:var(--ink-muted); font-weight:500; font-size:14px; -webkit-backdrop-filter:none; backdrop-filter:none; }
-  :is(#dealerApp,#staffApp) button.back::before { display:none; }
-  :is(#dealerApp,#staffApp) button.back:hover { background:var(--surface) !important; color:var(--ink); }
-  :is(#dealerApp,#staffApp) button.out, :is(#dealerApp,#staffApp) #sBtnLogout { flex:none; min-height:44px; padding:0 16px 0 12px; gap:6px; background:var(--surface-raised) !important; color:var(--ink); border:1px solid var(--line) !important; box-shadow:none !important; font-weight:500; font-size:14px; }
-  :is(#dealerApp,#staffApp) button.out::before { display:none; }
-  :is(#dealerApp,#staffApp) button.out:hover, :is(#dealerApp,#staffApp) #sBtnLogout:hover { border-color:var(--line-red) !important; color:var(--brand-text); background:var(--brand-soft) !important; }
-  @media (max-width:640px) {
-    :is(#dealerApp,#staffApp) .topbar { flex-wrap:wrap; row-gap:4px; padding:6px 6px 10px; }
-    :is(#dealerApp,#staffApp) .topbar .brand { flex-wrap:wrap; row-gap:4px; }
-    :is(#dealerApp,#staffApp) .topbar .brand .sep { display:none; }
-    :is(#dealerApp,#staffApp) .topbar .brand .jmlogo { height:22px; }
-    :is(#dealerApp,#staffApp) .topbar .brand .br { flex-basis:100%; font-size:14px; padding-left:4px; }
-    :is(#dealerApp,#staffApp) button.back.has-ico, :is(#dealerApp,#staffApp) #goDealer, :is(#dealerApp,#staffApp) button.out { padding:0; width:44px; justify-content:center; }
-    :is(#dealerApp,#staffApp) button .txt { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+  /* AppBar — ตาม Jaymart UX/UI (css/red-glass.css .rg-appbar): แคปซูลขาวแถวเดียว [ย้อนกลับ · โลโก้ | สาขา] แล้วปุ่มทางขวาลอยแยกนอกแคปซูล
+     ย่อตามความกว้างของกล่อง (container query) ไม่ใช่บังคับผังมือถือ: ≤900 ปุ่มขวาเหลือไอคอน · ≤600 ย่อโลโก้/ปุ่มย้อนกลับ · ≤420 ชื่อสาขาลงบรรทัดสอง */
+  :is(#dealerApp,#staffApp) { --ease-spring:cubic-bezier(.34,1.56,.64,1); --ease-out:cubic-bezier(.22,1,.36,1); --radius-sm:10px; --radius-md:16px; --radius-lg:24px; --radius-pill:999px; }
+  :is(#dealerApp,#staffApp) .rg-appbar { container-type:inline-size; display:flex; align-items:center; gap:12px; }
+  :is(#dealerApp,#staffApp) .rg-appbar__in { flex:0 1 auto; min-width:0; display:inline-flex; flex-wrap:nowrap; align-items:center; gap:4px 14px; min-height:64px; padding:8px 24px 8px 8px; background:var(--surface-raised); border:1px solid var(--line); border-radius:var(--radius-pill); box-shadow:0 1px 2px rgba(0,0,0,.04),0 10px 24px -14px rgba(0,0,0,.22); }
+  :is(#dealerApp,#staffApp) .rg-appbar__in #brand, :is(#dealerApp,#staffApp) .rg-appbar__in #sbrand, :is(#dealerApp,#staffApp) .rg-appbar__in .brand { display:contents; }
+  :is(#dealerApp,#staffApp) .rg-appbar__in .brand .jmlogo { flex:none; display:block; height:28px; width:auto; margin-left:4px; }
+  :is(#dealerApp,#staffApp) .rg-appbar__in .brand .sep { flex:none; width:1px; height:30px; background:var(--line); }
+  :is(#dealerApp,#staffApp) .rg-appbar__in .brand .br { display:inline-flex; align-items:center; gap:8px; min-width:0; padding:0; border:0; color:var(--ink); font-size:16px; font-weight:500; }
+  :is(#dealerApp,#staffApp) .rg-appbar__in .brand .br svg { flex:none; width:20px; height:20px; color:var(--brand); }
+  :is(#dealerApp,#staffApp) .rg-appbar__in .brand .br span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  :is(#dealerApp,#staffApp) .rg-appbar__actions { margin-left:auto; flex:none; display:flex; align-items:center; gap:8px; }
+  :is(#dealerApp,#staffApp) button.rg-appbar__back { flex:none; display:inline-flex; align-items:center; gap:4px; min-height:44px; padding:0 12px 0 8px; border:0 !important; border-radius:var(--radius-pill); background:transparent !important; box-shadow:none !important; color:var(--ink-muted); font-family:inherit; font-size:15px; font-weight:500; -webkit-backdrop-filter:none; backdrop-filter:none; transition:background-color .16s var(--ease-out),color .16s,transform .16s var(--ease-out); }
+  :is(#dealerApp,#staffApp) button.rg-appbar__back:hover { background:var(--surface) !important; color:var(--ink); }
+  :is(#dealerApp,#staffApp) button.rg-appbar__out { flex:none; display:inline-flex; align-items:center; gap:6px; min-height:48px; padding:0 20px 0 16px; border:1.5px solid var(--brand) !important; border-radius:var(--radius-pill); background:var(--surface-raised) !important; color:var(--brand); font-family:inherit; font-size:15px; font-weight:600; box-shadow:0 1px 2px rgba(0,0,0,.04),0 10px 24px -14px rgba(0,0,0,.22) !important; -webkit-backdrop-filter:none; backdrop-filter:none; transition:background-color .16s var(--ease-out),border-color .16s,color .16s,transform .16s var(--ease-out); }
+  :is(#dealerApp,#staffApp) button.rg-appbar__out:hover { background:var(--brand-soft) !important; color:var(--brand-pressed); border-color:var(--brand-pressed) !important; }
+  /* ปุ่ม "พนักงาน" = ปุ่มรอง พื้นขาวกรอบบาง (ไม่ใช่ปุ่มแดง เพราะหน้านี้มีไว้ให้ร้านค้า) */
+  :is(#dealerApp,#staffApp) button.rg-appbar__out.is-quiet { border:1px solid var(--line) !important; color:var(--ink); font-weight:500; padding:0 12px 0 20px; }
+  :is(#dealerApp,#staffApp) button.rg-appbar__out.is-quiet:hover { border-color:var(--line-red) !important; color:var(--brand-text); }
+  :is(#dealerApp,#staffApp) button.rg-appbar__back::before, :is(#dealerApp,#staffApp) button.rg-appbar__out::before { display:none; }
+  :is(#dealerApp,#staffApp) button.rg-appbar__back:not(:disabled):active, :is(#dealerApp,#staffApp) button.rg-appbar__out:not(:disabled):active { transform:scale(.96); }
+  :is(#dealerApp,#staffApp) .rg-appbar svg { flex:none; width:20px; height:20px; }
+  @container (max-width:900px) {
+    :is(#dealerApp,#staffApp) button.rg-appbar__out { padding:0; width:48px; justify-content:center; }
+    :is(#dealerApp,#staffApp) button.rg-appbar__out .txt { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+    :is(#dealerApp,#staffApp) button.rg-appbar__out.is-quiet { width:auto; padding:0 12px 0 16px; }
+    :is(#dealerApp,#staffApp) button.rg-appbar__out.is-quiet .txt { position:static; width:auto; height:auto; overflow:visible; clip:auto; }
   }
-  /* ร้านค้า: คอลัมน์แคบ (≤520px) ใช้ผังมือถือเสมอ — ชื่อสาขาลงบรรทัดสอง ปุ่มเหลือไอคอน */
-  #dealerApp .topbar { flex-wrap:wrap; row-gap:4px; padding:6px 6px 10px; }
-  #dealerApp .topbar .brand { flex-wrap:wrap; row-gap:4px; }
-  #dealerApp .topbar .brand .sep { display:none; }
-  #dealerApp .topbar .brand .jmlogo { height:22px; }
-  #dealerApp .topbar .brand .br { flex-basis:100%; font-size:14px; padding-left:4px; }
-  #dealerApp button.back.has-ico, #dealerApp #goDealer, #dealerApp button.out { padding:0; width:44px; justify-content:center; }
-  #dealerApp button .txt { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
-  @media (prefers-reduced-motion:reduce) { :is(#dealerApp,#staffApp) button.back, :is(#dealerApp,#staffApp) button.out { transition:none; } }
+  @container (max-width:600px) {
+    :is(#dealerApp,#staffApp) .rg-appbar__in { column-gap:8px; padding-right:16px; }
+    :is(#dealerApp,#staffApp) button.rg-appbar__back { padding:0; width:44px; justify-content:center; }
+    :is(#dealerApp,#staffApp) button.rg-appbar__back .txt { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+    :is(#dealerApp,#staffApp) .rg-appbar__in .brand .jmlogo { height:22px; }
+    :is(#dealerApp,#staffApp) .rg-appbar__in .brand .br { font-size:14px; gap:6px; }
+    :is(#dealerApp,#staffApp) .rg-appbar__in .brand .br svg { width:18px; height:18px; }
+  }
+  @container (max-width:420px) {
+    :is(#dealerApp,#staffApp) .rg-appbar__in { flex:1 1 auto; flex-wrap:wrap; border-radius:var(--radius-lg); padding:6px 12px 8px 6px; }
+    :is(#dealerApp,#staffApp) .rg-appbar__in .brand .sep { display:none; }
+    :is(#dealerApp,#staffApp) .rg-appbar__in .brand .br { flex-basis:100%; padding:0 0 2px 12px; }
+    :is(#dealerApp,#staffApp) button.rg-appbar__out.is-quiet { padding:0; width:48px; justify-content:center; }
+    :is(#dealerApp,#staffApp) button.rg-appbar__out.is-quiet .txt { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+  }
+  @media (prefers-reduced-motion:reduce) { :is(#dealerApp,#staffApp) button.rg-appbar__back, :is(#dealerApp,#staffApp) button.rg-appbar__out { transition:none; } :is(#dealerApp,#staffApp) button.rg-appbar__back:active, :is(#dealerApp,#staffApp) button.rg-appbar__out:active { transform:none !important; } }
+
+  /* ปุ่ม "ออก" ในแถบข้างหลังบ้าน (คงแบบเดิม) */
+  #staffApp #sBtnLogout { flex:none; min-height:44px; padding:0 16px 0 12px; gap:6px; background:var(--surface-raised) !important; color:var(--ink); border:1px solid var(--line) !important; box-shadow:none !important; font-weight:500; font-size:14px; }
+  #staffApp #sBtnLogout:hover { border-color:var(--line-red) !important; color:var(--brand-text); background:var(--brand-soft) !important; }
+
+  /* ช่องค้นหาร้าน — ตาม Jaymart UX/UI (.rg-search + .rg-results): แคปซูล 52px ไอคอนแว่นขยายซ้าย ปุ่มล้าง (×) ขวา
+     กดแล้วขอบแดง + วงแดงจาง ๆ, ผลลัพธ์เป็นการ์ดแยกใบ พลิกลงมาทีละใบห่างกัน 55ms ไฮไลต์คำที่ตรง */
+  :is(#dealerApp,#staffApp) .rg-search { box-sizing:border-box; position:relative; display:flex; align-items:center; gap:10px; width:100%; min-height:52px; padding:0 8px 0 18px; background:var(--surface-raised); border:1.5px solid var(--line); border-radius:999px; box-shadow:var(--btn-float); transition:border-color .2s, box-shadow .3s; }
+  :is(#dealerApp,#staffApp) .rg-search:focus-within { border-color:var(--brand); box-shadow:0 0 0 4px color-mix(in srgb, var(--brand) 14%, transparent), var(--btn-float); }
+  :is(#dealerApp,#staffApp) .rg-search > svg { flex:none; width:22px; height:22px; color:var(--ink-muted); transition:color .2s, transform .5s var(--ease-spring); }
+  :is(#dealerApp,#staffApp) .rg-search:focus-within > svg { color:var(--brand); transform:rotate(-12deg) scale(1.08); }
+  :is(#dealerApp,#staffApp) .rg-search input[type=search] { flex:1; min-width:0; height:48px; padding:0; border:0; outline:0; border-radius:0; background:transparent; box-shadow:none; font:inherit; font-size:16px; color:var(--ink); -webkit-appearance:none; appearance:none; }
+  :is(#dealerApp,#staffApp) .rg-search input[type=search]::-webkit-search-cancel-button { display:none; }
+  :is(#dealerApp,#staffApp) button.rg-search__clear { flex:none; display:grid; place-items:center; width:44px; height:44px; min-height:44px; padding:0; border:0; border-radius:50%; background:var(--surface) !important; color:var(--ink-muted); box-shadow:none !important; -webkit-backdrop-filter:none; backdrop-filter:none; cursor:pointer; opacity:0; visibility:hidden; transform:scale(.4); transition:opacity .2s, transform .35s var(--ease-spring), visibility .2s; }
+  :is(#dealerApp,#staffApp) button.rg-search__clear::before { display:none; }
+  :is(#dealerApp,#staffApp) button.rg-search__clear svg { width:16px; height:16px; }
+  :is(#dealerApp,#staffApp) .rg-search.has-value button.rg-search__clear { opacity:1; visibility:visible; transform:scale(1); }
+  :is(#dealerApp,#staffApp) .rg-results { position:static; display:grid; gap:10px; margin:14px 0 0; padding:2px; max-height:360px; overflow:auto; background:none; border:0; border-radius:0; box-shadow:none; perspective:900px; }
+  :is(#dealerApp,#staffApp) .rg-results .shop { margin:0; padding:14px 16px; background:var(--surface-raised); border:1px solid var(--line); border-radius:var(--radius-md); box-shadow:0 1px 2px rgba(0,0,0,.04); transform-origin:50% 0; animation:rgTumble .6s var(--ease-spring) both; animation-delay:calc(var(--i, 0) * 55ms); }
+  :is(#dealerApp,#staffApp) .rg-results .shop:hover, :is(#dealerApp,#staffApp) .rg-results .shop.hi { background:var(--surface-raised); border-color:var(--brand); }
+  :is(#dealerApp,#staffApp) .rg-results mark { background:var(--brand-soft); color:var(--brand-text); border-radius:4px; padding:0 2px; }
+  :is(#dealerApp,#staffApp) .rg-results .muted { color:var(--ink-muted); text-align:center; padding:18px; }
+  @keyframes rgTumble { from { opacity:0; transform:rotateX(-55deg) translateY(-10px) scale(.96); } to { opacity:1; transform:none; } }
+  @media (prefers-reduced-motion:reduce) { :is(#dealerApp,#staffApp) .rg-search, :is(#dealerApp,#staffApp) .rg-search > svg, :is(#dealerApp,#staffApp) button.rg-search__clear { transition:none; } :is(#dealerApp,#staffApp) .rg-search:focus-within > svg { transform:none; } :is(#dealerApp,#staffApp) .rg-results .shop { animation:none; } }
   /* StatTabs: การ์ดที่เลือก = พื้นอ่อนของโทน + ขอบโทน ตัวเลขสีโทน ป้ายสี ink (ห้ามตัวขาวบนพื้นอ่อน) */
   #staffApp .tile .n { font-variant-numeric:tabular-nums; }
   #staffApp .tile.active { background:var(--t) !important; border:1.5px solid var(--c) !important; box-shadow:none !important; }
@@ -624,7 +658,7 @@
 <body>
 <div id="dealerApp">
   <div class="wrap">
-    <div class="topbar"><div id="brand"></div><span class="spacer"></span><button id="goStaff" class="back">พนักงาน<svg viewBox="0 0 24 24" aria-hidden="true" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></button><button id="btnLogout" class="out hidden"><svg viewBox="0 0 24 24" aria-hidden="true" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h3M16 8l4 4-4 4M20 12H9"/></svg><span class="txt">ออกจากระบบ</span></button></div>
+    <header class="rg-appbar"><div class="rg-appbar__in"><div id="brand"></div></div><div class="rg-appbar__actions"><button id="goStaff" class="rg-appbar__out is-quiet" aria-label="สำหรับพนักงาน"><span class="txt">พนักงาน</span><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></button><button id="btnLogout" class="rg-appbar__out hidden" aria-label="ออกจากระบบ"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h10"/></svg><span class="txt">ออกจากระบบ</span></button></div></header>
 
     <div id="demoBar" class="banner yellow hidden" style="margin-top:14px;font-size:13px">🧪 <b>โหมดทดลอง</b> — เอกสารและข้อมูลสมมติทั้งหมด ไม่บันทึกจริง ไม่ส่งอีเมลจริง · รหัส OTP ตอนแก้อีเมลคือ <b>123456</b>
       <button id="demoComplete" class="light sm hidden" style="margin-top:8px">จำลอง: พนักงานกดยืนยันเสร็จสมบูรณ์</button></div>
@@ -635,8 +669,8 @@
       <div class="sub">สำหรับ<b>ร้านค้า Dealer</b>เท่านั้น · ค้นหาร้านของท่าน แล้วยืนยันด้วยรหัส USER SG</div>
       <div class="card accent">
         <label class="f" for="q">ค้นหาร้านค้า</label>
-        <div class="combo"><input id="q" type="text" placeholder="แตะเพื่อเลือก หรือพิมพ์ชื่อร้าน" autocomplete="off"><span class="caret">▾</span>
-        <div id="results" class="results hidden"></div></div>
+        <div class="combo"><div class="rg-search" role="search"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-3.5-3.5"/></svg><input id="q" type="search" placeholder="แตะเพื่อเลือก หรือพิมพ์ชื่อร้าน" autocomplete="off" aria-controls="results"><button type="button" class="rg-search__clear" id="qClear" aria-label="ล้างคำค้น"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+        <div id="results" class="rg-results hidden" role="listbox"></div></div>
       </div>
     </section>
 
@@ -729,7 +763,7 @@
 <div id="staffApp" class="hidden">
   <!-- เข้าระบบ / ลงทะเบียน -->
   <div id="vGate" class="wrap">
-    <div class="topbar"><button id="goDealer" class="back"><svg viewBox="0 0 24 24" aria-hidden="true" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg><span class="txt">สำหรับร้านค้า</span></button><div id="sbrand"></div><span class="spacer"></span></div>
+    <header class="rg-appbar"><div class="rg-appbar__in"><button id="goDealer" class="rg-appbar__back"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg><span class="txt">สำหรับร้านค้า</span></button><div id="sbrand"></div></div></header>
     <section id="sLogin" class="center-page">
       <h1 class="title" style="margin-top:22px">หลังบ้าน</h1>
       <div class="sub">ระบบเซ็นรับทราบใบส่งของ · สำหรับ<b>พนักงาน</b></div>
@@ -1218,25 +1252,27 @@ var DemoApi = (function () {
       shopList = (shopAll || []).filter(function (d) { return !q || d.name.toLowerCase().indexOf(q) >= 0; });
       hi = -1; drawList();
     }
+    function markQ(name) { var q = $('q').value.trim(), k = q ? name.toLowerCase().indexOf(q.toLowerCase()) : -1; return k < 0 ? esc(name) : esc(name.slice(0, k)) + '<mark>' + esc(name.slice(k, k + q.length)) + '</mark>' + esc(name.slice(k + q.length)); }
     function drawList() {
       $('results').innerHTML = shopAll === null ? '<div class="muted" style="padding:12px">กำลังโหลดรายชื่อร้าน…</div>' : shopList.length ? shopList.map(function (d, i) {
-        return '<div class="shop' + (i === hi ? ' hi' : '') + '" data-i="' + i + '"><span class="nm">' + esc(d.name) + '</span></div>';
+        return '<div class="shop' + (i === hi ? ' hi' : '') + '" data-i="' + i + '" role="option" style="--i:' + Math.min(i, 8) + '"><span class="nm">' + markQ(d.name) + '</span></div>';
       }).join('') : '<div class="muted" style="padding:12px">ไม่พบร้านค้า</div>';
       $('results').classList.remove('hidden');
       Array.prototype.forEach.call(document.querySelectorAll('#results .shop'), function (el) { el.onmousedown = function (e) { e.preventDefault(); pick(shopList[el.dataset.i]); }; });
       var h = document.querySelector('#results .hi'); if (h) h.scrollIntoView({ block: 'nearest' });
     }
-    function pick(d) { $('results').classList.add('hidden'); $('q').value = d.name; if (d.demo) return enterDemo(); openModal(d); }
+    function pick(d) { $('results').classList.add('hidden'); $('q').value = d.name; qState(); if (d.demo) return enterDemo(); openModal(d); }
     async function enterDemo() {
       busy(true, 'กำลังเตรียมเอกสารตัวอย่าง…');
       try { await DemoApi.init(); window.__DEMO = true; token = 'demo'; $('demoBar').classList.remove('hidden'); await afterLogin(); }
       catch (e) { toast(e.message || 'เปิดโหมดทดลองไม่สำเร็จ'); } finally { busy(false); }
     }
     $('demoComplete').onclick = async function () { await api('demoStaffComplete', token, current.invoice.id); toast('จำลอง: พนักงานยืนยันเสร็จสมบูรณ์แล้ว'); await openDoc(current.invoice.id); };
-    $('q').oninput = filterShops;
+    function qState() { $('q').parentNode.classList.toggle('has-value', !!$('q').value); }
+    $('q').oninput = function () { qState(); filterShops(); };
     $('q').onfocus = function () { this.select(); filterShops(); };
     $('q').onclick = function () { if ($('results').classList.contains('hidden')) filterShops(); };
-    document.querySelector('.combo .caret').onmousedown = function (e) { e.preventDefault(); $('q').focus(); filterShops(); };
+    $('qClear').onmousedown = function (e) { e.preventDefault(); $('q').value = ''; qState(); $('q').focus(); filterShops(); };
     $('q').onblur = function () { setTimeout(function () { $('results').classList.add('hidden'); }, 120); };
     $('q').onkeydown = function (e) {
       if (e.key === 'ArrowDown') { if ($('results').classList.contains('hidden')) filterShops(); hi = Math.min(hi + 1, shopList.length - 1); drawList(); e.preventDefault(); }
@@ -1423,7 +1459,7 @@ var DemoApi = (function () {
     /* เปิดจากลิงก์เอกสาร (?inv=...) → ข้ามขั้นเลือกร้าน ถามรหัส USER SG ของร้านเจ้าของเอกสารทันที */
     async function autoShop() {
       if (!INV_ID) return;
-      try { var d = await api('dealerInvoiceShop', INV_ID); $('q').value = d.name; openModal(d); } catch (e) { /* ใช้การเลือกร้านตามปกติ */ }
+      try { var d = await api('dealerInvoiceShop', INV_ID); $('q').value = d.name; qState(); openModal(d); } catch (e) { /* ใช้การเลือกร้านตามปกติ */ }
     }
     if (token) afterLogin().catch(function () { show('vLogin'); autoShop(); }); else { show('vLogin'); autoShop(); }
   
