@@ -451,7 +451,7 @@
     --line-red:rgba(227,6,19,.45); --line:#e2e2e6; --glass-fill:rgba(255,255,255,.78); --glass-edge:rgba(255,255,255,.9); --glass-highlight:rgba(255,255,255,.95); --glass-rim:rgba(255,255,255,.95);
     --success:#1a7f37; --success-soft:#e6f4ea; --focus:#a8000c; --glass-blur:24px;
     --glass-shadow:0 8px 32px rgba(17,17,20,.12); --brand-glow:0 6px 20px rgba(227,6,19,.28); --btn-float:0 1px 2px rgba(17,17,20,.06),0 6px 20px rgba(17,17,20,.12); --btn-float-red:0 1px 2px rgba(227,6,19,.2),0 8px 24px rgba(227,6,19,.32);
-    --glass-glow-red:inset 0 2px 0 rgba(227,6,19,.55),0 -2px 14px rgba(227,6,19,.14),0 12px 40px rgba(227,6,19,.08); --card-shadow:0 1px 2px rgba(17,17,20,.04),0 8px 24px rgba(17,17,20,.06);
+    --glass-glow-red:inset 0 2px 0 rgba(227,6,19,.55),0 -2px 14px rgba(227,6,19,.14),0 12px 40px rgba(227,6,19,.08); --ink-muted-on-glass:#3f3f46; --glass-fill-clear:rgba(255,255,255,.52); --glass-blur-clear:36px; --btn-glow-red:0 8px 20px -2px rgba(227,6,19,.6),0 0 60px 10px rgba(227,6,19,.38); --btn-glow-red-strong:0 10px 24px -2px rgba(227,6,19,.7),0 0 84px 16px rgba(227,6,19,.48); --card-shadow:0 1px 2px rgba(17,17,20,.04),0 8px 24px rgba(17,17,20,.06);
     --font-display:"Prompt","IBM Plex Sans Thai",system-ui,sans-serif; --font-sans:"IBM Plex Sans Thai","Noto Sans Thai",system-ui,sans-serif;
     --red:var(--brand-text); --red-dark:var(--brand-pressed); --red-soft:var(--brand-soft); --ink:#1d1d1f; --muted:var(--ink-muted);
     font-family:var(--font-sans); color:var(--ink); }
@@ -461,7 +461,7 @@
 
   /* การ์ด = ทึบสีขาว (เนื้อหายาวบนพื้นเรียบ) · การ์ดหลักมีเส้นแดงเป็นลายเซ็น */
   :is(#dealerApp,#staffApp) .card, :is(#dealerApp,#staffApp) .banner, :is(#dealerApp,#staffApp) .shop, :is(#dealerApp,#staffApp) .tile, :is(#dealerApp,#staffApp) .results { background:var(--surface-raised); border:1px solid var(--line); border-radius:24px; box-shadow:var(--card-shadow); }
-  :is(#dealerApp,#staffApp) .card.accent { background:var(--glass-fill); -webkit-backdrop-filter:blur(var(--glass-blur)) saturate(180%); backdrop-filter:blur(var(--glass-blur)) saturate(180%); border:1px solid var(--glass-edge); box-shadow:var(--glass-glow-red); }
+  :is(#dealerApp,#staffApp) .card.accent { background:var(--glass-fill-clear); -webkit-backdrop-filter:blur(var(--glass-blur-clear)) saturate(160%) brightness(1.04); backdrop-filter:blur(var(--glass-blur-clear)) saturate(160%) brightness(1.04); --ink-muted:var(--ink-muted-on-glass); border:1px solid var(--glass-edge); box-shadow:var(--glass-glow-red); }
   :is(#dealerApp,#staffApp) .card.inv.unread { border:1px solid var(--line); box-shadow:var(--card-shadow),inset 4px 0 0 var(--brand); }
   :is(#dealerApp,#staffApp) .banner { border-radius:16px; font-size:14.5px; box-shadow:none; }
   :is(#dealerApp,#staffApp) .banner.yellow { background:#fff8dc; border-color:#f0dd9a; }
@@ -472,7 +472,7 @@
   :is(#dealerApp,#staffApp) .shopname { background:var(--surface); border:1px solid var(--line); border-radius:16px; color:var(--ink); font-weight:600; }
 
   /* กระจก (ลอยเหนือเนื้อหา): แถบบน หน้าต่างป๊อปอัป แถบเมนู */
-  :is(#dealerApp,#staffApp) .topbar { background:var(--glass-fill); -webkit-backdrop-filter:blur(var(--glass-blur)) saturate(180%); backdrop-filter:blur(var(--glass-blur)) saturate(180%); border:1px solid var(--glass-edge); border-radius:999px; box-shadow:inset 0 1px 0 var(--glass-highlight),var(--glass-shadow); padding:8px 10px 8px 8px; }
+  :is(#dealerApp,#staffApp) .topbar { background:var(--glass-fill-clear); -webkit-backdrop-filter:blur(var(--glass-blur-clear)) saturate(160%) brightness(1.04); backdrop-filter:blur(var(--glass-blur-clear)) saturate(160%) brightness(1.04); --ink-muted:var(--ink-muted-on-glass); border:1px solid var(--glass-edge); border-radius:999px; box-shadow:inset 0 1px 0 var(--glass-highlight),var(--glass-shadow); padding:8px 10px 8px 8px; }
   :is(#dealerApp,#staffApp) .modal-bg { background:rgba(17,17,20,.32); -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px); }
   :is(#dealerApp,#staffApp) .modal { background:var(--glass-fill); -webkit-backdrop-filter:blur(var(--glass-blur)) saturate(180%); backdrop-filter:blur(var(--glass-blur)) saturate(180%); border:1px solid var(--glass-edge); border-radius:24px; box-shadow:inset 0 1px 0 var(--glass-highlight),var(--glass-shadow); }
   :is(#dealerApp,#staffApp) .modal.big { background:var(--surface); }
@@ -499,6 +499,10 @@
   :is(#dealerApp,#staffApp) button:disabled, :is(#dealerApp,#staffApp) button.light:disabled, :is(#dealerApp,#staffApp) button.soft:disabled { background:#e6e8ec; color:#9aa1ab; box-shadow:none; filter:none; opacity:1; cursor:not-allowed; -webkit-backdrop-filter:none; backdrop-filter:none; }
   :is(#dealerApp,#staffApp) button:disabled::before { display:none; }
 
+  /* ปุ่มหลักหน้าละ 1 ปุ่ม เรืองแสง (Button glow) */
+  #btnSign:not(:disabled), #btnConfirm:not(:disabled), #btnVerify:not(:disabled), #btnLogin:not(:disabled) { box-shadow:var(--btn-glow-red); }
+  @media (hover:hover) { #btnSign:not(:disabled):hover, #btnConfirm:not(:disabled):hover, #btnVerify:not(:disabled):hover, #btnLogin:not(:disabled):hover { box-shadow:var(--btn-glow-red-strong); } }
+  #btnSign:not(:disabled):active, #btnConfirm:not(:disabled):active, #btnVerify:not(:disabled):active, #btnLogin:not(:disabled):active { box-shadow:var(--btn-glow-red-strong); }
   /* ช่องกรอก */
   :is(#dealerApp,#staffApp) input[type=text], :is(#dealerApp,#staffApp) input[type=password], :is(#dealerApp,#staffApp) input[type=search], :is(#dealerApp,#staffApp) input[type=tel], :is(#dealerApp,#staffApp) input[type=email], :is(#dealerApp,#staffApp) select, :is(#dealerApp,#staffApp) .fld input, :is(#dealerApp,#staffApp) .combo input { background:var(--surface-raised); border:1.5px solid var(--line); border-radius:12px; box-shadow:none; font-family:var(--font-sans); }
   :is(#dealerApp,#staffApp) input:focus, :is(#dealerApp,#staffApp) select:focus, :is(#dealerApp,#staffApp) input:focus-visible, :is(#dealerApp,#staffApp) select:focus-visible { background:#fff; border-color:var(--brand-text); box-shadow:0 0 0 3px rgba(168,0,12,.14); outline:0; }
@@ -507,14 +511,14 @@
   :is(#dealerApp,#staffApp) .cf-ico { background:var(--brand-soft); color:var(--brand-text); border-radius:12px; }
   :is(#dealerApp,#staffApp) .shop:hover { background:var(--surface); }
   :is(#dealerApp,#staffApp) .badge { border-radius:999px; font-weight:600; padding:4px 12px; }
-  :is(#dealerApp,#staffApp) .brand { background:linear-gradient(180deg,var(--brand-top),var(--brand) 70%); color:#fff; box-shadow:var(--btn-float-red); }
-  :is(#dealerApp,#staffApp) .brand .jm { color:var(--brand-text); }
+  :is(#dealerApp,#staffApp) .brand { background:none; color:var(--ink); box-shadow:none; padding:0 6px 0 6px; gap:10px; align-items:center; }
+  :is(#dealerApp,#staffApp) .brand .jmlogo { display:block; height:23px; width:auto; flex:none; }
+  :is(#dealerApp,#staffApp) .brand .mb { font-family:var(--font-display); font-weight:700; letter-spacing:.04em; font-size:13px; color:var(--brand-text); } :is(#dealerApp,#staffApp) .brand .br { font-weight:500; color:var(--ink-muted-on-glass); }
   :is(#dealerApp,#staffApp) .sigbox { background:#fff; border:2px dashed var(--line-red); border-radius:20px; box-shadow:none; }
   :is(#dealerApp,#staffApp) .topbar #brand { min-width:0; flex:0 1 auto; } :is(#dealerApp,#staffApp) .topbar .brand { display:flex; max-width:100%; min-width:0; } :is(#dealerApp,#staffApp) .topbar .brand .jm, :is(#dealerApp,#staffApp) .topbar .brand .mb { flex:none; } :is(#dealerApp,#staffApp) .topbar .brand .br { flex:1 1 auto; min-width:0; }
 
   /* ===== หลังบ้าน ===== */
-  #staffApp .side { background:var(--glass-fill); -webkit-backdrop-filter:blur(var(--glass-blur)) saturate(180%); backdrop-filter:blur(var(--glass-blur)) saturate(180%); border-right:1px solid var(--glass-edge); box-shadow:inset -1px 0 0 var(--glass-highlight),8px 0 32px rgba(17,17,20,.05); }
-  #staffApp .side .brand { box-shadow:var(--btn-float-red); }
+  #staffApp .side { background:var(--glass-fill-clear); -webkit-backdrop-filter:blur(var(--glass-blur-clear)) saturate(160%) brightness(1.04); backdrop-filter:blur(var(--glass-blur-clear)) saturate(160%) brightness(1.04); --ink-muted:var(--ink-muted-on-glass); border-right:1px solid var(--glass-edge); box-shadow:inset -1px 0 0 var(--glass-highlight),8px 0 32px rgba(17,17,20,.05); }
   #staffApp .nav button { min-height:48px; background:transparent; color:var(--ink); box-shadow:none; border:1.5px solid transparent; border-radius:16px; font-family:var(--font-sans); font-weight:600; gap:12px; -webkit-backdrop-filter:none; backdrop-filter:none; }
   #staffApp .nav button::before { display:none; }
   #staffApp .nav button:hover { background:rgba(255,255,255,.7); filter:none; }
@@ -903,7 +907,7 @@
     }
   }
   function brandBar(branch) {
-    return '<div class="brand"><span class="jm">Jaymart</span><span class="mb">MOBILE</span><span class="br">' + esc(branch) + '</span></div>';
+    return '<div class="brand"><img class="jmlogo" src="jaymart-logo.png" alt="Jaymart" width="120" height="23"><span class="mb">MOBILE</span><span class="br">' + esc(branch) + '</span></div>';
   }
 
   /** กรอบเซ็นลายมือ */
