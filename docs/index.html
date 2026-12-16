@@ -445,64 +445,64 @@
 
   <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-  /* ===== Liquid glass · minimal · โทนแดง-ขาวเดิม (เฉพาะหน้าร้านค้า: #dealerApp) ===== */
-  body:has(#dealerApp:not(.hidden)) { background:#fff7f8; }
-  #dealerApp { --g-bg:rgba(255,255,255,.58); --g-bd:rgba(255,255,255,.75); --g-sh:0 10px 34px rgba(200,16,46,.09),0 2px 6px rgba(20,22,26,.04); --g-in:inset 0 1px 0 rgba(255,255,255,.9);
+  /* ===== Liquid glass · minimal · โทน ดำ #000 / แดงเข้ม #830000 / แดง #BC0202 / แดงสด #FF0000 (เฉพาะหน้าร้านค้า: #dealerApp) ===== */
+  body:has(#dealerApp:not(.hidden)) { background:#fff5f4; }
+  #dealerApp { --red:#bc0202; --ink:#0b0505; --g-bg:rgba(255,255,255,.58); --g-bd:rgba(255,255,255,.75); --g-sh:0 10px 34px rgba(188,2,2,.09),0 2px 6px rgba(20,22,26,.04); --g-in:inset 0 1px 0 rgba(255,255,255,.9);
     font-family:"Prompt","Anuphan","Noto Sans Thai",Tahoma,sans-serif; letter-spacing:-.01em; color:var(--ink); }
   body:has(#dealerApp:not(.hidden))::before { content:""; position:fixed; inset:0; z-index:-1; pointer-events:none;
-    background:radial-gradient(48vmax 48vmax at 8% -6%,rgba(255,92,116,.30),transparent 62%),radial-gradient(42vmax 42vmax at 104% 18%,rgba(255,150,120,.26),transparent 60%),radial-gradient(54vmax 54vmax at 40% 112%,rgba(200,16,46,.16),transparent 64%),linear-gradient(180deg,#fff8f9,#fff3f4); }
+    background:radial-gradient(48vmax 48vmax at 8% -6%,rgba(255,0,0,.24),transparent 62%),radial-gradient(42vmax 42vmax at 104% 18%,rgba(131,0,0,.20),transparent 60%),radial-gradient(54vmax 54vmax at 40% 112%,rgba(0,0,0,.10),transparent 64%),linear-gradient(180deg,#fff7f6,#fdeeed); }
   /* การ์ด / แบนเนอร์ / รายการ = กระจกฝ้า */
   #dealerApp .card, #dealerApp .banner, #dealerApp .shop, #dealerApp .tile, #dealerApp .results {
     background:var(--g-bg); -webkit-backdrop-filter:blur(18px) saturate(170%); backdrop-filter:blur(18px) saturate(170%);
     border:1px solid var(--g-bd); box-shadow:var(--g-sh),var(--g-in); border-radius:24px; }
-  #dealerApp .card.accent { border-top:1px solid var(--g-bd); box-shadow:var(--g-sh),var(--g-in),inset 0 3px 0 rgba(200,16,46,.85); }
+  #dealerApp .card.accent { border-top:1px solid var(--g-bd); box-shadow:var(--g-sh),var(--g-in),inset 0 3px 0 rgba(188,2,2,.85); }
   #dealerApp .card.inv.unread { border-left:1px solid var(--g-bd); box-shadow:var(--g-sh),var(--g-in),inset 4px 0 0 var(--red); }
   #dealerApp .banner { border-radius:18px; font-size:14.5px; }
   #dealerApp .banner.yellow { background:rgba(255,244,205,.62); border-color:rgba(255,226,140,.8); }
-  #dealerApp .banner.red { background:rgba(255,226,230,.62); border-color:rgba(243,166,177,.8); }
+  #dealerApp .banner.red { background:rgba(255,228,226,.62); border-color:rgba(243,166,177,.8); }
   #dealerApp .pdfwrap { background:rgba(255,255,255,.42); border:1px solid var(--g-bd); border-radius:24px; box-shadow:var(--g-in); }
   #dealerApp .pdfwrap canvas { border-radius:12px; box-shadow:0 8px 28px rgba(20,22,26,.12); }
   /* หน้าต่าง popup */
-  #dealerApp .modal-bg { background:rgba(255,236,240,.38); -webkit-backdrop-filter:blur(14px) saturate(140%); backdrop-filter:blur(14px) saturate(140%); }
-  #dealerApp .modal { background:rgba(255,255,255,.74); -webkit-backdrop-filter:blur(26px) saturate(180%); backdrop-filter:blur(26px) saturate(180%); border:1px solid rgba(255,255,255,.85); border-radius:30px; box-shadow:0 24px 70px rgba(200,16,46,.18),var(--g-in); }
+  #dealerApp .modal-bg { background:rgba(255,232,230,.38); -webkit-backdrop-filter:blur(14px) saturate(140%); backdrop-filter:blur(14px) saturate(140%); }
+  #dealerApp .modal { background:rgba(255,255,255,.74); -webkit-backdrop-filter:blur(26px) saturate(180%); backdrop-filter:blur(26px) saturate(180%); border:1px solid rgba(255,255,255,.85); border-radius:30px; box-shadow:0 24px 70px rgba(188,2,2,.18),var(--g-in); }
   #dealerApp .modal.big { background:rgba(246,247,249,.9); }
   #dealerApp .modal h2 { font-weight:700; font-size:24px; letter-spacing:-.02em; color:var(--ink); margin-bottom:16px; }
   #dealerApp .shopname { background:rgba(255,255,255,.6); border:1px solid rgba(255,255,255,.9); border-radius:16px; color:var(--ink); font-weight:600; }
-  #dealerApp .sgbox { background:rgba(255,226,230,.55); border:1px dashed rgba(200,16,46,.35); border-radius:18px; }
+  #dealerApp .sgbox { background:rgba(255,228,226,.55); border:1px dashed rgba(188,2,2,.35); border-radius:18px; }
   /* ปุ่ม: แดงเงา (primary) + กระจก (รอง) · แตะง่าย ≥44px */
   #dealerApp button, #dealerApp .btn { min-height:44px; font-weight:600; letter-spacing:0; border-radius:999px; transition:transform .16s cubic-bezier(.2,.8,.3,1),box-shadow .2s,filter .2s;
-    background:linear-gradient(180deg,#f0294d 0%,#d10f30 100%); box-shadow:0 8px 20px rgba(209,15,48,.32),inset 0 1px 0 rgba(255,255,255,.35); }
+    background:linear-gradient(180deg,#ff1414 0%,#bc0202 100%); box-shadow:0 8px 20px rgba(131,0,0,.34),inset 0 1px 0 rgba(255,255,255,.35); }
   #dealerApp button.sm { min-height:40px; padding:8px 16px; font-size:14px; }
   #dealerApp button.light, #dealerApp button.grey { background:rgba(255,255,255,.62); color:var(--ink); border:1px solid rgba(255,255,255,.85); box-shadow:0 4px 14px rgba(20,22,26,.07),inset 0 1px 0 rgba(255,255,255,.9); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); }
   #dealerApp button.grey { color:#4b5058; }
-  #dealerApp button.soft { background:rgba(255,226,230,.7); color:var(--red); box-shadow:inset 0 1px 0 rgba(255,255,255,.8); }
+  #dealerApp button.soft { background:rgba(255,228,226,.7); color:var(--red); box-shadow:inset 0 1px 0 rgba(255,255,255,.8); }
   #dealerApp button:active { transform:scale(.97); }
   #dealerApp input[type=checkbox] { accent-color:#1fa84f; width:24px; height:24px; }
   /* ปุ่มที่ยังกดไม่ได้ = เทาล้วนชัด ๆ (ไม่ใช่แดงจาง) · ปุ่มที่กดได้ = แดงสดเต็ม */
   #dealerApp button:disabled, #dealerApp button.light:disabled, #dealerApp button.soft:disabled { background:#e6e8ec; color:#9aa1ab; border:1px solid #dcdfe4; box-shadow:none; filter:none; opacity:1; cursor:not-allowed; -webkit-backdrop-filter:none; backdrop-filter:none; }
   /* ช่องกรอก */
-  #dealerApp input[type=text], #dealerApp input[type=password], #dealerApp input[type=search], #dealerApp .fld input, #dealerApp .combo input { background:rgba(255,255,255,.7); border:1.5px solid rgba(200,16,46,.14); border-radius:18px; box-shadow:inset 0 1px 2px rgba(20,22,26,.04); }
-  #dealerApp input:focus { background:#fff; border-color:var(--red); box-shadow:0 0 0 4px rgba(200,16,46,.12); }
+  #dealerApp input[type=text], #dealerApp input[type=password], #dealerApp input[type=search], #dealerApp .fld input, #dealerApp .combo input { background:rgba(255,255,255,.7); border:1.5px solid rgba(188,2,2,.14); border-radius:18px; box-shadow:inset 0 1px 2px rgba(20,22,26,.04); }
+  #dealerApp input:focus { background:#fff; border-color:var(--red); box-shadow:0 0 0 4px rgba(188,2,2,.12); }
   #dealerApp .pin { border-radius:20px; }
   #dealerApp .cf-row { background:rgba(255,255,255,.6); border:1px solid rgba(255,255,255,.9); box-shadow:var(--g-in); }
-  #dealerApp .cf-ico { background:rgba(255,226,230,.8); }
+  #dealerApp .cf-ico { background:rgba(255,228,226,.8); }
   #dealerApp .results { border-radius:20px; }
   #dealerApp .shop { border-radius:18px; }
   #dealerApp .shop:hover { background:rgba(255,255,255,.85); }
   /* ป้ายสถานะ / ตัวหนังสือ */
   #dealerApp .badge { border-radius:999px; font-weight:600; padding:4px 12px; -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px); }
   #dealerApp h1, #dealerApp h2 { font-weight:700; letter-spacing:-.025em; }
-  #dealerApp .sub, #dealerApp .muted { color:#6b7280; }
-  #dealerApp .brand { background:linear-gradient(180deg,#e8274a,#c8102e); box-shadow:0 8px 22px rgba(200,16,46,.32),inset 0 1px 0 rgba(255,255,255,.4); }
-  #dealerApp .sigbox { background:#fff; border:2px dashed rgba(200,16,46,.28); border-radius:22px; box-shadow:inset 0 2px 8px rgba(20,22,26,.04); }
-  body:has(#dealerApp:not(.hidden)) .toast { background:rgba(24,26,30,.78); -webkit-backdrop-filter:blur(16px); backdrop-filter:blur(16px); border-radius:999px; padding:11px 20px; }
+  #dealerApp .sub, #dealerApp .muted { color:#6b5f5f; }
+  #dealerApp .brand { background:linear-gradient(160deg,#830000,#000); box-shadow:0 8px 22px rgba(188,2,2,.32),inset 0 1px 0 rgba(255,255,255,.4); }
+  #dealerApp .sigbox { background:#fff; border:2px dashed rgba(188,2,2,.28); border-radius:22px; box-shadow:inset 0 2px 8px rgba(20,22,26,.04); }
+  body:has(#dealerApp:not(.hidden)) .toast { background:rgba(0,0,0,.82); -webkit-backdrop-filter:blur(16px); backdrop-filter:blur(16px); border-radius:999px; padding:11px 20px; }
   body:has(#dealerApp:not(.hidden)) .busy-pill { background:rgba(255,255,255,.72); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); border:1px solid rgba(255,255,255,.9); box-shadow:var(--g-sh); }
-  #dealerApp .cf-lead { color:#6b7280; }
+  #dealerApp .cf-lead { color:#6b5f5f; }
   #dealerApp .topbar #brand { min-width:0; flex:0 1 auto; } #dealerApp .topbar .brand { display:flex; max-width:100%; min-width:0; } #dealerApp .topbar .brand .jm, #dealerApp .topbar .brand .mb { flex:none; } #dealerApp .topbar .brand .br { flex:1 1 auto; min-width:0; }
   /* เบราว์เซอร์ที่ไม่รองรับกระจกฝ้า / ผู้ใช้ปิดความโปร่งใส → พื้นทึบอ่านง่าย */
   @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
     #dealerApp .card, #dealerApp .banner, #dealerApp .shop, #dealerApp .tile, #dealerApp .results, #dealerApp .modal, #dealerApp .cf-row { background:rgba(255,255,255,.96); }
-    #dealerApp .modal-bg { background:rgba(60,20,28,.45); } #dealerApp button.light, #dealerApp button.grey { background:#fff; }
+    #dealerApp .modal-bg { background:rgba(20,0,0,.5); } #dealerApp button.light, #dealerApp button.grey { background:#fff; }
   }
   @media (prefers-reduced-transparency: reduce) { #dealerApp .card, #dealerApp .banner, #dealerApp .shop, #dealerApp .modal, #dealerApp .cf-row { background:rgba(255,255,255,.97); -webkit-backdrop-filter:none; backdrop-filter:none; } }
   @media (prefers-reduced-motion: reduce) { #dealerApp button { transition:none; } #dealerApp button:active { transform:none; } }
