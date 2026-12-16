@@ -206,17 +206,21 @@
   .busy-pill .rg-dots { height:18px; }
   .isl-ic .rg-dots { height:16px; gap:3px; --d:5px; }
   @media (prefers-reduced-motion: reduce) { .rg-dots i { animation:none; } .rg-dots i:nth-child(2) { opacity:.6; } .rg-dots i:nth-child(3) { opacity:.3; } }
-  /* Red Glass · เข้าเว็บ (Splash): จอแดง วงกลมขาวหน้ายิ้มลอยขึ้น หมุน หดเป็นแคปซูลโลโก้ แล้วจอเลื่อนขึ้น */
-  .rg-splash { position:fixed; inset:0; z-index:9999; display:grid; place-items:center; overflow:hidden; background:radial-gradient(120% 80% at 50% 0%, #f0141f, #e30613 55%, #b8000e); animation:rg-splash-out .7s 3.55s cubic-bezier(.22,1,.36,1) forwards; }
-  .rg-splash__blob { position:absolute; left:50%; top:50%; width:140vmax; height:140vmax; margin:-70vmax 0 0 -70vmax; border-radius:50%; background:#fff; display:grid; place-items:center; animation:rg-blob 3.6s cubic-bezier(.22,1,.36,1) both; }
-  .rg-splash__face { position:absolute; top:9%; width:9vmax; display:flex; justify-content:space-between; align-items:center; animation:rg-face 3.6s cubic-bezier(.22,1,.36,1) both, rg-look 1.3s .95s ease-in-out both; }
-  .rg-splash__face i { width:1.4vmax; height:1.4vmax; border-radius:50%; background:#e30613; }
-  .rg-splash__face b { position:absolute; left:50%; top:1.8vmax; width:3.4vmax; height:1.7vmax; margin-left:-1.7vmax; border:.55vmax solid #e30613; border-top:0; border-radius:0 0 3vmax 3vmax; }
-  .rg-splash__pill { position:relative; display:grid; place-items:center; height:84px; padding:0 34px; background:#fff; border-radius:999px; box-shadow:0 18px 40px -18px rgba(0,0,0,.45); opacity:0; transform:scale(.4); animation:rg-pill .35s 3.25s cubic-bezier(.34,1.56,.64,1) forwards; }
+  /* Red Glass · เข้าเว็บ (Splash): จอแดง วงกลมขาวหน้ายิ้มลอยขึ้น หน้ายิ้มหันซ้ายขวา วงกลมขยายเต็มจอ ปากหมุนเป็นวง แล้วแคปซูลโลโก้เด้งขึ้น จอเลื่อนขึ้น */
+  .rg-splash { position:fixed; inset:0; z-index:9999; display:grid; place-items:center; overflow:hidden; background:radial-gradient(120% 80% at 50% 0%, #f0141f, #e30613 55%, #b8000e); animation:rg-splash-out .7s 3.95s cubic-bezier(.22,1,.36,1) forwards; }
+  .rg-splash__blob { position:absolute; left:50%; top:50%; width:140vmax; height:140vmax; margin:-70vmax 0 0 -70vmax; border-radius:50%; background:#fff; animation:rg-blob 3.3s cubic-bezier(.22,1,.36,1) both; }
+  .rg-splash__face, .rg-splash__pill { grid-area:1/1; }
+  .rg-splash__face { position:relative; animation:rg-face 3.4s cubic-bezier(.22,1,.36,1) both; }
+  .rg-splash__look { position:relative; width:9vmax; height:4vmax; display:flex; justify-content:space-between; align-items:flex-start; animation:rg-look 1.5s .95s ease-in-out both; }
+  .rg-splash__look i { width:1.4vmax; height:1.4vmax; border-radius:50%; background:#e30613; animation:rg-eye .45s 2.55s ease-out both; }
+  .rg-splash__look b { position:absolute; left:50%; top:1.8vmax; width:3.4vmax; height:1.7vmax; margin-left:-1.7vmax; box-sizing:border-box; border:.55vmax solid #e30613; border-top-color:transparent; border-radius:0 0 3vmax 3vmax; animation:rg-mouth .75s 2.55s cubic-bezier(.65,0,.35,1) both; }
+  .rg-splash__pill { position:relative; display:grid; place-items:center; height:84px; padding:0 34px; background:#fff; border-radius:999px; box-shadow:0 18px 40px -18px rgba(0,0,0,.45); opacity:0; transform:scale(.4); animation:rg-pill .4s 3.3s cubic-bezier(.34,1.56,.64,1) forwards; }
   .rg-splash__pill img { height:40px; width:auto; display:block; }
-  @keyframes rg-blob { 0% { transform:translateY(95vmax) scale(1); } 30% { transform:translateY(45vmax) rotate(-25deg) scale(1); } 45% { transform:translateY(44vmax) rotate(-12deg) scale(1); } 60% { transform:translateY(45vmax) rotate(-22deg) scale(1); } 88% { transform:translateY(0) rotate(200deg) scale(.045); opacity:1; } 100% { transform:translateY(0) rotate(360deg) scale(0); opacity:0; } }
-  @keyframes rg-face { 0%, 64% { opacity:1; } 76%, 100% { opacity:0; } }
-  @keyframes rg-look { 0% { transform:translateX(0); } 15%, 35% { transform:translateX(-1.8vmax); } 55%, 75% { transform:translateX(1.8vmax); } 100% { transform:translateX(0); } }
+  @keyframes rg-blob { 0% { transform:translateY(140vmax); } 30%, 72% { transform:translateY(64vmax); } 84%, 100% { transform:none; } }
+  @keyframes rg-face { 0% { transform:translateY(76vmax); } 29%, 76% { transform:none; opacity:1; } 88% { transform:scale(1.5); opacity:1; } 100% { transform:scale(0); opacity:0; } }
+  @keyframes rg-look { 0%, 100% { transform:none; } 16%, 32% { transform:translateX(-2.4vmax) rotate(-12deg) scaleX(.82); } 46% { transform:none; } 60%, 76% { transform:translateX(2.4vmax) rotate(12deg) scaleX(.82); } 90% { transform:translateY(-.8vmax); } }
+  @keyframes rg-eye { 100% { opacity:0; transform:scale(.4); } }
+  @keyframes rg-mouth { 60% { height:3.4vmax; border-radius:50%; transform:translateY(-1.5vmax) rotate(240deg); } 100% { height:3.4vmax; border-radius:50%; transform:translateY(-1.5vmax) rotate(540deg); } }
   @keyframes rg-pill { to { opacity:1; transform:scale(1); } }
   @keyframes rg-splash-out { to { transform:translateY(-100%); border-radius:0 0 50% 50%; visibility:hidden; } }
   @keyframes rg-splash-fade { to { opacity:0; visibility:hidden; } }
@@ -727,7 +731,7 @@
 <body>
 <script>(function () { try { if (sessionStorage.getItem('rg-splash-seen')) return; sessionStorage.setItem('rg-splash-seen', '1'); } catch (e) { return; }
   var s = document.createElement('div'); s.className = 'rg-splash'; s.setAttribute('aria-hidden', 'true');
-  s.innerHTML = '<div class="rg-splash__blob"><div class="rg-splash__face"><i></i><b></b><i></i></div></div><div class="rg-splash__pill"><img alt="" src="jaymart-network-logo.png"></div>';
+  s.innerHTML = '<div class="rg-splash__blob"></div><div class="rg-splash__face"><div class="rg-splash__look"><i></i><b></b><i></i></div></div><div class="rg-splash__pill"><img alt="" src="jaymart-network-logo.png"></div>';
   s.addEventListener('animationend', function (e) { if (e.animationName === 'rg-splash-out' || e.animationName === 'rg-splash-fade') s.remove(); });
   document.body.appendChild(s); setTimeout(function () { if (s.parentNode) s.remove(); }, 6000);
 })();</script>
