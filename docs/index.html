@@ -207,7 +207,7 @@
   .isl-ic .rg-dots { height:16px; gap:3px; --d:5px; }
   @media (prefers-reduced-motion: reduce) { .rg-dots i { animation:none; } .rg-dots i:nth-child(2) { opacity:.6; } .rg-dots i:nth-child(3) { opacity:.3; } }
   /* Red Glass · เข้าเว็บ (Splash): จอแดง วงกลมขาวหน้ายิ้มลอยขึ้น หมุน หดเป็นแคปซูลโลโก้ แล้วจอเลื่อนขึ้น */
-  .rg-splash { position:fixed; inset:0; z-index:9999; display:grid; place-items:center; overflow:hidden; background:radial-gradient(120% 80% at 50% 0%, #f0141f, #e30613 55%, #b8000e); animation:rg-splash-out .7s 3.55s cubic-bezier(.22,1,.36,1) forwards; }
+  .rg-splash { position:fixed; inset:0; z-index:9999; display:grid; place-items:center; overflow:hidden; background:radial-gradient(120% 80% at 50% 0%, #f0141f, #e30613 55%, #b8000e); animation:rg-splash-out .7s 4.35s cubic-bezier(.22,1,.36,1) forwards; }
   .rg-splash__blob { position:absolute; left:50%; top:50%; width:140vmax; height:140vmax; margin:-70vmax 0 0 -70vmax; border-radius:50%; background:#fff; display:grid; place-items:center; animation:rg-blob 3.6s cubic-bezier(.22,1,.36,1) both; }
   .rg-splash__face { position:absolute; top:9%; width:9vmax; display:flex; justify-content:space-between; align-items:center; animation:rg-face 3.6s cubic-bezier(.22,1,.36,1) both, rg-look 1.3s .95s ease-in-out both; }
   .rg-splash__face i { width:1.4vmax; height:1.4vmax; border-radius:50%; background:#e30613; }
@@ -740,7 +740,7 @@
   var s = document.createElement('div'); s.className = 'rg-splash'; s.setAttribute('aria-hidden', 'true');
   s.innerHTML = '<div class="rg-splash__blob"><div class="rg-splash__face"><i></i><b></b><i></i></div></div><div class="rg-splash__pill"><img alt="" src="jaymart-network-logo.png"></div>';
   s.addEventListener('animationend', function (e) { if (e.animationName === 'rg-splash-out' || e.animationName === 'rg-splash-fade') s.remove(); });
-  document.body.appendChild(s); setTimeout(function () { if (s.parentNode) s.remove(); }, 6000);
+  document.body.appendChild(s); setTimeout(function () { if (s.parentNode) s.remove(); }, 7000);
 })();</script>
 <div id="dealerApp">
   <div class="wrap">
