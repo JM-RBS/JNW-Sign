@@ -575,7 +575,13 @@
   #staffApp .stg-x { min-width:44px; padding:0; font-size:18px; } #staffApp .stg-row .sm { min-height:44px; }
   #staffApp .stg-go { display:flex; gap:10px; align-items:center; padding-top:12px; flex-wrap:wrap; }
   @keyframes rgIn { from { opacity:0; transform:translateY(14px); filter:blur(4px); } to { opacity:1; transform:none; filter:none; } }
-  :is(#dealerApp,#staffApp) .card, :is(#dealerApp,#staffApp) .modal { animation:rgIn 280ms cubic-bezier(.22,1,.36,1) both; }
+  /* เปลี่ยนหน้า: ตาม Jaymart UX/UI แท็บการเคลื่อนไหว (520ms ease-out, ลอยขึ้นทีละชิ้นห่างกัน 55ms) — เดิม 280ms เร็วจนมองไม่ทัน */
+  :root { --dur-page:520ms; --dur-modal:420ms; --ease-page:cubic-bezier(.25,.8,.25,1); --stagger:55ms; }
+  :is(#dealerApp,#staffApp) .card { animation:rgIn var(--dur-page) var(--ease-page) both; }
+  :is(#dealerApp,#staffApp) .card:nth-child(2) { animation-delay:var(--stagger); }
+  :is(#dealerApp,#staffApp) .card:nth-child(3) { animation-delay:calc(var(--stagger) * 2); }
+  :is(#dealerApp,#staffApp) .card:nth-child(n+4) { animation-delay:calc(var(--stagger) * 3); }
+  :is(#dealerApp,#staffApp) .modal { animation:rgIn var(--dur-modal) var(--ease-page) both; }
   @media (prefers-reduced-motion:reduce) { #staffApp .stg-row, :is(#dealerApp,#staffApp) .card, :is(#dealerApp,#staffApp) .modal { animation:none; } }
   /* AppBar: หัวแอปแถวเดียว ย้อนกลับ(เบา) · โลโก้ Jaymart Mobile · เส้นคั่น · ชื่อสาขา … ออกจากระบบ(ปุ่มรอง) */
   :is(#dealerApp,#staffApp) .topbar { display:flex; align-items:center; flex-wrap:nowrap; gap:12px; min-height:64px; padding:8px 10px 8px 8px; background:var(--surface-raised); -webkit-backdrop-filter:none; backdrop-filter:none; border:1px solid var(--line); border-radius:24px; box-shadow:var(--card-shadow); }
