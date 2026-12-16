@@ -55,6 +55,8 @@
   .brand .br { border-left:1px solid rgba(255,255,255,.55); padding-left:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .topbar { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
   .topbar .spacer { flex:1; }
+  .topbar button { flex:none; white-space:nowrap; }
+  @media (max-width:420px) { .topbar { flex-wrap:nowrap; gap:8px; } .topbar .brand { font-size:14px; padding:4px 12px 4px 4px; gap:8px; min-width:0; } .topbar .brand .jm { padding:5px 12px; } }
 
   h1.title { font-size:26px; font-weight:700; letter-spacing:-.02em; margin:22px 0 4px; }
   .sub { color:var(--muted); font-size:14px; margin-bottom:18px; }
@@ -471,9 +473,9 @@
 
     <!-- 3) เอกสาร + เซ็น -->
     <section id="vDoc" class="hidden">
-      <div class="row" style="margin:22px 0 12px">
-        <button class="light sm" id="btnBack">← กลับ</button>
-        <div><b id="docTitle" style="font-size:18px"></b> <span id="docBadge"></span><div class="muted" id="docSub"></div></div>
+      <div class="row" style="margin:22px 0 12px;flex-wrap:nowrap;align-items:flex-start">
+        <button class="light sm" id="btnBack" style="flex:none">← กลับ</button>
+        <div style="min-width:0;flex:1"><b id="docTitle" style="font-size:18px"></b> <span id="docBadge"></span><div class="muted" id="docSub"></div></div>
       </div>
       <div class="banner red hidden" id="resetBanner" style="margin-bottom:10px"></div>
       <div class="docgrid"><div class="pdfcol">
@@ -1026,7 +1028,7 @@ var DemoApi = (function () {
     }
     function closeAll() { $('allModal').classList.add('hidden'); $('allView').innerHTML = ''; }
     $('btnViewAll').onclick = openAll; $('pdfView').onclick = openAll; $('btnAllClose').onclick = closeAll;
-    function show(v) { document.querySelector('.wrap').classList.toggle('docmode', v === 'vDoc'); ['vLogin', 'vList', 'vDoc'].forEach(function (x) { $(x).classList.toggle('hidden', x !== v); }); $('btnLogout').classList.toggle('hidden', v === 'vLogin'); window.scrollTo(0, 0); }
+    function show(v) { document.querySelector('.wrap').classList.toggle('docmode', v === 'vDoc'); ['vLogin', 'vList', 'vDoc'].forEach(function (x) { $(x).classList.toggle('hidden', x !== v); }); $('btnLogout').classList.toggle('hidden', v === 'vLogin'); $('goStaff').classList.toggle('hidden', v !== 'vLogin'); window.scrollTo(0, 0); }
 
     /* ---------- ค้นหาร้าน + ยืนยันตัวตน ---------- */
     var shopAll = null, shopList = [], hi = -1;
