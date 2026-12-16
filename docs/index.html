@@ -664,6 +664,7 @@
   :is(#dealerApp,#staffApp) button.rg-appbar__out:hover { background:var(--brand-soft) !important; color:var(--brand-pressed); border-color:var(--brand-pressed) !important; }
   /* ปุ่ม "พนักงาน" = ปุ่มรอง พื้นขาวกรอบบาง (ไม่ใช่ปุ่มแดง เพราะหน้านี้มีไว้ให้ร้านค้า) */
   :is(#dealerApp,#staffApp) button.rg-appbar__out.is-quiet { border:1px solid var(--line) !important; color:var(--ink); font-weight:500; padding:0 12px 0 20px; }
+  :is(#dealerApp,#staffApp) button.rg-appbar__out.is-quiet.is-back { padding:0 20px 0 12px; }
   :is(#dealerApp,#staffApp) button.rg-appbar__out.is-quiet:hover { border-color:var(--line-red) !important; color:var(--brand-text); }
   :is(#dealerApp,#staffApp) button.rg-appbar__back::before, :is(#dealerApp,#staffApp) button.rg-appbar__out::before { display:none; }
   :is(#dealerApp,#staffApp) button.rg-appbar__back:not(:disabled):active, :is(#dealerApp,#staffApp) button.rg-appbar__out:not(:disabled):active { transform:scale(.96); }
@@ -692,6 +693,7 @@
     :is(#dealerApp,#staffApp) .rg-appbar__actions { gap:6px; }
     :is(#dealerApp,#staffApp) button.rg-appbar__out, :is(#dealerApp,#staffApp) button.rg-appbar__out.is-quiet { width:auto; min-height:52px; padding:0 10px 0 14px; gap:2px; font-size:14px; }
     :is(#dealerApp,#staffApp) button.rg-appbar__out:not(.is-quiet) { padding:0 14px 0 10px; gap:4px; }
+    :is(#dealerApp,#staffApp) button.rg-appbar__out.is-quiet.is-back { padding:0 14px 0 8px; }
     :is(#dealerApp,#staffApp) button.rg-appbar__out svg { width:18px; height:18px; }
     :is(#dealerApp,#staffApp) .rg-appbar .t-long { display:none; }
     :is(#dealerApp,#staffApp) .rg-appbar .t-short { display:inline; }
@@ -847,7 +849,7 @@
 <div id="staffApp" class="hidden">
   <!-- เข้าระบบ / ลงทะเบียน -->
   <div id="vGate" class="wrap">
-    <header class="rg-appbar"><div class="rg-appbar__in"><div id="sbrand"></div></div><div class="rg-appbar__actions"><button id="goDealer" class="rg-appbar__out is-quiet" aria-label="สำหรับร้านค้า"><span class="txt">ร้านค้า</span><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></button></div></header>
+    <header class="rg-appbar"><button id="goDealer" class="rg-appbar__out is-quiet is-back" aria-label="สำหรับร้านค้า"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg><span class="txt">ร้านค้า</span></button><div class="rg-appbar__in"><div id="sbrand"></div></div></header>
     <section id="sLogin" class="center-page">
       <h1 class="title" style="margin-top:22px">หลังบ้าน</h1>
       <div class="sub">ระบบเซ็นรับทราบใบส่งของ · สำหรับ<b>พนักงาน</b></div>
