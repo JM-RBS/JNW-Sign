@@ -531,7 +531,7 @@
           <div id="cEditWrap" class="hidden">
             <div class="fld"><label for="mPhone">เบอร์โทร</label><input id="mPhone" type="tel" inputmode="tel" maxlength="12" autocomplete="tel"></div>
             <div class="fld"><label for="mEmail">อีเมล</label><input id="mEmail" type="email" inputmode="email" autocapitalize="off" autocomplete="email"></div>
-            <div class="cf-note" id="cNote">เว้นช่องไหนว่างไว้ = ใช้ข้อมูลเดิม · รหัส OTP และต้นฉบับเอกสารจะส่งไปที่อีเมลนี้</div>
+            <div class="cf-note" id="cNote">รหัส OTP และต้นฉบับเอกสารจะส่งไปที่อีเมลนี้</div>
           </div>
           <a href="#" id="cEdit" class="cf-link">ข้อมูลไม่ถูกต้อง? แก้ไข</a></div>
         <div id="otpEnter" class="hidden"><div class="hint">ส่งรหัส OTP 6 หลักไปที่ <b id="otpTo"></b> แล้ว (อายุ 10 นาที)</div>
@@ -1081,21 +1081,22 @@ var DemoApi = (function () {
     var cData = null, cEditing = false;
     function setEdit(on) {
       cEditing = on; $('cEditWrap').classList.toggle('hidden', !on); $('cInfo').classList.toggle('hidden', on); $('cEdit').classList.toggle('hidden', on);
-      if (on && cData) { $('mPhone').placeholder = cData.phoneMasked ? 'เดิม ' + cData.phoneMasked : '0812345678'; $('mEmail').placeholder = cData.emailMasked ? 'เดิม ' + cData.emailMasked : 'example@email.com'; $('cNote').classList.toggle('hidden', !cData.phoneMasked && !cData.emailMasked); }
+      if (on && cData) { $('mPhone').value = fmtPhone(cData.phone); $('mEmail').value = cData.email || ''; $('mPhone').placeholder = '0812345678'; $('mEmail').placeholder = 'example@email.com'; }
       if (step === 'confirm') $('btnVerify').textContent = on ? 'ส่งรหัส OTP' : 'ถูกต้อง — ขอรหัส OTP';
-      if (on) setTimeout(function () { $(cData && !cData.phoneMasked ? 'mPhone' : 'mEmail').focus(); }, 50);
+      if (on) setTimeout(function () { $(cData && !cData.phone ? 'mPhone' : 'mEmail').focus(); }, 50);
     }
+    function fmtPhone(p) { p = String(p || '').replace(/\D/g, ''); return p.length === 10 ? p.slice(0, 3) + '-' + p.slice(3, 6) + '-' + p.slice(6) : p.length === 9 ? p.slice(0, 2) + '-' + p.slice(2, 5) + '-' + p.slice(5) : p; }
     function setStep(s, d) {
       step = s; $('stPin').classList.toggle('hidden', s !== 'pin'); $('stOtp').classList.toggle('hidden', s === 'pin');
       $('otpConfirm').classList.toggle('hidden', s !== 'confirm'); $('otpEnter').classList.toggle('hidden', s !== 'otp');
       $('btnVerify').textContent = s === 'pin' ? 'ตรวจสอบรหัส' : s === 'confirm' ? 'ถูกต้อง — ขอรหัส OTP' : 'ยืนยัน OTP';
       $('mErr').classList.add('hidden');
       if (s === 'confirm') {
-        cData = d; $('mEmail').value = ''; $('mPhone').value = '';
+        cData = d;
         var IC = { p: '<svg viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg>', m: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg>' };
         var row = function (ic, lab, v) { return '<div class="cf-row"><span class="cf-ico">' + IC[ic] + '</span><span class="cf-t"><small>' + lab + '</small>' + (v ? '<b>' + v + '</b>' : '<b class="none">ยังไม่มีในระบบ</b>') + '</span>' + (v ? '<span class="cf-ok">✓</span>' : '') + '</div>'; };
-        $('cInfo').innerHTML = row('p', 'เบอร์โทร', d.phoneMasked) + row('m', 'อีเมล', d.emailMasked);
-        setEdit(!d.emailMasked || !d.phoneMasked);   // ข้อมูลไม่ครบ → ให้กรอกเลย
+        $('cInfo').innerHTML = row('p', 'เบอร์โทร', esc(fmtPhone(d.phone))) + row('m', 'อีเมล', esc(d.email));
+        setEdit(!d.email || !d.phone);   // ข้อมูลไม่ครบ → ให้กรอกเลย
       }
       if (s === 'otp') { $('otpTo').textContent = d; $('otp').value = ''; setTimeout(function () { $('otp').focus(); }, 50); }
     }
@@ -1112,7 +1113,7 @@ var DemoApi = (function () {
           }
           pre = r.pre; SS.setItem('dealerName', r.name); setStep('confirm', r);
         } else if (step === 'confirm') {
-          var e = await api.apply(null, ['dealerOtpSend', pre].concat(otpArgs())); setStep('otp', e.emailMasked); showMailTip('otpTip', e.sender);
+          var e = await api.apply(null, ['dealerOtpSend', pre].concat(otpArgs())); setStep('otp', e.email); showMailTip('otpTip', e.sender);
         } else {
           var f = await api('dealerOtpVerify', pre, $('otp').value);
           token = f.token; SS.setItem('dealerToken', token); SS.setItem('dealerName', f.name);
@@ -1127,7 +1128,7 @@ var DemoApi = (function () {
     $('otp').oninput = function () { this.value = this.value.replace(/\D/g, ''); };
     $('otpResend').onclick = async function (e) {
       e.preventDefault();
-      try { var r = await api.apply(null, ['dealerOtpSend', pre].concat(otpArgs())); toast('ส่งรหัสใหม่ไปที่ ' + r.emailMasked); showMailTip('otpTip', r.sender); } catch (err) { $('mErrTxt').textContent = err.message; $('mErr').classList.remove('hidden'); }
+      try { var r = await api.apply(null, ['dealerOtpSend', pre].concat(otpArgs())); toast('ส่งรหัสใหม่ไปที่ ' + r.email); showMailTip('otpTip', r.sender); } catch (err) { $('mErrTxt').textContent = err.message; $('mErr').classList.remove('hidden'); }
     };
 
     async function afterLogin() {
