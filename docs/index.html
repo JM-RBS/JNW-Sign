@@ -443,7 +443,7 @@
   @media (prefers-reduced-motion: reduce) { .tile.wig .ico, .tile.fresh::after, .pill-fresh, tr.freshrow > td { animation:none !important; } }
 </style>
 
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600&family=Prompt:wght@500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   /* ===== Red Glass design system (ทั้งหน้าร้านค้าและหลังบ้าน) · ขาว-เทา 60% / กระจก 30% / แดง 10% ===== */
   body:has(:is(#dealerApp,#staffApp):not(.hidden)) { background:#f5f5f7; }
@@ -452,7 +452,7 @@
     --success:#1a7f37; --success-soft:#e6f4ea; --focus:#a8000c; --glass-blur:24px;
     --glass-shadow:0 8px 32px rgba(17,17,20,.12); --brand-glow:0 6px 20px rgba(227,6,19,.28); --btn-float:0 1px 2px rgba(17,17,20,.06),0 6px 20px rgba(17,17,20,.12); --btn-float-red:0 1px 2px rgba(227,6,19,.2),0 8px 24px rgba(227,6,19,.32);
     --glass-glow-red:inset 0 2px 0 rgba(227,6,19,.55),0 -2px 14px rgba(227,6,19,.14),0 12px 40px rgba(227,6,19,.08); --ink-muted-on-glass:#3f3f46; --glass-fill-clear:rgba(255,255,255,.52); --glass-blur-clear:36px; --btn-glow-red:0 8px 20px -2px rgba(227,6,19,.6),0 0 60px 10px rgba(227,6,19,.38); --btn-glow-red-strong:0 10px 24px -2px rgba(227,6,19,.7),0 0 84px 16px rgba(227,6,19,.48); --card-shadow:0 1px 2px rgba(17,17,20,.04),0 8px 24px rgba(17,17,20,.06);
-    --font-display:"Prompt","IBM Plex Sans Thai",system-ui,sans-serif; --font-sans:"IBM Plex Sans Thai","Noto Sans Thai",system-ui,sans-serif;
+    --font-display:"Noto Sans Thai",system-ui,sans-serif; --font-sans:"Noto Sans Thai",system-ui,sans-serif;
     --red:var(--brand-text); --red-dark:var(--brand-pressed); --red-soft:var(--brand-soft); --ink:#1d1d1f; --muted:var(--ink-muted);
     font-family:var(--font-sans); color:var(--ink); }
   :is(#dealerApp,#staffApp) h1, :is(#dealerApp,#staffApp) h2, :is(#dealerApp,#staffApp) h3, :is(#dealerApp,#staffApp) .tile .n, :is(#dealerApp,#staffApp) .brand { font-family:var(--font-display); }
@@ -567,6 +567,16 @@
   }
   @media (prefers-reduced-transparency:reduce) { :is(#dealerApp,#staffApp) .topbar, :is(#dealerApp,#staffApp) .modal, :is(#dealerApp,#staffApp) button.light, :is(#dealerApp,#staffApp) button.grey, :is(#dealerApp,#staffApp) button.soft, #staffApp .side, #staffApp .tabs button { background:var(--surface-raised); -webkit-backdrop-filter:none; backdrop-filter:none; } }
   @media (prefers-reduced-motion:reduce) { :is(#dealerApp,#staffApp) button { transition:none; } :is(#dealerApp,#staffApp) button:active { transform:none !important; } }
+  /* รายการไฟล์ก่อนอัปโหลด */
+  #staffApp .stage { border-top:1px solid var(--line-red); margin-top:4px; }
+  #staffApp .stg-row { display:flex; align-items:center; gap:10px; padding:10px 0; border-bottom:1px solid var(--line-red); animation:rgIn 280ms cubic-bezier(.22,1,.36,1) both; }
+  #staffApp .stg-row svg { width:22px; height:22px; flex:0 0 auto; stroke:var(--brand-text); fill:none; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+  #staffApp .stg-n { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:500; }
+  #staffApp .stg-x { min-width:44px; padding:0; font-size:18px; } #staffApp .stg-row .sm { min-height:44px; }
+  #staffApp .stg-go { display:flex; gap:10px; align-items:center; padding-top:12px; flex-wrap:wrap; }
+  @keyframes rgIn { from { opacity:0; transform:translateY(14px); filter:blur(4px); } to { opacity:1; transform:none; filter:none; } }
+  :is(#dealerApp,#staffApp) .card, :is(#dealerApp,#staffApp) .modal { animation:rgIn 280ms cubic-bezier(.22,1,.36,1) both; }
+  @media (prefers-reduced-motion:reduce) { #staffApp .stg-row, :is(#dealerApp,#staffApp) .card, :is(#dealerApp,#staffApp) .modal { animation:none; } }
 </style>
 
 </head>
@@ -750,6 +760,7 @@
           <label class="drop" id="drop"><div class="ico-up"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 18v-6M9.5 14.5 12 12l2.5 2.5"/></svg></div><b>ลากไฟล์ PDF มาวาง</b> หรือ <u>คลิกเพื่อเลือกไฟล์</u><div class="muted">เลือกได้หลายไฟล์ · ระบบจับคู่ร้านจาก Customer Code ให้อัตโนมัติ</div>
             <input type="file" id="file" accept="application/pdf" multiple class="hidden"></label>
           <div class="sigstat" id="upCtxBox"><div class="muted">ช่องที่ระบบเซ็นให้อัตโนมัติตอนอัปโหลด</div><div id="upCtx" class="muted"></div></div>
+          <div id="upStage" class="stage hidden" style="grid-column:1/-1"></div>
           <div id="upBatch" class="upr hidden" style="grid-column:1/-1;margin-bottom:6px"></div>
           <div id="upCopy" class="hidden" style="grid-column:1/-1;margin-bottom:8px"></div>
           <div id="uploadLog" style="grid-column:1/-1;font-size:14px"></div>
@@ -2116,11 +2127,41 @@ var DemoApi = (function () {
       };
       if (msgs.length === 1) copy(msgs[0].text).then(function () { toast('คัดลอกข้อความให้แล้ว — วางในไลน์ได้เลย'); }).catch(function () {});
     }
-    $('file').onchange = function () { upCopyHide(); uploadFiles(Array.prototype.slice.call(this.files)); this.value = ''; };
+    /* รายการไฟล์ที่เลือก (UploadPanel): กด "เปิดดู" ตรวจ PDF ก่อน · × ลบออก · ค่อยกดอัปโหลด */
+    var staged = [];
+    function fmtSize(n) { return n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB'; }
+    function stageAdd(list) {
+      var bad = [];
+      list.forEach(function (f) {
+        if (!(f.type === 'application/pdf' || /\.pdf$/i.test(f.name))) { bad.push(f.name + ' (ไม่ใช่ PDF)'); return; }
+        if (f.size > 20 * 1048576) { bad.push(f.name + ' (ใหญ่เกิน 20 MB)'); return; }
+        if (!staged.some(function (x) { return x.name === f.name && x.size === f.size; })) staged.push(f);
+      });
+      if (bad.length) toast('ข้ามไฟล์: ' + bad.join(', '));
+      stageRender();
+    }
+    function stageRender() {
+      var box = $('upStage');
+      if (!staged.length) { box.classList.add('hidden'); box.innerHTML = ''; return; }
+      box.innerHTML = staged.map(function (f, i) {
+        return '<div class="stg-row"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>' +
+          '<span class="stg-n">' + esc(f.name) + '</span><span class="muted">' + fmtSize(f.size) + '</span>' +
+          '<button type="button" class="light sm" data-v="' + i + '">เปิดดู</button><button type="button" class="light sm stg-x" data-x="' + i + '" aria-label="ลบไฟล์ ' + esc(f.name) + '">×</button></div>';
+      }).join('') + '<div class="stg-go"><button type="button" id="stgGo">อัปโหลด ' + staged.length + ' ไฟล์</button><button type="button" class="light sm" id="stgClear">ล้างทั้งหมด</button></div>';
+      box.classList.remove('hidden');
+    }
+    $('upStage').onclick = function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.v != null) { var u = URL.createObjectURL(staged[+b.dataset.v]); window.open(u, '_blank'); setTimeout(function () { URL.revokeObjectURL(u); }, 60000); }
+      else if (b.dataset.x != null) { staged.splice(+b.dataset.x, 1); stageRender(); }
+      else if (b.id === 'stgClear') { staged = []; stageRender(); }
+      else if (b.id === 'stgGo') { var fs = staged; staged = []; stageRender(); upCopyHide(); uploadFiles(fs); }
+    };
+    $('file').onchange = function () { stageAdd(Array.prototype.slice.call(this.files)); this.value = ''; };
     var drop = $('drop');
     drop.ondragover = function (e) { e.preventDefault(); drop.classList.add('over'); };
     drop.ondragleave = function () { drop.classList.remove('over'); };
-    drop.ondrop = function (e) { upCopyHide(); e.preventDefault(); drop.classList.remove('over'); uploadFiles(Array.prototype.slice.call(e.dataTransfer.files)); };
+    drop.ondrop = function (e) { e.preventDefault(); drop.classList.remove('over'); stageAdd(Array.prototype.slice.call(e.dataTransfer.files)); };
 
     /* ---------- พนักงาน (Manager) ---------- */
     async function loadUsers() {
