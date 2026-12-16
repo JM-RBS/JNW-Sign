@@ -628,8 +628,8 @@
 
   /* ช่องค้นหาร้าน — ตาม Jaymart UX/UI (.rg-search + .rg-results): แคปซูล 52px ไอคอนแว่นขยายซ้าย ปุ่มล้าง (×) ขวา
      กดแล้วขอบแดง + วงแดงจาง ๆ, ผลลัพธ์เป็นการ์ดแยกใบ พลิกลงมาทีละใบห่างกัน 55ms ไฮไลต์คำที่ตรง */
-  :is(#dealerApp,#staffApp) .rg-search { box-sizing:border-box; position:relative; display:flex; align-items:center; gap:10px; width:100%; min-height:52px; padding:0 8px 0 18px; background:var(--surface-raised); border:1.5px solid var(--line); border-radius:999px; box-shadow:var(--btn-float); transition:border-color .2s, box-shadow .3s; }
-  :is(#dealerApp,#staffApp) .rg-search:focus-within { border-color:var(--brand); box-shadow:0 0 0 4px color-mix(in srgb, var(--brand) 14%, transparent), var(--btn-float); }
+  :is(#dealerApp,#staffApp) .rg-search { box-sizing:border-box; position:relative; display:flex; align-items:center; gap:10px; width:min(var(--w, 320px), 100%); min-height:52px; padding:0 8px 0 18px; background:var(--surface-raised); border:1.5px solid var(--line); border-radius:999px; box-shadow:var(--btn-float); transition:width .5s var(--ease-spring), border-color .2s, box-shadow .3s; }
+  :is(#dealerApp,#staffApp) .rg-search:focus-within { width:min(var(--w-open, 520px), 100%); border-color:var(--brand); box-shadow:0 0 0 4px color-mix(in srgb, var(--brand) 14%, transparent), var(--btn-float); }
   :is(#dealerApp,#staffApp) .rg-search > svg { flex:none; width:22px; height:22px; color:var(--ink-muted); transition:color .2s, transform .5s var(--ease-spring); }
   :is(#dealerApp,#staffApp) .rg-search:focus-within > svg { color:var(--brand); transform:rotate(-12deg) scale(1.08); }
   :is(#dealerApp,#staffApp) .rg-search input[type=search] { flex:1; min-width:0; height:48px; padding:0; border:0; outline:0; border-radius:0; background:transparent; box-shadow:none; font:inherit; font-size:16px; color:var(--ink); -webkit-appearance:none; appearance:none; }
