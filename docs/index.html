@@ -118,7 +118,7 @@
   .island.show .isl-pill { animation:islIn .35s cubic-bezier(.2,.9,.3,1.2); }
   .isl-pill { display:flex; align-items:center; gap:10px; background:#0b0b0d; color:#fff; border-radius:999px; padding:9px 16px; font-size:14px; font-weight:600; cursor:pointer; box-shadow:0 8px 24px rgba(0,0,0,.28); max-width:100%; user-select:none; }
   .isl-pill .spin { display:inline-block; width:16px; height:16px; border-radius:50%; border:2px solid rgba(255,255,255,.3); border-top-color:#fff; animation:spin .7s linear infinite; }
-  .isl-ic { display:inline-flex; width:18px; justify-content:center; flex:none; } .island.done .isl-ic { color:#4ade80; }
+  .isl-ic { display:inline-flex; min-width:18px; justify-content:center; flex:none; } .island.done .isl-ic { color:#4ade80; }
   .isl-tx { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .isl-bar { width:52px; height:5px; border-radius:99px; background:rgba(255,255,255,.22); overflow:hidden; flex:none; }
   .isl-bar > i { display:block; height:100%; width:0; background:#4ade80; border-radius:99px; transition:width .5s ease; }
@@ -132,11 +132,12 @@
   .upr-name { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:600; }
   .upr-st { color:#6b7280; font-size:13px; margin-left:auto; text-align:right; }
   .upr-msg { margin-top:6px; font-size:13px; } .upr-msg:empty { display:none; }
-  .pbar { height:8px; background:#e5e7eb; border-radius:99px; overflow:hidden; }
-  .pbar > i { display:block; height:100%; width:0; background:#2563EB; border-radius:99px; transition:width .6s ease; }
-  .pbar.ok > i { background:#16a34a; } .pbar.warn > i { background:#f59e0b; } .pbar.err > i { background:#dc2626; }
-  .pbar.busy > i { background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.28) 0 8px,transparent 8px 16px); background-size:22px 22px; animation:jmStripe 1s linear infinite; }
-  @keyframes jmStripe { to { background-position:22px 0; } }
+  .pbar { height:6px; background:var(--brand-soft,#fde7e8); border-radius:99px; overflow:hidden; }
+  .pbar > i { display:block; height:100%; width:0; background:var(--brand,#e30613); border-radius:99px; transition:width .45s cubic-bezier(.22,1,.36,1); }
+  .pbar.ok > i { background:var(--success,#1a7f37); } .pbar.warn > i { background:#f59e0b; } .pbar.err > i { background:var(--brand-pressed,#b8000e); }
+  .pbar.busy > i { background-image:linear-gradient(90deg,var(--brand,#e30613),var(--brand-top,#f0141f) 50%,var(--brand,#e30613)); background-size:200% 100%; animation:jmStripe 1.4s linear infinite; }
+  @keyframes jmStripe { from { background-position:100% 0; } to { background-position:-100% 0; } }
+  @media (prefers-reduced-motion: reduce) { .pbar.busy > i { animation:none; } }
   .pin { display:block; width:100%; max-width:100%; min-width:0; text-align:center; font-size:clamp(18px,6vw,24px) !important; letter-spacing:clamp(4px,2.4vw,10px); font-weight:700; font-family:ui-monospace,Menlo,Consolas,monospace !important; border:1.5px solid var(--red-line) !important; padding:12px 8px !important; text-indent:clamp(4px,2.4vw,10px); }
   .pin::placeholder { letter-spacing:4px; font-weight:400; text-indent:0; }
   .errbar { background:#efefef; margin:18px -28px 0; padding:10px 18px; color:#4b5058; font-size:14px; display:flex; align-items:center; justify-content:center; gap:8px; }
@@ -196,6 +197,29 @@
   .err { color:var(--red); min-height:1.3em; margin-top:8px; font-size:14px; }
   .hidden { display:none !important; }
   .toast { position:fixed; bottom:22px; left:50%; transform:translateX(-50%); background:#222; color:#fff; padding:10px 18px; border-radius:14px; z-index:60; font-size:14px; width:max-content; max-width:calc(100vw - 32px); pointer-events:none; text-align:center; }
+  /* Red Glass · จุดโหลด (Dots) */
+  .rg-dots { --d:10px; --c:var(--brand,#e30613); display:inline-flex; align-items:center; justify-content:center; gap:calc(var(--d) * .7); height:calc(var(--d) * 3); vertical-align:middle; flex:none; }
+  .rg-dots i { width:var(--d); height:var(--d); border-radius:50%; background:var(--c); animation:rg-dot-bounce 1s cubic-bezier(.22,1,.36,1) infinite; }
+  .rg-dots i:nth-child(2) { animation-delay:.15s; } .rg-dots i:nth-child(3) { animation-delay:.3s; }
+  @keyframes rg-dot-bounce { 0%, 60%, 100% { transform:translateY(0); } 30% { transform:translateY(calc(var(--d) * -1.1)); } }
+  .rg-dots--sm { --d:6px; } .rg-dots--white { --c:#fff; }
+  .busy-pill .rg-dots { height:18px; }
+  .isl-ic .rg-dots { height:16px; gap:3px; --d:5px; }
+  @media (prefers-reduced-motion: reduce) { .rg-dots i { animation:none; } .rg-dots i:nth-child(2) { opacity:.6; } .rg-dots i:nth-child(3) { opacity:.3; } }
+  /* Red Glass · เข้าเว็บ (Splash): จอแดง วงกลมขาวหน้ายิ้มลอยขึ้น หมุน หดเป็นแคปซูลโลโก้ แล้วจอเลื่อนขึ้น */
+  .rg-splash { position:fixed; inset:0; z-index:9999; display:grid; place-items:center; overflow:hidden; background:radial-gradient(120% 80% at 50% 0%, #f0141f, #e30613 55%, #b8000e); animation:rg-splash-out .7s 2.3s cubic-bezier(.22,1,.36,1) forwards; }
+  .rg-splash__blob { position:absolute; left:50%; top:50%; width:140vmax; height:140vmax; margin:-70vmax 0 0 -70vmax; border-radius:50%; background:#fff; display:grid; place-items:center; animation:rg-blob 1.5s cubic-bezier(.22,1,.36,1) both; }
+  .rg-splash__face { position:absolute; top:9%; width:9vmax; display:flex; justify-content:space-between; align-items:center; animation:rg-face 1.5s cubic-bezier(.22,1,.36,1) both; }
+  .rg-splash__face i { width:1.4vmax; height:1.4vmax; border-radius:50%; background:#e30613; }
+  .rg-splash__face b { position:absolute; left:50%; top:1.8vmax; width:3.4vmax; height:1.7vmax; margin-left:-1.7vmax; border:.55vmax solid #e30613; border-top:0; border-radius:0 0 3vmax 3vmax; }
+  .rg-splash__pill { position:relative; display:grid; place-items:center; height:84px; padding:0 34px; background:#fff; border-radius:999px; box-shadow:0 18px 40px -18px rgba(0,0,0,.45); opacity:0; transform:scale(.4); animation:rg-pill .7s 1.35s cubic-bezier(.34,1.56,.64,1) forwards; }
+  .rg-splash__pill img { height:40px; width:auto; display:block; }
+  @keyframes rg-blob { 0% { transform:translateY(95vmax) scale(1); } 45% { transform:translateY(45vmax) rotate(-25deg) scale(1); } 80% { transform:translateY(0) rotate(200deg) scale(.045); opacity:1; } 100% { transform:translateY(0) rotate(360deg) scale(0); opacity:0; } }
+  @keyframes rg-face { 0%, 40% { opacity:1; } 60%, 100% { opacity:0; } }
+  @keyframes rg-pill { to { opacity:1; transform:scale(1); } }
+  @keyframes rg-splash-out { to { transform:translateY(-100%); border-radius:0 0 50% 50%; visibility:hidden; } }
+  @keyframes rg-splash-fade { to { opacity:0; visibility:hidden; } }
+  @media (prefers-reduced-motion: reduce) { .rg-splash { animation:rg-splash-fade .3s .6s forwards; } .rg-splash__blob, .rg-splash__face { display:none; } .rg-splash__pill { animation:none; opacity:1; transform:none; } }
   .busy-pill { position:fixed; top:12px; left:50%; transform:translateX(-50%); z-index:50; pointer-events:none; display:flex; align-items:center; gap:8px; background:#fff; color:#444; font-size:13px; font-weight:600; padding:7px 14px 7px 10px; border-radius:999px; box-shadow:0 4px 18px rgba(0,0,0,.16); border:1px solid var(--line); max-width:90vw; }
   .spin2 { width:16px; height:16px; border-radius:50%; border:2px solid rgba(255,255,255,.45); border-top-color:#fff; animation:spin .7s linear infinite; display:inline-block; }
   .busy-pill .spin { width:14px; height:14px; border-radius:50%; border:2px solid #f3c4c4; border-top-color:var(--red); animation:spin .7s linear infinite; flex:none; }
@@ -700,6 +724,12 @@
 
 </head>
 <body>
+<script>(function () { try { if (sessionStorage.getItem('rg-splash-seen')) return; sessionStorage.setItem('rg-splash-seen', '1'); } catch (e) { return; }
+  var s = document.createElement('div'); s.className = 'rg-splash'; s.setAttribute('aria-hidden', 'true');
+  s.innerHTML = '<div class="rg-splash__blob"><div class="rg-splash__face"><i></i><b></b><i></i></div></div><div class="rg-splash__pill"><img alt="" src="jaymart-mobile-logo.png"></div>';
+  s.addEventListener('animationend', function (e) { if (e.animationName === 'rg-splash-out' || e.animationName === 'rg-splash-fade') s.remove(); });
+  document.body.appendChild(s); setTimeout(function () { if (s.parentNode) s.remove(); }, 4000);
+})();</script>
 <div id="dealerApp">
   <div class="wrap">
     <header class="rg-appbar"><div class="rg-appbar__in"><div id="brand"></div></div><div class="rg-appbar__actions"><button id="goStaff" class="rg-appbar__out is-quiet" aria-label="สำหรับพนักงาน"><span class="txt">พนักงาน</span><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></button><button id="btnLogout" class="rg-appbar__out hidden" aria-label="ออกจากระบบ"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h10"/></svg><span class="txt">ออกจากระบบ</span></button></div></header>
@@ -946,7 +976,7 @@
   </div></div>
   <div id="islBack" class="isl-back hidden"></div>
   <div id="island" class="island hidden">
-    <div class="isl-pill" id="islPill" role="button" tabindex="0" aria-expanded="false"><span class="isl-ic" id="islIc"><span class="spin"></span></span><span class="isl-tx" id="islTx">กำลังยืนยัน…</span><span class="isl-bar"><i id="islBar"></i></span><span class="isl-chev" id="islChev">▾</span></div>
+    <div class="isl-pill" id="islPill" role="button" tabindex="0" aria-expanded="false"><span class="isl-ic" id="islIc"><span class="rg-dots rg-dots--bounce rg-dots--sm rg-dots--white" aria-hidden="true"><i></i><i></i><i></i></span></span><span class="isl-tx" id="islTx">กำลังยืนยัน…</span><span class="isl-bar"><i id="islBar"></i></span><span class="isl-chev" id="islChev">▾</span></div>
     <div class="isl-panel hidden" id="islPanel"><div id="cpBatch" class="upr"></div><div id="cpList" style="max-height:48vh;overflow:auto;overscroll-behavior:contain"></div>
       <div class="actions" style="justify-content:flex-end;margin-top:8px"><button class="light sm" id="cpClose">ย่อ</button></div></div>
   </div>
@@ -1011,7 +1041,7 @@
     var o = $('busy'); if (!o) { o = document.createElement('div'); o.id = 'busy'; o.className = 'busy-pill hidden'; o.setAttribute('role', 'status'); document.body.appendChild(o); }
     clearTimeout(busyTimer);
     if (!on) { o.classList.add('hidden'); return; }
-    busyTimer = setTimeout(function () { o.innerHTML = '<i class="spin"></i><span></span>'; o.lastChild.textContent = msg || 'กำลังโหลด…'; o.classList.remove('hidden'); }, 120);
+    busyTimer = setTimeout(function () { o.innerHTML = '<span class="rg-dots rg-dots--bounce rg-dots--sm" aria-hidden="true"><i></i><i></i><i></i></span><span></span>'; o.lastChild.textContent = msg || 'กำลังโหลด…'; o.classList.remove('hidden'); }, 120);
   }
   function b64ToBytes(b64) { var bin = atob(b64), u = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; }
   function bytesToB64(bytes) { var s = '', ch = 0x8000; for (var i = 0; i < bytes.length; i += ch) s += String.fromCharCode.apply(null, bytes.subarray(i, i + ch)); return btoa(s); }
@@ -1550,7 +1580,7 @@ var DemoApi = (function () {
     /* ---------- เข้าระบบ ---------- */
     async function doLogin() {
       $('loginErr').style.color = ''; $('loginErr').textContent = '';
-      var bt = $('btnLogin'), t0 = bt.textContent; bt.disabled = true; bt.innerHTML = '<i class="spin2"></i> กำลังเข้าระบบ…'; $('loginErr').style.color = 'var(--muted)'; $('loginErr').textContent = 'กำลังตรวจสอบรหัสพนักงาน อาจใช้เวลาสักครู่…';
+      var bt = $('btnLogin'), t0 = bt.textContent; bt.disabled = true; bt.innerHTML = '<span class="rg-dots rg-dots--bounce rg-dots--sm rg-dots--white" aria-hidden="true"><i></i><i></i><i></i></span> กำลังเข้าระบบ…'; $('loginErr').style.color = 'var(--muted)'; $('loginErr').textContent = 'กำลังตรวจสอบรหัสพนักงาน อาจใช้เวลาสักครู่…';
       try {
         var r = await api('staffLogin', $('user').value, $('pw').value, deviceId());
         token = r.token; SS.setItem('staffToken', token); $('pw').value = ''; me = r.me; upCtx = null; confirmCtx = null; route();
@@ -1852,7 +1882,7 @@ var DemoApi = (function () {
         var fin = st.done + st.err, total = invs.length, waiting = total - fin, sum = 0; invs.forEach(function (x) { sum += parseFloat(rowOf[x.id].querySelector('.pbar > i').style.width) || 0; }); var pct = total ? Math.round(sum / total) : 0;
         $('cpBatch').innerHTML = '<div class="upr-top"><b>' + (step || (waiting ? 'กำลังดำเนินการ' : 'เสร็จสิ้น')) + '</b><span class="upr-st">เสร็จแล้ว ' + st.done + ' · รอ ' + waiting + (st.err ? ' · ผิดพลาด ' + st.err : '') + ' (ทั้งหมด ' + total + ' ใบ)</span></div><div class="pbar' + (waiting ? ' busy' : (st.done ? ' ok' : ' err')) + '"><i style="width:' + pct + '%"></i></div>';
         $('islBar').style.width = pct + '%'; $('islTx').textContent = (waiting ? 'กำลังยืนยัน ' : 'ยืนยันแล้ว ') + st.done + '/' + total + ' ใบ' + (st.err ? ' · ผิดพลาด ' + st.err : '');
-        $('islIc').innerHTML = waiting ? '<span class="spin"></span>' : (st.err ? '⚠' : '✔'); $('island').classList.toggle('done', !waiting);
+        $('islIc').innerHTML = waiting ? '<span class="rg-dots rg-dots--bounce rg-dots--sm rg-dots--white" aria-hidden="true"><i></i><i></i><i></i></span>' : (st.err ? '⚠' : '✔'); $('island').classList.toggle('done', !waiting);
       }
       $('island').classList.remove('hidden', 'done'); $('island').classList.add('show'); $('islPill').onclick = function () { islOpen(!isIslOpen()); }; $('cpClose').onclick = function () { islOpen(false); }; cpBar();
       for (var code in byShop) {
@@ -2185,7 +2215,7 @@ var DemoApi = (function () {
     function upIslSync() {
       var u = upIsl, fin = u.st.done + u.st.dup + u.st.err, total = u.total, waiting = total - fin, sum = 0; u.rows.forEach(function (r) { sum += parseFloat(r.querySelector('.pbar > i').style.width) || 0; }); var pct = total ? Math.round(sum / total) : 0;
       $('islBar').style.width = pct + '%'; if (upBusy) upBusy.style.setProperty('--p', pct / 100); $('islTx').textContent = (waiting || u.step ? 'กำลังอัปโหลด ' : 'อัปโหลดแล้ว ') + u.st.done + '/' + total + ' ไฟล์' + (u.st.dup ? ' · ซ้ำ ' + u.st.dup : '') + (u.st.err ? ' · ผิดพลาด ' + u.st.err : '');
-      var busyNow = waiting > 0 || !!u.step; $('islIc').innerHTML = busyNow ? '<span class="spin"></span>' : (u.st.err && !u.st.done ? '⚠' : '✔'); $('island').classList.toggle('done', !busyNow);
+      var busyNow = waiting > 0 || !!u.step; $('islIc').innerHTML = busyNow ? '<span class="rg-dots rg-dots--bounce rg-dots--sm rg-dots--white" aria-hidden="true"><i></i><i></i><i></i></span>' : (u.st.err && !u.st.done ? '⚠' : '✔'); $('island').classList.toggle('done', !busyNow);
       $('cpBatch').innerHTML = $('upBatch').innerHTML; $('cpList').innerHTML = ''; u.rows.forEach(function (r) { $('cpList').appendChild(r.cloneNode(true)); });
     }
     function upBatch(total, st) {   // st: {done, dup, err, step}
