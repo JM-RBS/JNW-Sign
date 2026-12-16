@@ -726,7 +726,7 @@
 <body>
 <script>(function () { try { if (sessionStorage.getItem('rg-splash-seen')) return; sessionStorage.setItem('rg-splash-seen', '1'); } catch (e) { return; }
   var s = document.createElement('div'); s.className = 'rg-splash'; s.setAttribute('aria-hidden', 'true');
-  s.innerHTML = '<div class="rg-splash__blob"><div class="rg-splash__face"><i></i><b></b><i></i></div></div><div class="rg-splash__pill"><img alt="" src="jaymart-mobile-logo.png"></div>';
+  s.innerHTML = '<div class="rg-splash__blob"><div class="rg-splash__face"><i></i><b></b><i></i></div></div><div class="rg-splash__pill"><img alt="" src="jaymart-network-logo.png"></div>';
   s.addEventListener('animationend', function (e) { if (e.animationName === 'rg-splash-out' || e.animationName === 'rg-splash-fade') s.remove(); });
   document.body.appendChild(s); setTimeout(function () { if (s.parentNode) s.remove(); }, 6000);
 })();</script>
@@ -1063,7 +1063,7 @@
     }
   }
   function brandBar(branch) {
-    return '<div class="brand"><img class="jmlogo" src="jaymart-mobile-logo.png" alt="Jaymart Mobile" width="140" height="27"><span class="sep"></span><span class="br" title="' + esc(branch) + '"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg><span>' + esc(branch) + '</span></span></div>';
+    return '<div class="brand"><img class="jmlogo" src="jaymart-network-logo.png" alt="Jaymart Network" width="134" height="27"><span class="sep"></span><span class="br" title="' + esc(branch) + '"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg><span>' + esc(branch) + '</span></span></div>';
   }
 
   /** กรอบเซ็นลายมือ */
