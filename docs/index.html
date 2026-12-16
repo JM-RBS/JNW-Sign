@@ -206,23 +206,17 @@
   .busy-pill .rg-dots { height:18px; }
   .isl-ic .rg-dots { height:16px; gap:3px; --d:5px; }
   @media (prefers-reduced-motion: reduce) { .rg-dots i { animation:none; } .rg-dots i:nth-child(2) { opacity:.6; } .rg-dots i:nth-child(3) { opacity:.3; } }
-  /* Red Glass · เข้าเว็บ (Splash): จอแดง วงกลมแดงขอบเรืองแสงลอยขึ้นพร้อมหน้ายิ้มขาว กะพริบตา หันขวาแล้วหันซ้าย วงกลมขยายเต็มจอ ปากหมุนเป็นวงแหวน แล้วแคปซูลโลโก้เด้งขึ้น จอเลื่อนขึ้น */
-  .rg-splash { --u:min(1vw,.6vh); position:fixed; inset:0; z-index:9999; display:grid; place-items:center; overflow:hidden; background:radial-gradient(120% 80% at 50% 0%, #f0141f, #e30613 55%, #c4000f); animation:rg-splash-out .7s 4.35s cubic-bezier(.22,1,.36,1) forwards; }
-  .rg-splash__blob { position:absolute; left:50%; top:50%; width:140vmax; height:140vmax; margin:-70vmax 0 0 -70vmax; border-radius:50%; background:radial-gradient(60vmax 26vmax at 50% 4vmax, #a3000b, transparent), radial-gradient(closest-side, #ec2a35, #c9000f); box-shadow:inset 0 1.1vh 2.4vh rgba(255,175,180,.7), 0 -.5vh 7vh 1.5vh rgba(255,130,138,.55); animation:rg-blob 4.4s cubic-bezier(.45,0,.25,1) both; }
-  .rg-splash__face, .rg-splash__pill { grid-area:1/1; }
-  .rg-splash__face { position:relative; animation:rg-face 4.4s cubic-bezier(.45,0,.25,1) both; }
-  .rg-splash__look { position:relative; width:calc(38 * var(--u)); height:calc(20 * var(--u)); display:flex; justify-content:space-between; align-items:flex-start; animation:rg-look 4.4s cubic-bezier(.45,0,.25,1) both; }
-  .rg-splash__look i { width:calc(5.4 * var(--u)); height:calc(9 * var(--u)); border-radius:calc(3 * var(--u)); background:#fff; animation:rg-eye-l 4.4s cubic-bezier(.45,0,.25,1) both; }
-  .rg-splash__look i:last-child { animation-name:rg-eye-r; }
-  .rg-splash__look b { position:absolute; left:50%; top:calc(10 * var(--u)); width:calc(16 * var(--u)); height:calc(8 * var(--u)); margin-left:calc(-8 * var(--u)); box-sizing:border-box; border:calc(3.2 * var(--u)) solid #fff; border-top-color:transparent; border-radius:0 0 calc(9 * var(--u)) calc(9 * var(--u)); animation:rg-mouth 4.4s cubic-bezier(.45,0,.25,1) both; }
-  .rg-splash__pill { position:relative; display:grid; place-items:center; height:84px; padding:0 34px; background:#fff; border-radius:999px; box-shadow:0 18px 40px -18px rgba(0,0,0,.45); opacity:0; transform:scale(.4); animation:rg-pill .4s 3.75s cubic-bezier(.34,1.56,.64,1) forwards; }
+  /* Red Glass · เข้าเว็บ (Splash): จอแดง วงกลมขาวหน้ายิ้มลอยขึ้น หมุน หดเป็นแคปซูลโลโก้ แล้วจอเลื่อนขึ้น */
+  .rg-splash { position:fixed; inset:0; z-index:9999; display:grid; place-items:center; overflow:hidden; background:radial-gradient(120% 80% at 50% 0%, #f0141f, #e30613 55%, #b8000e); animation:rg-splash-out .7s 3.55s cubic-bezier(.22,1,.36,1) forwards; }
+  .rg-splash__blob { position:absolute; left:50%; top:50%; width:140vmax; height:140vmax; margin:-70vmax 0 0 -70vmax; border-radius:50%; background:#fff; display:grid; place-items:center; animation:rg-blob 3.6s cubic-bezier(.22,1,.36,1) both; }
+  .rg-splash__face { position:absolute; top:9%; width:9vmax; display:flex; justify-content:space-between; align-items:center; animation:rg-face 3.6s cubic-bezier(.22,1,.36,1) both, rg-look 1.3s .95s ease-in-out both; }
+  .rg-splash__face i { width:1.4vmax; height:1.4vmax; border-radius:50%; background:#e30613; }
+  .rg-splash__face b { position:absolute; left:50%; top:1.8vmax; width:3.4vmax; height:1.7vmax; margin-left:-1.7vmax; border:.55vmax solid #e30613; border-top:0; border-radius:0 0 3vmax 3vmax; }
+  .rg-splash__pill { position:relative; display:grid; place-items:center; height:84px; padding:0 34px; background:#fff; border-radius:999px; box-shadow:0 18px 40px -18px rgba(0,0,0,.45); opacity:0; transform:scale(.4); animation:rg-pill .35s 3.25s cubic-bezier(.34,1.56,.64,1) forwards; }
   .rg-splash__pill img { height:40px; width:auto; display:block; }
-  @keyframes rg-blob { 0% { transform:translateY(calc(70vmax + 55vh)); } 13.6% { transform:translateY(calc(70vmax + 0vh)); } 19.3% { transform:translateY(calc(70vmax + 3vh)); } 23.9%, 65.9% { transform:translateY(calc(70vmax + 2vh)); } 75.0%, 100% { transform:none; } }
-  @keyframes rg-face { 0% { transform:translateY(65vh); } 13.6% { transform:translateY(10vh); } 19.3% { transform:translateY(13vh); } 23.9%, 65.9% { transform:translateY(12vh); } 75.0%, 84.1% { transform:none; opacity:1; } 88.6%, 100% { transform:scale(0); opacity:0; } }
-  @keyframes rg-look { 0%, 34.1% { transform:none; } 40.9%, 47.7% { transform:translateX(calc(7 * var(--u))) rotate(4deg); } 52.3% { transform:none; } 56.8%, 62.5% { transform:translateX(calc(-7 * var(--u))) rotate(-4deg); } 65.9%, 100% { transform:none; } }
-  @keyframes rg-eye-l { 0%, 22.7%, 27.3%, 34.1% { transform:none; opacity:1; } 25.0% { transform:scaleY(.15); } 40.9%, 47.7% { transform:translateX(calc(2.5 * var(--u))) scaleX(.35); } 52.3%, 75.0% { transform:none; opacity:1; } 80.7% { transform:translate(calc(7 * var(--u)),calc(7 * var(--u))) rotate(90deg) scale(.55); opacity:1; } 85.2%, 100% { transform:translate(calc(7 * var(--u)),calc(7 * var(--u))) rotate(140deg) scale(.4); opacity:0; } }
-  @keyframes rg-eye-r { 0%, 22.7%, 27.3%, 52.3% { transform:none; opacity:1; } 25.0% { transform:scaleY(.15); } 56.8%, 62.5% { transform:translateX(calc(-2.5 * var(--u))) scaleX(.35); } 65.9%, 75.0% { transform:none; opacity:1; } 80.7% { transform:translate(calc(-7 * var(--u)),calc(7 * var(--u))) rotate(90deg) scale(.55); opacity:1; } 85.2%, 100% { transform:translate(calc(-7 * var(--u)),calc(7 * var(--u))) rotate(140deg) scale(.4); opacity:0; } }
-  @keyframes rg-mouth { 0%, 75.0% { transform:none; } 80.7% { width:calc(26 * var(--u)); height:calc(26 * var(--u)); margin-left:calc(-13 * var(--u)); border-radius:50%; transform:translateY(calc(-13 * var(--u))) rotate(200deg); } 87.5%, 100% { width:calc(26 * var(--u)); height:calc(26 * var(--u)); margin-left:calc(-13 * var(--u)); border-radius:50%; transform:translateY(calc(-13 * var(--u))) rotate(560deg); } }
+  @keyframes rg-blob { 0% { transform:translateY(95vmax) scale(1); } 30% { transform:translateY(45vmax) rotate(-25deg) scale(1); } 45% { transform:translateY(44vmax) rotate(-12deg) scale(1); } 60% { transform:translateY(45vmax) rotate(-22deg) scale(1); } 88% { transform:translateY(0) rotate(200deg) scale(.045); opacity:1; } 100% { transform:translateY(0) rotate(360deg) scale(0); opacity:0; } }
+  @keyframes rg-face { 0%, 64% { opacity:1; } 76%, 100% { opacity:0; } }
+  @keyframes rg-look { 0% { transform:translateX(0); } 15%, 35% { transform:translateX(-1.8vmax); } 55%, 75% { transform:translateX(1.8vmax); } 100% { transform:translateX(0); } }
   @keyframes rg-pill { to { opacity:1; transform:scale(1); } }
   @keyframes rg-splash-out { to { transform:translateY(-100%); border-radius:0 0 50% 50%; visibility:hidden; } }
   @keyframes rg-splash-fade { to { opacity:0; visibility:hidden; } }
@@ -733,9 +727,9 @@
 <body>
 <script>(function () { try { if (sessionStorage.getItem('rg-splash-seen')) return; sessionStorage.setItem('rg-splash-seen', '1'); } catch (e) { return; }
   var s = document.createElement('div'); s.className = 'rg-splash'; s.setAttribute('aria-hidden', 'true');
-  s.innerHTML = '<div class="rg-splash__blob"></div><div class="rg-splash__face"><div class="rg-splash__look"><i></i><b></b><i></i></div></div><div class="rg-splash__pill"><img alt="" src="jaymart-network-logo.png"></div>';
+  s.innerHTML = '<div class="rg-splash__blob"><div class="rg-splash__face"><i></i><b></b><i></i></div></div><div class="rg-splash__pill"><img alt="" src="jaymart-network-logo.png"></div>';
   s.addEventListener('animationend', function (e) { if (e.animationName === 'rg-splash-out' || e.animationName === 'rg-splash-fade') s.remove(); });
-  document.body.appendChild(s); setTimeout(function () { if (s.parentNode) s.remove(); }, 6500);
+  document.body.appendChild(s); setTimeout(function () { if (s.parentNode) s.remove(); }, 6000);
 })();</script>
 <div id="dealerApp">
   <div class="wrap">
