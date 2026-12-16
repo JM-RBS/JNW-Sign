@@ -499,10 +499,6 @@
   :is(#dealerApp,#staffApp) button:disabled, :is(#dealerApp,#staffApp) button.light:disabled, :is(#dealerApp,#staffApp) button.soft:disabled { background:#e6e8ec; color:#9aa1ab; box-shadow:none; filter:none; opacity:1; cursor:not-allowed; -webkit-backdrop-filter:none; backdrop-filter:none; }
   :is(#dealerApp,#staffApp) button:disabled::before { display:none; }
 
-  /* ปุ่มหลักหน้าละ 1 ปุ่ม เรืองแสง (Button glow) */
-  #btnSign:not(:disabled), #btnConfirm:not(:disabled), #btnVerify:not(:disabled), #btnLogin:not(:disabled) { box-shadow:var(--btn-glow-red); }
-  @media (hover:hover) { #btnSign:not(:disabled):hover, #btnConfirm:not(:disabled):hover, #btnVerify:not(:disabled):hover, #btnLogin:not(:disabled):hover { box-shadow:var(--btn-glow-red-strong); } }
-  #btnSign:not(:disabled):active, #btnConfirm:not(:disabled):active, #btnVerify:not(:disabled):active, #btnLogin:not(:disabled):active { box-shadow:var(--btn-glow-red-strong); }
   /* ช่องกรอก */
   :is(#dealerApp,#staffApp) input[type=text], :is(#dealerApp,#staffApp) input[type=password], :is(#dealerApp,#staffApp) input[type=search], :is(#dealerApp,#staffApp) input[type=tel], :is(#dealerApp,#staffApp) input[type=email], :is(#dealerApp,#staffApp) select, :is(#dealerApp,#staffApp) .fld input, :is(#dealerApp,#staffApp) .combo input { background:var(--surface-raised); border:1.5px solid var(--line); border-radius:12px; box-shadow:none; font-family:var(--font-sans); }
   :is(#dealerApp,#staffApp) input:focus, :is(#dealerApp,#staffApp) select:focus, :is(#dealerApp,#staffApp) input:focus-visible, :is(#dealerApp,#staffApp) select:focus-visible { background:#fff; border-color:var(--brand-text); box-shadow:0 0 0 3px rgba(168,0,12,.14); outline:0; }
