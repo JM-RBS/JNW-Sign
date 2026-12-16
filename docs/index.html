@@ -97,6 +97,19 @@
   .sgbox { margin-top:12px; background:var(--red-soft); border:1px dashed var(--red-line); border-radius:10px; padding:10px; }
   .sgbox small { color:var(--muted); display:block; }
   .sgbox .sg { color:var(--red); font-family:ui-monospace,Menlo,Consolas,monospace; font-weight:700; font-size:22px; letter-spacing:3px; }
+  /* หน้าตรวจเบอร์โทร/อีเมล (ก่อนขอ OTP) */
+  .cf-lead { margin:2px 0 14px; color:var(--muted); font-size:14px; line-height:1.6; }
+  .cf-row { display:flex; align-items:center; gap:12px; text-align:left; padding:12px 14px; background:#f6f7f8; border-radius:16px; margin-top:8px; }
+  .cf-ico { flex:none; width:38px; height:38px; border-radius:50%; background:var(--red-soft); color:var(--red); display:flex; align-items:center; justify-content:center; }
+  .cf-ico svg { width:19px; height:19px; stroke:currentColor; fill:none; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round; }
+  .cf-t { flex:1; min-width:0; line-height:1.35; } .cf-t small { display:block; color:var(--muted); font-size:12px; }
+  .cf-t b { font-size:17px; font-weight:600; color:var(--ink); letter-spacing:.3px; word-break:break-all; } .cf-t b.none { color:#e03a3a; font-weight:500; font-size:15px; letter-spacing:0; }
+  .cf-ok { flex:none; width:22px; height:22px; border-radius:50%; background:#e6f6ec; color:#1a9d4b; font-size:13px; font-weight:700; display:flex; align-items:center; justify-content:center; }
+  .fld { text-align:left; margin-top:10px; } .fld label { display:block; font-size:12px; color:var(--muted); margin:0 0 4px 6px; }
+  .fld input { width:100%; box-sizing:border-box; font:inherit; font-size:16px; padding:13px 16px; border:1.5px solid transparent; border-radius:16px; background:#f6f7f8; color:var(--ink); text-align:left; }
+  .fld input::placeholder { color:#a3a9b3; } .fld input:focus { outline:none; background:#fff; border-color:var(--red); box-shadow:0 0 0 4px rgba(200,16,46,.10); }
+  .cf-note { margin:8px 6px 0; text-align:left; font-size:12px; color:var(--muted); }
+  .cf-link { display:inline-block; margin-top:12px; font-size:14px; color:var(--muted); text-decoration:underline; text-underline-offset:3px; }
   .hint { color:#4b5058; margin:16px 0 14px; }
   /* เกาะลอยด้านบน (Dynamic Island): สรุปความคืบหน้า แตะเพื่อดูรายละเอียดรายใบ */
   .island { position:fixed; top:max(10px, env(safe-area-inset-top)); left:50%; transform:translateX(-50%); z-index:70; width:min(92vw,440px); display:flex; flex-direction:column; align-items:center; gap:8px; }
@@ -513,15 +526,14 @@
         <input id="pin" class="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="one-time-code" placeholder="• • • •">
       </div>
       <div id="stOtp" class="hidden">
-        <div id="otpConfirm" class="hidden"><div class="hint">ตรวจสอบเบอร์โทรและอีเมลของร้าน ถ้าถูกต้องกดยืนยันเพื่อขอรหัส OTP ทางอีเมล</div>
-          <div id="cInfo" style="text-align:left;background:#f6f7f9;border-radius:12px;padding:10px 14px;line-height:1.9;margin-bottom:8px"></div>
-          <div id="cEditWrap" class="hidden" style="text-align:left">
-            <label class="hint" for="mPhone" style="display:block;margin:6px 0 2px">เบอร์โทรร้าน</label>
-            <input id="mPhone" type="tel" inputmode="tel" maxlength="12" autocomplete="tel" placeholder="0812345678" style="text-align:center;width:100%;box-sizing:border-box">
-            <label class="hint" for="mEmail" style="display:block;margin:8px 0 2px">อีเมล (รหัส OTP และต้นฉบับเอกสารจะส่งที่นี่)</label>
-            <input id="mEmail" type="email" inputmode="email" autocapitalize="off" placeholder="example@email.com" style="text-align:center;width:100%;box-sizing:border-box">
+        <div id="otpConfirm" class="hidden"><div class="cf-lead">ตรวจสอบข้อมูลติดต่อของร้าน<br>ถูกต้องแล้วกดขอรหัส OTP ได้เลย</div>
+          <div id="cInfo"></div>
+          <div id="cEditWrap" class="hidden">
+            <div class="fld"><label for="mPhone">เบอร์โทร</label><input id="mPhone" type="tel" inputmode="tel" maxlength="12" autocomplete="tel"></div>
+            <div class="fld"><label for="mEmail">อีเมล</label><input id="mEmail" type="email" inputmode="email" autocapitalize="off" autocomplete="email"></div>
+            <div class="cf-note" id="cNote">เว้นช่องไหนว่างไว้ = ใช้ข้อมูลเดิม · รหัส OTP และต้นฉบับเอกสารจะส่งไปที่อีเมลนี้</div>
           </div>
-          <a href="#" id="cEdit" style="color:var(--red);font-size:14px">ข้อมูลไม่ถูกต้อง? แก้ไข</a></div>
+          <a href="#" id="cEdit" class="cf-link">ข้อมูลไม่ถูกต้อง? แก้ไข</a></div>
         <div id="otpEnter" class="hidden"><div class="hint">ส่งรหัส OTP 6 หลักไปที่ <b id="otpTo"></b> แล้ว (อายุ 10 นาที)</div>
           <input id="otp" class="pin" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="• • • • • •">
           <div id="otpTip" style="margin-top:12px;text-align:left;font-size:14px;line-height:1.7"></div>
@@ -1068,7 +1080,8 @@ var DemoApi = (function () {
     }
     var cData = null, cEditing = false;
     function setEdit(on) {
-      cEditing = on; $('cEditWrap').classList.toggle('hidden', !on); $('cEdit').classList.toggle('hidden', on || !cData || !cData.emailMasked || !cData.phoneMasked);
+      cEditing = on; $('cEditWrap').classList.toggle('hidden', !on); $('cInfo').classList.toggle('hidden', on); $('cEdit').classList.toggle('hidden', on);
+      if (on && cData) { $('mPhone').placeholder = cData.phoneMasked ? 'เดิม ' + cData.phoneMasked : '0812345678'; $('mEmail').placeholder = cData.emailMasked ? 'เดิม ' + cData.emailMasked : 'example@email.com'; $('cNote').classList.toggle('hidden', !cData.phoneMasked && !cData.emailMasked); }
       if (step === 'confirm') $('btnVerify').textContent = on ? 'ส่งรหัส OTP' : 'ถูกต้อง — ขอรหัส OTP';
       if (on) setTimeout(function () { $(cData && !cData.phoneMasked ? 'mPhone' : 'mEmail').focus(); }, 50);
     }
@@ -1079,7 +1092,9 @@ var DemoApi = (function () {
       $('mErr').classList.add('hidden');
       if (s === 'confirm') {
         cData = d; $('mEmail').value = ''; $('mPhone').value = '';
-        $('cInfo').innerHTML = '📞 เบอร์โทร: <b>' + (d.phoneMasked || '<span style="color:#E03A3A">ยังไม่มีในระบบ</span>') + '</b><br>✉️ อีเมล: <b>' + (d.emailMasked || '<span style="color:#E03A3A">ยังไม่มีในระบบ</span>') + '</b>';
+        var IC = { p: '<svg viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg>', m: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg>' };
+        var row = function (ic, lab, v) { return '<div class="cf-row"><span class="cf-ico">' + IC[ic] + '</span><span class="cf-t"><small>' + lab + '</small>' + (v ? '<b>' + v + '</b>' : '<b class="none">ยังไม่มีในระบบ</b>') + '</span>' + (v ? '<span class="cf-ok">✓</span>' : '') + '</div>'; };
+        $('cInfo').innerHTML = row('p', 'เบอร์โทร', d.phoneMasked) + row('m', 'อีเมล', d.emailMasked);
         setEdit(!d.emailMasked || !d.phoneMasked);   // ข้อมูลไม่ครบ → ให้กรอกเลย
       }
       if (s === 'otp') { $('otpTo').textContent = d; $('otp').value = ''; setTimeout(function () { $('otp').focus(); }, 50); }
