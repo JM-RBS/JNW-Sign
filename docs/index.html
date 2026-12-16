@@ -513,8 +513,15 @@
         <input id="pin" class="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="one-time-code" placeholder="• • • •">
       </div>
       <div id="stOtp" class="hidden">
-        <div id="otpAsk" class="hidden"><div class="hint">ร้านนี้ยังไม่มีอีเมลในระบบ — กรอกอีเมลเพื่อรับรหัส OTP</div>
-          <input id="mEmail" type="email" inputmode="email" autocapitalize="off" placeholder="example@email.com" style="text-align:center"></div>
+        <div id="otpConfirm" class="hidden"><div class="hint">ตรวจสอบเบอร์โทรและอีเมลของร้าน ถ้าถูกต้องกดยืนยันเพื่อขอรหัส OTP ทางอีเมล</div>
+          <div id="cInfo" style="text-align:left;background:#f6f7f9;border-radius:12px;padding:10px 14px;line-height:1.9;margin-bottom:8px"></div>
+          <div id="cEditWrap" class="hidden" style="text-align:left">
+            <label class="hint" for="mPhone" style="display:block;margin:6px 0 2px">เบอร์โทรร้าน</label>
+            <input id="mPhone" type="tel" inputmode="tel" maxlength="12" autocomplete="tel" placeholder="0812345678" style="text-align:center;width:100%;box-sizing:border-box">
+            <label class="hint" for="mEmail" style="display:block;margin:8px 0 2px">อีเมล (รหัส OTP และต้นฉบับเอกสารจะส่งที่นี่)</label>
+            <input id="mEmail" type="email" inputmode="email" autocapitalize="off" placeholder="example@email.com" style="text-align:center;width:100%;box-sizing:border-box">
+          </div>
+          <a href="#" id="cEdit" style="color:var(--red);font-size:14px">ข้อมูลไม่ถูกต้อง? แก้ไข</a></div>
         <div id="otpEnter" class="hidden"><div class="hint">ส่งรหัส OTP 6 หลักไปที่ <b id="otpTo"></b> แล้ว (อายุ 10 นาที)</div>
           <input id="otp" class="pin" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="• • • • • •">
           <div id="otpTip" style="margin-top:12px;text-align:left;font-size:14px;line-height:1.7"></div>
@@ -1047,7 +1054,7 @@ var DemoApi = (function () {
     };
     function openModal(d) {
       chosen = d; $('mShop').textContent = d.name; $('mSg').textContent = d.sgMasked;
-      $('pin').value = ''; $('mEmail').value = ''; pre = null; setStep('pin'); $('modal').classList.remove('hidden'); setTimeout(function () { $('pin').focus(); }, 50);
+      $('pin').value = ''; $('mEmail').value = ''; $('mPhone').value = ''; pre = null; setStep('pin'); $('modal').classList.remove('hidden'); setTimeout(function () { $('pin').focus(); }, 50);
     }
     $('btnCancel').onclick = function () { $('modal').classList.add('hidden'); pre = null; };
     var pre = null, step = 'pin';
@@ -1059,14 +1066,26 @@ var DemoApi = (function () {
         'ไม่พบอีเมล? ตรวจใน ' + R('“จดหมายขยะ (Spam)”') + ' หรือแท็บ ' + R('“โปรโมชั่น”') + ' หรือค้นหาคำว่า ' + R('“Jaymart”') + (sd ? ' (ผู้ส่ง: <b>' + sd + '</b>)' : '') + ' ถ้าเจอในขยะ กด ' + R('“ไม่ใช่สแปม”') +
         '<br><span style="color:#555">Can’t find the email? Check ' + R('“Spam”') + ' or ' + R('“Promotions”') + ', or search for ' + R('“Jaymart”') + '. If it’s in Spam, click ' + R('“Not spam”') + '.</span></div>';
     }
+    var cData = null, cEditing = false;
+    function setEdit(on) {
+      cEditing = on; $('cEditWrap').classList.toggle('hidden', !on); $('cEdit').classList.toggle('hidden', on || !cData || !cData.emailMasked || !cData.phoneMasked);
+      if (step === 'confirm') $('btnVerify').textContent = on ? 'ส่งรหัส OTP' : 'ถูกต้อง — ขอรหัส OTP';
+      if (on) setTimeout(function () { $(cData && !cData.phoneMasked ? 'mPhone' : 'mEmail').focus(); }, 50);
+    }
     function setStep(s, d) {
       step = s; $('stPin').classList.toggle('hidden', s !== 'pin'); $('stOtp').classList.toggle('hidden', s === 'pin');
-      $('otpAsk').classList.toggle('hidden', s !== 'email'); $('otpEnter').classList.toggle('hidden', s !== 'otp');
-      $('btnVerify').textContent = s === 'pin' ? 'ตรวจสอบรหัส' : s === 'email' ? 'ส่งรหัส OTP' : 'ยืนยัน OTP';
+      $('otpConfirm').classList.toggle('hidden', s !== 'confirm'); $('otpEnter').classList.toggle('hidden', s !== 'otp');
+      $('btnVerify').textContent = s === 'pin' ? 'ตรวจสอบรหัส' : s === 'confirm' ? 'ถูกต้อง — ขอรหัส OTP' : 'ยืนยัน OTP';
       $('mErr').classList.add('hidden');
+      if (s === 'confirm') {
+        cData = d; $('mEmail').value = ''; $('mPhone').value = '';
+        $('cInfo').innerHTML = '📞 เบอร์โทร: <b>' + (d.phoneMasked || '<span style="color:#E03A3A">ยังไม่มีในระบบ</span>') + '</b><br>✉️ อีเมล: <b>' + (d.emailMasked || '<span style="color:#E03A3A">ยังไม่มีในระบบ</span>') + '</b>';
+        setEdit(!d.emailMasked || !d.phoneMasked);   // ข้อมูลไม่ครบ → ให้กรอกเลย
+      }
       if (s === 'otp') { $('otpTo').textContent = d; $('otp').value = ''; setTimeout(function () { $('otp').focus(); }, 50); }
-      if (s === 'email') setTimeout(function () { $('mEmail').focus(); }, 50);
     }
+    $('cEdit').onclick = function (e) { e.preventDefault(); setEdit(true); };
+    function otpArgs() { return cEditing ? [$('mEmail').value.trim(), $('mPhone').value.trim()] : ['', '']; }
     async function verify() {
       $('btnVerify').disabled = true; $('mErr').classList.add('hidden');
       try {
@@ -1076,9 +1095,9 @@ var DemoApi = (function () {
             token = r.token; SS.setItem('dealerToken', token); SS.setItem('dealerName', r.name);
             $('modal').classList.add('hidden'); await afterLogin(); return;
           }
-          pre = r.pre; SS.setItem('dealerName', r.name); setStep(r.step, r.emailMasked); if (r.step === 'otp') showMailTip('otpTip', r.sender);
-        } else if (step === 'email') {
-          var e = await api('dealerOtpSend', pre, $('mEmail').value.trim()); setStep('otp', e.emailMasked); showMailTip('otpTip', e.sender);
+          pre = r.pre; SS.setItem('dealerName', r.name); setStep('confirm', r);
+        } else if (step === 'confirm') {
+          var e = await api.apply(null, ['dealerOtpSend', pre].concat(otpArgs())); setStep('otp', e.emailMasked); showMailTip('otpTip', e.sender);
         } else {
           var f = await api('dealerOtpVerify', pre, $('otp').value);
           token = f.token; SS.setItem('dealerToken', token); SS.setItem('dealerName', f.name);
@@ -1088,12 +1107,12 @@ var DemoApi = (function () {
       finally { $('btnVerify').disabled = false; }
     }
     $('btnVerify').onclick = verify;
-    $('pin').onkeydown = $('otp').onkeydown = $('mEmail').onkeydown = function (e) { if (e.key === 'Enter') verify(); };
+    $('pin').onkeydown = $('otp').onkeydown = $('mEmail').onkeydown = $('mPhone').onkeydown = function (e) { if (e.key === 'Enter') verify(); };
     $('pin').oninput = function () { this.value = this.value.replace(/\D/g, ''); };
     $('otp').oninput = function () { this.value = this.value.replace(/\D/g, ''); };
     $('otpResend').onclick = async function (e) {
       e.preventDefault();
-      try { var r = await api('dealerOtpSend', pre, $('mEmail').value.trim()); toast('ส่งรหัสใหม่ไปที่ ' + r.emailMasked); showMailTip('otpTip', r.sender); } catch (err) { $('mErrTxt').textContent = err.message; $('mErr').classList.remove('hidden'); }
+      try { var r = await api.apply(null, ['dealerOtpSend', pre].concat(otpArgs())); toast('ส่งรหัสใหม่ไปที่ ' + r.emailMasked); showMailTip('otpTip', r.sender); } catch (err) { $('mErrTxt').textContent = err.message; $('mErr').classList.remove('hidden'); }
     };
 
     async function afterLogin() {
