@@ -1491,7 +1491,7 @@ var DemoApi = (function () {
       } catch (e) { toast(e.message); await loadList(); } finally { busy(false); }
     }
     var rvDismissed = false;
-    function showReview(on) { $('rvModal').classList.toggle('hidden', !on) }
+    function showReview(on) { if (on) { $('rvAgree').checked = false; $('btnConfirm').disabled = true; } $('rvModal').classList.toggle('hidden', !on) }
     $('btnRvClose').onclick = function () { rvDismissed = true; showReview(false); };
     function renderStage(inv, email) {
       var st = inv.stage, b = $('stageBanner');
@@ -1503,7 +1503,7 @@ var DemoApi = (function () {
         : st === 'REVIEW' ? '✍ ลงนามเมื่อ ' + esc(fmtTime(inv.signedAt)) + ' — <a href="#" id="lnkReview"><b>กดเพื่อตรวจทานและยืนยันเสร็จสมบูรณ์</b></a>' : '';
       var lk = $('lnkReview'); if (lk) lk.onclick = function (e) { e.preventDefault(); rvDismissed = false; showReview(true); };
       $('demoComplete').classList.toggle('hidden', !(window.__DEMO && st === 'WAITING'));
-      $('rvEmail').textContent = inv.emailTo || email || '-'; $('rvAgree').checked = true; $('btnConfirm').disabled = false;
+      $('rvEmail').textContent = inv.emailTo || email || '-'; $('rvAgree').checked = false; $('btnConfirm').disabled = true;   /* ร้านค้าต้องติ๊กยืนยันเอง ห้ามติ๊กไว้ให้ */
       $('editEmail').classList.add('hidden'); $('chgOtpRow').classList.add('hidden'); $('chgErr').textContent = ''; $('cfErr').textContent = '';
       $('emailInfo').textContent = st === 'NEW' ? '' : (st === 'REVIEW' || st === 'WAITING') ? 'ยังไม่ได้ส่งอีเมล — เมื่อพนักงานยืนยันเสร็จสมบูรณ์ ระบบจะส่งต้นฉบับลูกค้าไปที่ ' + (inv.emailTo || email || '-') : (inv.emailStatus === 'SENT' ? 'ส่งต้นฉบับลูกค้าไปที่ ' + (inv.emailTo || email) + ' แล้ว (ดูย้อนหลังได้เฉพาะหน้า “ต้นฉบับลูกค้า” เท่านั้น)' : 'ยังไม่ได้ส่งอีเมล — ' + (inv.emailStatus || ''));
     }
@@ -1522,7 +1522,7 @@ var DemoApi = (function () {
     };
     $('btnConfirm').onclick = async function () {
       $('cfErr').textContent = ''; busy(true);
-      try { var cf = await api('dealerConfirm', token, current.invoice.id, true); toast('ยืนยันเรียบร้อย — รอพนักงานตรวจสอบ (ต้นฉบับลูกค้าจะส่งเข้าอีเมลหลังพนักงานยืนยันเสร็จสมบูรณ์)'); await openDoc(current.invoice.id); }
+      try { var cf = await api('dealerConfirm', token, current.invoice.id, $('rvAgree').checked === true); toast('ยืนยันเรียบร้อย — รอพนักงานตรวจสอบ (ต้นฉบับลูกค้าจะส่งเข้าอีเมลหลังพนักงานยืนยันเสร็จสมบูรณ์)'); await openDoc(current.invoice.id); }
       catch (e) { $('cfErr').textContent = e.message; } finally { busy(false); }
     };
     function update() { $('btnSign').disabled = !(pad && !pad.isEmpty()); }
