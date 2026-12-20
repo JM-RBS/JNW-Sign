@@ -35,7 +35,6 @@
   <script src="vendor/pdf-lib.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   :root {
     --red:#c8102e; --red-dark:#a50d25; --red-soft:#fdecee; --red-line:#f3a6b1;
@@ -44,7 +43,7 @@
   }
   * { box-sizing:border-box; }
   html { -webkit-text-size-adjust:100%; overflow-x:hidden; }
-  body { overflow-x:hidden; overscroll-behavior-x:none; min-height:100vh; min-height:100dvh; margin:0; font-family:"Anuphan","Noto Sans Thai",Tahoma,sans-serif; color:var(--ink); background:linear-gradient(180deg,#fff 0,var(--bg) 220px) no-repeat var(--bg); font-size:15px; letter-spacing:-.005em; }
+  body { overflow-x:hidden; overscroll-behavior-x:none; min-height:100vh; min-height:100dvh; margin:0; font-family:"Noto Sans Thai",Tahoma,sans-serif; color:var(--ink); background:linear-gradient(180deg,#fff 0,var(--bg) 220px) no-repeat var(--bg); font-size:15px; letter-spacing:-.005em; }
   .wrap { max-width:560px; margin:0 auto; padding:28px 18px 40px; }
   .wrap.wide { max-width:1240px; }
 
@@ -203,7 +202,6 @@
   .rg-dots i:nth-child(2) { animation-delay:.15s; } .rg-dots i:nth-child(3) { animation-delay:.3s; }
   @keyframes rg-dot-bounce { 0%, 60%, 100% { transform:translateY(0); } 30% { transform:translateY(calc(var(--d) * -1.1)); } }
   .rg-dots--sm { --d:6px; } .rg-dots--white { --c:#fff; }
-  .busy-pill .rg-dots { height:18px; }
   .isl-ic .rg-dots { height:16px; gap:3px; --d:5px; }
   @media (prefers-reduced-motion: reduce) { .rg-dots i { animation:none; } .rg-dots i:nth-child(2) { opacity:.6; } .rg-dots i:nth-child(3) { opacity:.3; } }
   /* Red Glass · เข้าเว็บ (Splash): จอแดง วงกลมขาวหน้ายิ้มลอยขึ้น หมุน หดเป็นแคปซูลโลโก้ แล้วจอเลื่อนขึ้น */
@@ -214,18 +212,26 @@
   .rg-splash__face b { position:absolute; left:50%; top:1.8vmax; width:3.4vmax; height:1.7vmax; margin-left:-1.7vmax; border:.55vmax solid #e30613; border-top:0; border-radius:0 0 3vmax 3vmax; }
   .rg-splash__pill { position:relative; display:grid; place-items:center; height:84px; padding:0 34px; background:#fff; border-radius:999px; box-shadow:0 18px 40px -18px rgba(0,0,0,.45); opacity:0; transform:scale(.4); animation:rg-pill .35s 3.25s cubic-bezier(.34,1.56,.64,1) forwards; }
   .rg-splash__pill img { height:40px; width:auto; display:block; }
-  @keyframes rg-blob { 0% { transform:translateY(95vmax) scale(1); } 30% { transform:translateY(45vmax) rotate(-25deg) scale(1); } 45% { transform:translateY(44vmax) rotate(-12deg) scale(1); } 60% { transform:translateY(45vmax) rotate(-22deg) scale(1); } 88% { transform:translateY(0) rotate(200deg) scale(.045); opacity:1; } 100% { transform:translateY(0) rotate(360deg) scale(0); opacity:0; } }
+  @keyframes rg-blob { 0% { transform:translateY(95vmax) rotate(0deg) scale(1); } 30% { transform:translateY(45vmax) rotate(0deg) scale(1); } 45% { transform:translateY(44vmax) rotate(0deg) scale(1); } 60% { transform:translateY(45vmax) rotate(0deg) scale(1); } 76% { transform:translateY(40vmax) rotate(0deg) scale(.9); } 88% { transform:translateY(0) rotate(200deg) scale(.045); opacity:1; } 100% { transform:translateY(0) rotate(360deg) scale(0); opacity:0; } }
   @keyframes rg-face { 0%, 64% { opacity:1; } 76%, 100% { opacity:0; } }
   @keyframes rg-look { 0% { transform:translateX(0); } 15%, 35% { transform:translateX(-1.8vmax); } 55%, 75% { transform:translateX(1.8vmax); } 100% { transform:translateX(0); } }
   @keyframes rg-pill { to { opacity:1; transform:scale(1); } }
   @keyframes rg-splash-out { to { transform:translateY(-100%); border-radius:0 0 50% 50%; visibility:hidden; } }
   @keyframes rg-splash-fade { to { opacity:0; visibility:hidden; } }
   @media (prefers-reduced-motion: reduce) { .rg-splash { animation:rg-splash-fade .3s .6s forwards; } .rg-splash__blob, .rg-splash__face { display:none; } .rg-splash__pill { animation:none; opacity:1; transform:none; } }
-  .busy-pill { position:fixed; top:12px; left:50%; transform:translateX(-50%); z-index:50; pointer-events:none; display:flex; align-items:center; gap:8px; background:#fff; color:#444; font-size:13px; font-weight:600; padding:7px 14px 7px 10px; border-radius:999px; box-shadow:0 4px 18px rgba(0,0,0,.16); border:1px solid var(--line); max-width:90vw; }
+  /* ตัวโหลดกลางจอ + หน้ากาก — Red Glass: การ์ดกระจก 78% เบลอ 24px · จุดโหลด + ข้อความ + % ต่อท้าย (เมื่อรู้ % จริง) */
+  .busy-mask { position:fixed; inset:0; z-index:95; display:grid; place-items:center; padding:24px; background:rgba(20,20,24,.30); -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px); animation:busyIn .24s cubic-bezier(.22,1,.36,1) both; }
+  .busy-mask.hidden { display:none; }
+  .busy-card { display:flex; flex-direction:column; align-items:center; gap:10px; min-width:200px; max-width:min(86vw,340px); padding:26px 30px 22px; border-radius:24px; text-align:center; background:var(--glass-fill,rgba(255,255,255,.78)); -webkit-backdrop-filter:blur(var(--glass-blur,24px)) saturate(1.8); backdrop-filter:blur(var(--glass-blur,24px)) saturate(1.8); border:1px solid var(--glass-edge,rgba(255,255,255,.6)); box-shadow:var(--glass-shadow,0 8px 32px rgba(17,17,20,.12)); }
+  .busy-viz { display:grid; place-items:center; height:44px; }
+  .busy-viz .rg-dots { --d:14px; }
+  .busy-pct { font-weight:700; color:var(--brand-text,#a8000c); white-space:nowrap; } .busy-pct:empty { display:none; }
+  .busy-msg { font-size:15px; font-weight:600; color:var(--ink,#1d1d1f); line-height:1.5; }
+  @keyframes busyIn { from { opacity:0; } to { opacity:1; } }
+  @media (prefers-reduced-motion: reduce) { .busy-mask { animation:none; } }
+  @media (prefers-reduced-transparency: reduce) { .busy-mask, .busy-card { -webkit-backdrop-filter:none; backdrop-filter:none; } .busy-card { background:#fff; } }
   .spin2 { width:16px; height:16px; border-radius:50%; border:2px solid rgba(255,255,255,.45); border-top-color:#fff; animation:spin .7s linear infinite; display:inline-block; }
-  .busy-pill .spin { width:14px; height:14px; border-radius:50%; border:2px solid #f3c4c4; border-top-color:var(--red); animation:spin .7s linear infinite; flex:none; }
   @keyframes spin { to { transform:rotate(360deg); } }
-  @media (prefers-reduced-motion: reduce) { .busy-pill .spin { animation-duration:2s; } }
   #printArea { display:none; }
 
   @media (max-width:600px) {
@@ -303,7 +309,7 @@
     .side { position:fixed; bottom:0; left:0; right:0; top:auto; height:auto; flex-direction:row; padding:6px 8px; z-index:20; border-top:1px solid var(--line); border-right:0; }
     .side .brand, .side .me { display:none; }
     .nav { flex-direction:row; width:100%; justify-content:space-around; }
-    .nav button { flex-direction:column; gap:2px; padding:6px 4px; font-size:11px; justify-content:center; }
+    .nav button { flex-direction:column; gap:2px; padding:6px 4px; font-size:12px; justify-content:center; }
     .nav .cnt { position:absolute; margin:0; transform:translate(16px,-10px); }
     .content { padding:16px 12px; }
     .upload { grid-template-columns:1fr; }
@@ -325,7 +331,7 @@
   button:hover { filter:none; opacity:.92; }
   button.light { background:#fff; border:1.5px solid var(--line); }
   button.soft { background:var(--red-soft); }
-  button.sm { min-height:32px; padding:5px 14px; }
+  button.sm { min-height:44px; padding:5px 14px; }
   .shop { border:1.5px solid var(--line); border-radius:16px; padding:14px 16px; transition:border-color .15s, background .15s, transform .15s; }
   .shop:hover, .shop.hi { background:#fff; border-color:var(--red); }
   .results { border:1px solid var(--line); border-radius:18px; box-shadow:0 12px 40px rgba(0,0,0,.10); }
@@ -364,12 +370,12 @@
   .drop { border-radius:20px; border:1.5px dashed #d4d6db; background:var(--soft); }
   .bar { height:5px; background:#eee; }
   /* จอสัมผัส: ปุ่ม/ช่องกดได้ ≥44px, ไม่มี hover ค้าง */
-  @media (pointer:coarse) { button, .btn { min-height:44px; } button.sm { min-height:38px; } select, input[type=text], input[type=search], input[type=password] { min-height:46px; } .tile:hover { border-color:var(--line); } }
+  @media (pointer:coarse) { button, .btn { min-height:44px; } button.sm { min-height:44px; } select, input[type=text], input[type=search], input[type=password] { min-height:46px; } .tile:hover { border-color:var(--line); } }
   @media (max-width:860px) {
     /* แถบเมนูล่างแบบลอย (pill) */
     .app { padding-bottom:calc(86px + env(safe-area-inset-bottom)); }
     .side { left:10px; right:10px; bottom:calc(10px + env(safe-area-inset-bottom)); border:1px solid var(--line); border-radius:24px; background:rgba(255,255,255,.88); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); box-shadow:0 8px 30px rgba(0,0,0,.10); padding:6px; }
-    .nav button { border-radius:18px; min-height:48px; font-size:11px; }
+    .nav button { border-radius:18px; min-height:48px; font-size:12px; }
     .nav button.on { background:var(--ink); }
     .nav .ic { font-size:18px; }
   }
@@ -460,9 +466,9 @@
   @keyframes jmWig { 0%,55%,100% { transform:rotate(0); } 60% { transform:rotate(-16deg); } 67% { transform:rotate(14deg); } 74% { transform:rotate(-12deg); } 81% { transform:rotate(9deg); } 88% { transform:rotate(-5deg); } }
   .tile.wig .ico { animation:jmWig 3s ease-in-out infinite; transform-origin:50% 55%; }
   .tile.wig.fresh .ico { animation-duration:1.3s; }
-  .tile.fresh::after { content:'ใหม่'; position:absolute; top:-8px; right:12px; background:#DC2626; color:#fff; font-size:11px; font-weight:700; padding:2px 9px; border-radius:999px; box-shadow:0 3px 8px rgba(220,38,38,.35); animation:jmPop 1.6s ease-in-out infinite; }
+  .tile.fresh::after { content:'ใหม่'; position:absolute; top:-8px; right:12px; background:#DC2626; color:#fff; font-size:12px; font-weight:700; padding:2px 9px; border-radius:999px; box-shadow:0 3px 8px rgba(220,38,38,.35); animation:jmPop 1.6s ease-in-out infinite; }
   @keyframes jmPop { 0%,100% { transform:scale(1); } 50% { transform:scale(1.12); } }
-  .pill-fresh { display:inline-block; background:#DC2626; color:#fff; border-radius:999px; font-size:11px; font-weight:700; padding:1px 9px; margin-left:6px; animation:jmPop 1.6s ease-in-out infinite; vertical-align:middle; }
+  .pill-fresh { display:inline-block; background:#DC2626; color:#fff; border-radius:999px; font-size:12px; font-weight:700; padding:1px 9px; margin-left:6px; animation:jmPop 1.6s ease-in-out infinite; vertical-align:middle; }
   @keyframes jmFlash { 0% { background:#FEF3C7; } 100% { background:transparent; } }
   tr.freshrow > td { animation:jmFlash 3.5s ease-out 1; }
   @media (prefers-reduced-motion: reduce) { .tile.wig .ico, .tile.fresh::after, .pill-fresh, tr.freshrow > td { animation:none !important; } }
@@ -503,7 +509,6 @@
   :is(#dealerApp,#staffApp) .modal.big { background:var(--surface); }
   :is(#dealerApp,#staffApp) .modal h2 { font-size:24px; margin-bottom:16px; }
   body:has(:is(#dealerApp,#staffApp):not(.hidden)) .toast { background:rgba(29,29,31,.92); -webkit-backdrop-filter:blur(16px); backdrop-filter:blur(16px); border-radius:999px; padding:11px 20px; }
-  body:has(:is(#dealerApp,#staffApp):not(.hidden)) .busy-pill { background:var(--glass-fill); -webkit-backdrop-filter:blur(var(--glass-blur)); backdrop-filter:blur(var(--glass-blur)); border:1px solid var(--glass-edge); box-shadow:var(--glass-shadow); }
 
   /* ปุ่มแบบ iOS Liquid Glass: แคปซูลลอย มีขอบแสง · primary = กระจกย้อมแดง */
   :is(#dealerApp,#staffApp) button, :is(#dealerApp,#staffApp) .btn { position:relative; isolation:isolate; min-height:48px; font-family:var(--font-display); font-weight:500; letter-spacing:0; border-radius:999px; border:0; color:var(--on-brand);
@@ -517,7 +522,7 @@
   :is(#dealerApp,#staffApp) button.soft { color:var(--brand-text); }
   :is(#dealerApp,#staffApp) button.light::before, :is(#dealerApp,#staffApp) button.grey::before, :is(#dealerApp,#staffApp) button.soft::before { opacity:1; }
   @media (hover:hover) { :is(#dealerApp,#staffApp) button:not(:disabled):hover { filter:brightness(1.05); } }
-  :is(#dealerApp,#staffApp) button:not(:disabled):active { transform:scale(1.05); }
+  :is(#dealerApp,#staffApp) button:not(:disabled):active { transform:scale(.96); }
   :is(#dealerApp,#staffApp) button:focus-visible, :is(#dealerApp,#staffApp) a:focus-visible, :is(#dealerApp,#staffApp) .tile:focus-visible { outline:2px solid var(--focus); outline-offset:2px; }
   :is(#dealerApp,#staffApp) input[type=checkbox] { accent-color:#1fa84f; width:24px; height:24px; }
   /* ปุ่มที่ยังกดไม่ได้ = เทาล้วนชัด ๆ */
@@ -565,7 +570,7 @@
   #staffApp table thead th:first-child { border-radius:var(--radius-md,16px) 0 0 var(--radius-md,16px); } #staffApp table thead th:last-child { border-radius:0 var(--radius-md,16px) var(--radius-md,16px) 0; }
   #staffApp table td { border-bottom-color:var(--line); }
   #staffApp .dtbl tr.shoprow.open td, #staffApp .dtbl tr.subrow > td { background:var(--surface); }
-  #staffApp button.sm { min-height:36px; padding:6px 14px; }
+  #staffApp button.sm { min-height:44px; padding:6px 14px; }
   #staffApp .dbtn { box-shadow:0 4px 12px rgba(17,17,20,.16); }
   #staffApp .dbtn-red { background:linear-gradient(180deg,var(--brand-top),var(--brand-pressed)); } #staffApp .dbtn-orange { background:linear-gradient(180deg,#f97316,#ea580c); }
   #staffApp .dbtn-amber { background:linear-gradient(180deg,#f59e0b,#d97706); } #staffApp .dbtn-indigo { background:linear-gradient(180deg,#6366f1,#4f46e5); }
@@ -593,6 +598,22 @@
     :is(#dealerApp,#staffApp) .modal-bg { background:rgba(17,17,20,.5); }
   }
   @media (prefers-reduced-transparency:reduce) { :is(#dealerApp,#staffApp) .topbar, :is(#dealerApp,#staffApp) .modal, :is(#dealerApp,#staffApp) button.light, :is(#dealerApp,#staffApp) button.grey, :is(#dealerApp,#staffApp) button.soft, #staffApp .side, #staffApp .tabs button { background:var(--surface-raised); -webkit-backdrop-filter:none; backdrop-filter:none; } }
+  /* ปุ่มถังขยะ: ไอคอนเส้นในสี่เหลี่ยมโทนแดงอ่อน (สไตล์เดียวกับไอคอนเมนู) + คำว่า ลบ ด้านล่าง */
+  #staffApp button.delbtn { display:inline-flex; flex-direction:column; align-items:center; gap:2px; vertical-align:middle; min-width:44px; min-height:44px; padding:2px 4px; background:transparent !important; border:0 !important; box-shadow:none !important; color:var(--brand-text,#a8000c); font-size:12px; font-weight:600; line-height:1.2; cursor:pointer; }
+  #staffApp button.delbtn::before { display:none; }
+  #staffApp .delbtn__ic { display:grid; place-items:center; width:32px; height:32px; border-radius:10px; background:#f6e2df; color:#c9483f; transition:background .2s, color .2s; }
+  #staffApp .delbtn__ic svg { width:18px; height:18px; }
+  @media (hover:hover) { #staffApp button.delbtn:hover .delbtn__ic { background:var(--brand,#e30613); color:#fff; } }
+  /* กดค้างเพื่อยืนยัน (holdConfirm) + ปุ่มคัดลอกแล้ว — ตามกฎ Micro-interaction ข้อ 11/12 */
+  .hc-back { z-index:80; } .hc-box { text-align:center; } .hc-box h2 { font-size:22px; color:var(--ink,#1d1d1f); }
+  .hc-msg { margin:0 0 20px; white-space:pre-line; color:var(--ink-muted,#555); line-height:1.6; font-size:15px; }
+  .hc-btn { display:inline-flex; align-items:center; justify-content:center; gap:12px; min-height:56px; padding:0 26px 0 14px; width:100%; max-width:340px; border:1.5px solid var(--line-red,#f3c4c4); border-radius:999px; background:var(--brand-soft,#fde7e8); color:var(--brand-text,#a8000c); font:600 16px inherit; font-family:inherit; cursor:pointer; touch-action:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; transition:transform .16s cubic-bezier(.22,1,.36,1); }
+  .hc-btn.holding { transform:scale(.97); }
+  .hc-btn svg { width:34px; height:34px; flex:none; transform:rotate(-90deg); } .hc-btn circle { fill:none; stroke-width:4; } .hc-btn .bg { stroke:#fff; } .hc-btn .fg { stroke:var(--brand,#e30613); stroke-linecap:round; stroke-dasharray:100; stroke-dashoffset:100; }
+  .hc-btn:focus-visible { outline:2px solid var(--focus,#0a84ff); outline-offset:3px; }
+  .hc-hint { margin:12px 0 4px; font-size:13px; color:var(--ink-muted,#555); min-height:20px; }
+  .hc-no { margin-top:6px; min-height:44px; }
+  button.copied { background:var(--success-soft,#e6f4ea) !important; color:var(--success,#1a7f37) !important; border-color:var(--success,#1a7f37) !important; }
   @media (prefers-reduced-motion:reduce) { :is(#dealerApp,#staffApp) button { transition:none; } :is(#dealerApp,#staffApp) button:active { transform:none !important; } }
   /* รายการไฟล์ก่อนอัปโหลด */
   #staffApp .stage { border-top:1px solid var(--line-red); margin-top:4px; }
@@ -1048,14 +1069,30 @@
         return j.val;
       });
   }
-  function toast(msg) { var t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t); setTimeout(function () { t.remove(); }, 3200); }
+  function toast(msg) { var t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); t.setAttribute('aria-live', 'polite'); t.textContent = msg; document.body.appendChild(t); setTimeout(function () { t.remove(); }, 3200); }
   var busyTimer = null;
-  /** แสดงสถานะกำลังทำงานเป็นแถบเล็ก ๆ ด้านบน (ไม่บังหน้าจอ ไม่ขวางการใช้งาน) — ถ้าเสร็จภายใน 0.3 วินาทีจะไม่แสดงเลย */
-  function busy(on, msg) {
-    var o = $('busy'); if (!o) { o = document.createElement('div'); o.id = 'busy'; o.className = 'busy-pill hidden'; o.setAttribute('role', 'status'); document.body.appendChild(o); }
-    clearTimeout(busyTimer);
-    if (!on) { o.classList.add('hidden'); return; }
-    busyTimer = setTimeout(function () { o.innerHTML = '<span class="rg-dots rg-dots--bounce rg-dots--sm" aria-hidden="true"><i></i><i></i><i></i></span><span></span>'; o.lastChild.textContent = msg || 'กำลังโหลด…'; o.classList.remove('hidden'); }, 120);
+  /** ตัวโหลดกลางจอ + ฉากหน้ากากพื้นหลัง (ทุกหน้า หน้าบ้าน/หลังบ้าน) — เสร็จภายใน 0.12 วินาทีจะไม่แสดงเลย
+      busy(true, ข้อความ, ความคืบหน้า 0–1?) : ใส่ความคืบหน้าเฉพาะงานที่รู้จริง (n/ทั้งหมด) จะขึ้นวงกลมน้ำ + % · ไม่ใส่ = จุดโหลด (ไม่รู้ว่าจะเสร็จเมื่อไร ไม่แต่ง % ปลอม) */
+  var busyOn = false, busyMsgNow = '', busyFail = null;
+  function busy(on, msg, pct) {
+    var o = $('busy'); if (!o) { o = document.createElement('div'); o.id = 'busy'; o.className = 'busy-mask hidden'; o.setAttribute('role', 'status'); o.setAttribute('aria-live', 'polite'); o.setAttribute('aria-busy', 'true');
+      o.innerHTML = '<div class="busy-card"><div class="busy-viz"><span class="rg-dots rg-dots--bounce" aria-hidden="true"><i></i><i></i><i></i></span></div><div class="busy-msg"><span class="t"></span> <b class="busy-pct"></b></div></div>'; document.body.appendChild(o); }
+    clearTimeout(busyTimer); clearTimeout(busyFail);
+    if (!on) { busyOn = false; o.classList.add('hidden'); return; }
+    busyOn = true; busyMsgNow = msg || 'กำลังโหลด…';
+    var paint = function () {
+      var known = typeof pct === 'number' && isFinite(pct), v = known ? Math.max(0, Math.min(100, Math.round(pct * 100))) : 0;
+      o.querySelector('.t').textContent = busyMsgNow; o.querySelector('.busy-pct').textContent = known ? v + '%' : '';
+      if (known) { o.setAttribute('aria-valuenow', v); } else { o.removeAttribute('aria-valuenow'); }
+      o.classList.remove('hidden');
+    };
+    if (!o.classList.contains('hidden')) paint(); else busyTimer = setTimeout(paint, 120);
+    busyFail = setTimeout(function () { if (busyOn) { busy(false); toast('ใช้เวลานานผิดปกติ ปิดหน้าโหลดให้แล้ว — ถ้าหน้ายังไม่ขึ้น กรุณารีเฟรช'); } }, 120000);   // กันหน้าโหลดค้างบังจอตลอด
+  }
+  /** รอคำสั่งเดียวพร้อมตัวโหลดกลางจอ (ถ้ามีตัวโหลดอื่นเปิดอยู่แล้ว ไม่ไปปิดของเขา) */
+  async function loading(msg, promise, pct) {
+    var mine = !busyOn; if (mine) busy(true, msg, pct);
+    try { return await promise; } finally { if (mine) busy(false); }
   }
   function b64ToBytes(b64) { var bin = atob(b64), u = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; }
   function bytesToB64(bytes) { var s = '', ch = 0x8000; for (var i = 0; i < bytes.length; i += ch) s += String.fromCharCode.apply(null, bytes.subarray(i, i + ch)); return btoa(s); }
@@ -1068,12 +1105,13 @@
   }
   async function renderPdf(bytes, container, only) {
     container.innerHTML = '';
-    var doc = await pdfjsLib.getDocument({ data: bytes.slice() }).promise;
+    var doc = await pdfjsLib.getDocument({ data: bytes.slice() }).promise, tot = only ? only.length : doc.numPages, got = 0;
     for (var p = 1; p <= doc.numPages; p++) {
       if (only && only.indexOf(p - 1) < 0) continue;
       var page = await doc.getPage(p), vp = page.getViewport({ scale: 2 });
       var c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height; container.appendChild(c);
       await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+      if (busyOn && tot > 1) busy(true, busyMsgNow, ++got / tot);   // % จริง = หน้าที่วาดเสร็จ / ทั้งหมด
     }
   }
   function brandBar(branch) {
@@ -1547,7 +1585,7 @@ var DemoApi = (function () {
     /* เปิดจากลิงก์เอกสาร (?inv=...) → ข้ามขั้นเลือกร้าน ถามรหัส USER SG ของร้านเจ้าของเอกสารทันที */
     async function autoShop() {
       if (!INV_ID) return;
-      try { var d = await api('dealerInvoiceShop', INV_ID); $('q').value = d.name; qState(); openModal(d); } catch (e) { /* ใช้การเลือกร้านตามปกติ */ }
+      try { var d = await loading('กำลังเปิดหน้าร้านค้า…', api('dealerInvoiceShop', INV_ID)); $('q').value = d.name; qState(); openModal(d); } catch (e) { /* ใช้การเลือกร้านตามปกติ */ }
     }
     if (token) afterLogin().catch(function () { show('vLogin'); autoShop(); }); else { show('vLogin'); autoShop(); }
   
@@ -1574,7 +1612,7 @@ var DemoApi = (function () {
       Array.prototype.forEach.call(document.querySelectorAll('.nav button'), function (b) { b.classList.toggle('on', b.dataset.tab === t); }); navPill();
       ['dash', 'docs', 'upload', 'users', 'me'].forEach(function (x) { $('tab-' + x).classList.toggle('hidden', x !== t); });
       document.body.classList.toggle('dashlock', t === 'dash'); if (upIsl) upIslShow();
-      if (t === 'dash') loadDash(); if (t === 'docs') loadDocs(); if (t === 'upload') ensureUploadCtx(false); if (t === 'users') loadUsers(); if (t === 'me') renderMe();
+      if (t === 'dash') loadDash(true); if (t === 'docs') loadDocs(true); if (t === 'upload') ensureUploadCtx(false, true); if (t === 'users') loadUsers(); if (t === 'me') renderMe();
     }
     Array.prototype.forEach.call(document.querySelectorAll('.nav button'), function (b) { b.onclick = function () { if (b.dataset.tab === 'docs') { $('fMonth').dataset.init = ''; $('fStatus').value = ''; shopFilter = ''; $('sq').value = ''; } tab(b.dataset.tab); }; });
 
@@ -1607,7 +1645,7 @@ var DemoApi = (function () {
       $('meName').textContent = me.fullName || me.username; $('meRole').textContent = (me.role === 'MANAGER' ? 'Manager' : (me.isManager ? 'Manager' : 'พนักงาน')) + (me.position ? ' · ' + me.position : ''); $('meAv').textContent = (me.fullName || me.username || '?').replace(/^(นาย|นางสาว|นาง|น\.ส\.)\s*/, '').charAt(0).toUpperCase();
       Array.prototype.forEach.call(document.querySelectorAll('.mgr'), function (el) { el.classList.toggle('hidden', !me.canApprove); });
       if (!me.registered || me.mustChangePassword) return showRegister(false);
-      view('vMain'); tab('dash');
+      view('vMain'); tab('dash'); setTimeout(warmTabs, 800);
     }
     $('btnLogin').onclick = doLogin;
     $('user').onkeydown = $('pw').onkeydown = function (e) { if (e.key === 'Enter') doLogin(); };
@@ -1709,7 +1747,7 @@ var DemoApi = (function () {
     async function pollNow() {
       if (pollSkip()) return; pollBusy = true;
       try {
-        var r = await api('adminPoll', token, pollSig); pollFail = 0;
+        var r = await api('adminPoll', token, pollSig); pollFail = 0; lastSync = Date.now();
         if (r.changed) {
           var prev = all, base = !pollSig; pollSig = r.sig; all = lockFix(r.invoices); try { SS.setItem('invCache', JSON.stringify(all)); } catch (e) {}
           var ev = base ? [] : diffEvents(prev, all);
@@ -1750,13 +1788,18 @@ var DemoApi = (function () {
     function lockFix(list) { (list || []).forEach(function (i) { if (i.lockedForStaff && !me.canApprove) { i.status = 'LOCKED'; i.stage = 'LOCKED'; } }); return list; }
     var LOCK_MSG = '🔒 ล้างเซ็นอัตโนมัติ แล้วร้านเซ็นใหม่ — รอ Manager/Admin กดอนุมัติก่อนจึงจะดู/ยืนยันได้ · รบกวนติดต่อ Manager หรือ Admin';
     function cacheGet() { try { var j = SS.getItem('invCache'); return j ? lockFix(JSON.parse(j)) : null; } catch (e) { return null; } }
+    var lastSync = 0;   // เวลาล่าสุดที่ข้อมูลเอกสารตรงกับเซิร์ฟเวอร์ (โหลดเอง หรือ poll เช็กแล้ว) — ใช้ข้ามการโหลดซ้ำตอนสลับแท็บ
+    function fresh() { return all.length && Date.now() - lastSync < 30000; }
     async function refreshAll() {   // โหลดรายการเอกสารจากเซิร์ฟเวอร์ แล้วเก็บแคชไว้โชว์ทันทีในครั้งถัดไป
-      var r = lockFix(await api('adminListInvoices', token)); all = r; try { SS.setItem('invCache', JSON.stringify(r)); } catch (e) {} return r;
+      var r = lockFix(await api('adminListInvoices', token)); all = r; lastSync = Date.now(); try { SS.setItem('invCache', JSON.stringify(r)); } catch (e) {} return r;
     }
-    async function loadDash() {
+    var preStep = 0, preUsed = false;   // ขั้นโหลดตอนเปิดหลังบ้าน (ใช้แสดง % จริงใน loadDash/loadDocs)
+    function preBusy() { if (preStep) { preUsed = true; busy(true, 'กำลังโหลดข้อมูลหน้าแรก…', 0.5); } else busy(true); }
+    async function loadDash(fromTab) {
       dash = dash || { overdueDays: 3 };
       if (!all.length) { var c = cacheGet(); if (c) all = c; }
-      if (all.length) renderDash(); else busy(true);   // มีข้อมูลเดิม/แคช → โชว์ทันที แล้วรีเฟรชเบื้องหลัง
+      if (all.length) renderDash(); else preBusy();
+      if (fromTab && fresh()) { busy(false); return; }   // สลับแท็บ: ข้อมูลเพิ่งตรงกับเซิร์ฟเวอร์ → ไม่ต้องโหลดซ้ำ   // มีข้อมูลเดิม/แคช → โชว์ทันที แล้วรีเฟรชเบื้องหลัง
       try { await refreshAll(); renderDash(); } catch (e) { toast(e.message); } finally { busy(false); }
     }
     var RS_CHIPS = ['ลายเซ็นลงผิดช่อง', 'ข้อมูลในเอกสารผิด/แก้ไขใหม่', 'เซ็นไม่ครบทุกหน้า', 'สาขาอัปโหลดไฟล์ผิด'];
@@ -1982,9 +2025,10 @@ var DemoApi = (function () {
     };
 
     /* ---------- เอกสาร ---------- */
-    async function loadDocs() {
+    async function loadDocs(fromTab) {
       if (!all.length) { var c = cacheGet(); if (c) all = c; }
-      if (all.length) { fillMonths(); fillShops(); renderDocs(); } else busy(true);   // มีข้อมูลเดิม/แคช → โชว์ทันที แล้วรีเฟรชเบื้องหลัง
+      if (all.length) { fillMonths(); fillShops(); renderDocs(); } else preBusy();
+      if (fromTab && fresh()) { busy(false); return; }   // มีข้อมูลเดิม/แคช → โชว์ทันที แล้วรีเฟรชเบื้องหลัง
       try { await refreshAll(); selected = {}; fillMonths(); fillShops(); renderDocs(); } catch (e) { toast(e.message); } finally { busy(false); }
     }
     var THM = ['', 'ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
@@ -2043,10 +2087,11 @@ var DemoApi = (function () {
           '<td class="num">' + (signed ? '-' : i.ageDays + ' วัน') + '</td><td>' + esc(signed ? fmtTime(i.signedAt) : '-') + '</td><td>' + mail + '</td>' +
           '<td>' + (i.printCount ? '<span class="muted">✓ ' + esc(fmtDate(i.printedAt)) + '</span>' : '-') + '</td>' +
           '<td style="white-space:nowrap">' + (i.status !== 'LOCKED' ? '<button class="light sm" data-act="view">👁 ดู</button> ' : '') + (i.lockedForStaff && me.canApprove ? '<button class="sm" data-act="unlock" style="background:#16a34a">✔ อนุมัติ (ปลดล็อก)</button> ' : '') + rmBadge(i, 'a') + (i.stage === 'WAITING' ? '<button class="sm" data-act="complete" style="background:#16a34a">✔ ยืนยันเสร็จสมบูรณ์</button> ' : '') + (signed ? '<button class="light sm" data-act="print" title="พิมพ์สำเนาบัญชี + สำเนาคลังสินค้า">🖨 พิมพ์</button> ' : '<button class="soft sm" data-act="link">🔗 ลิงก์</button> ') +
-          '<select class="sm more" style="width:auto;padding:5px 8px;font-size:13px"><option value="">⋯</option>' +
+          '<select class="sm more" aria-label="เมนูเพิ่มเติม" style="width:68px;padding:5px 8px;font-size:13px"><option value="">⋯</option>' +
             '<option value="linkonly">คัดลอกเฉพาะลิงก์</option><option value="original">ดาวน์โหลดต้นฉบับ (ไม่มีลายเซ็น)</option><option value="prepared">ดาวน์โหลดฉบับก่อนร้านเซ็น</option>' +
             (signed ? '<option value="signed">ดาวน์โหลดฉบับเซ็นครบ</option><option value="customer">ดาวน์โหลดต้นฉบับลูกค้า</option><option value="resend">ส่งอีเมลต้นฉบับลูกค้าอีกครั้ง</option>' + '<option value="resetsign">' + (me.canApprove ? 'ล้างประวัติเซ็น/ยืนยัน (ให้ร้านเซ็นใหม่)' : 'ขอล้างเซ็น (รอ Manager/Admin)') + '</option>' : '<option value="link">คัดลอกลิงก์ให้ร้านค้า</option>') +
-            '<option value="del">' + (me.canApprove ? 'ลบเอกสาร' : 'ขอลบเอกสาร (รอ Manager/Admin)') + '</option></select></td></tr>';
+            '</select> <button type="button" class="delbtn" data-act="del" title="' + (me.canApprove ? 'ลบเอกสาร' : 'ขอลบเอกสาร (รอ Manager/Admin)') + '" aria-label="' + (me.canApprove ? 'ลบเอกสาร' : 'ขอลบเอกสาร') + ' INV ' + esc(i.invoiceNo || '') + '">' +
+            '<span class="delbtn__ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg></span><span class="delbtn__tx">' + (me.canApprove ? 'ลบ' : 'ขอลบ') + '</span></button></td></tr>';
       }).join('') || '<tr><td colspan="12" class="muted" style="text-align:center">ไม่มีรายการ</td></tr>';
       updateSel();
     }
@@ -2087,8 +2132,8 @@ var DemoApi = (function () {
             reason = await askReason(me.canApprove ? 'ล้างเซ็น — ส่งกลับให้ร้านเซ็นใหม่' : 'ขอล้างเซ็น (รอ Manager/Admin ยืนยัน)',
               'INV ' + inv.invoiceNo + ' · ไฟล์ที่เซ็นไว้จะถูกล้าง ร้านจะต้องเซ็นใหม่ และจะเห็นเหตุผลที่ระบุนี้' + (me.canApprove ? '' : ''), me.canApprove ? 'ล้างเซ็น' : 'ส่งคำขอ');
             if (!reason) return;
-          } else if (me.canApprove) { if (!confirm('ลบเอกสาร INV ' + inv.invoiceNo + ' ?\nไฟล์จะถูกย้ายไปถังขยะ')) return; }
-          else if (!confirm('ขอลบเอกสาร INV ' + inv.invoiceNo + ' ?\nรบกวนติดต่อ Manager หรือ Admin เพื่อกดยืนยัน\nถ้าครบ 5 นาทีโดยไม่มีใครตอบ ระบบจะทำให้เอง — แต่ถ้าร้านเซ็นใหม่ ท่านจะดู/ยืนยันใบนั้นไม่ได้จนกว่า Manager/Admin จะกดอนุมัติ')) return;
+          } else if (me.canApprove) { if (!(await holdConfirm('ลบเอกสาร INV ' + inv.invoiceNo + ' ?', 'ไฟล์จะถูกย้ายไปถังขยะ', 'กดค้างเพื่อลบ'))) return; }
+          else if (!(await holdConfirm('ขอลบเอกสาร INV ' + inv.invoiceNo + ' ?', 'รบกวนติดต่อ Manager หรือ Admin เพื่อกดยืนยัน\nถ้าครบ 5 นาทีโดยไม่มีใครตอบ ระบบจะทำให้เอง — แต่ถ้าร้านเซ็นใหม่ ท่านจะดู/ยืนยันใบนั้นไม่ได้จนกว่า Manager/Admin จะกดอนุมัติ', 'กดค้างเพื่อส่งคำขอลบ'))) return;
           busy(true);
           if (me.canApprove) { await api(isDel ? 'adminDelete' : 'adminResetSign', token, id, reason); toast(isDel ? 'ลบแล้ว' : 'ล้างแล้ว — ส่งลิงก์ให้ร้านเซ็นใหม่ได้ (ร้านจะเห็นเหตุผล)'); }
           else { await api('adminRequestRemoval', token, id, isDel ? 'del' : 'reset', reason); alert('ส่งคำขอแล้ว\nรบกวนติดต่อ Manager หรือ Admin เพื่อกดยืนยัน (พนักงานทั่วไปอนุมัติเองไม่ได้)\nครบ 5 นาทีระบบจะทำให้เอง แต่ถ้าร้านเซ็นใหม่ ใบนั้นจะติดล็อกจนกว่า Manager/Admin กดอนุมัติ'); }
@@ -2131,21 +2176,55 @@ var DemoApi = (function () {
       await copy(shopMessage(list, shopName(list[0].dealerName || code)));
       toast('คัดลอกข้อความแล้ว (' + list.length + ' รายการ) — วางในไลน์ส่งร้านค้าได้เลย');
     }
+    var lastBtn = null; document.addEventListener('click', function (e) { lastBtn = e.target.closest ? e.target.closest('button') : null; }, true);
+    function flashCopied(b) {   // ปุ่มเปลี่ยนเป็น ✓ คัดลอกแล้ว สักครู่ (ไม่ต้องกดซ้ำ)
+      if (!b || b.dataset.cp) return; b.dataset.cp = '1'; var h = b.innerHTML, w = b.offsetWidth; b.style.minWidth = w + 'px'; b.classList.add('copied'); b.textContent = '✓ คัดลอกแล้ว';
+      setTimeout(function () { b.innerHTML = h; b.classList.remove('copied'); b.style.minWidth = ''; delete b.dataset.cp; }, 1600);
+    }
     async function copy(text) {
+      var ok = true, b = lastBtn;
       try { await navigator.clipboard.writeText(text); }
-      catch (e) { var t = document.createElement('textarea'); t.value = text; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); }
+      catch (e) { var t = document.createElement('textarea'); t.value = text; document.body.appendChild(t); t.select(); ok = document.execCommand('copy'); t.remove(); }
+      if (ok) flashCopied(b);
+    }
+    /** กดค้างเพื่อยืนยัน (ลบ/ล้าง): ปล่อยก่อนครบ = ยกเลิก · คีย์บอร์ด: กด Space/Enter ค้าง */
+    function holdConfirm(title, msg, label) {
+      return new Promise(function (res) {
+        var prev = document.activeElement, HOLD = 1200, raf = 0, t0 = 0, o = document.createElement('div');
+        o.className = 'modal-bg hc-back'; o.setAttribute('role', 'alertdialog'); o.setAttribute('aria-modal', 'true'); o.setAttribute('aria-labelledby', 'hcT'); o.setAttribute('aria-describedby', 'hcM');
+        o.innerHTML = '<div class="modal hc-box"><h2 id="hcT"></h2><p id="hcM" class="hc-msg"></p>' +
+          '<button type="button" class="hc-btn" aria-describedby="hcH"><svg viewBox="0 0 36 36" aria-hidden="true"><circle class="bg" cx="18" cy="18" r="15"/><circle class="fg" cx="18" cy="18" r="15" pathLength="100"/></svg><span class="hc-lb"></span></button>' +
+          '<div id="hcH" class="hc-hint" aria-live="polite"></div><button type="button" class="hc-no light">ยกเลิก</button></div>';
+        o.querySelector('#hcT').textContent = title; o.querySelector('#hcM').textContent = msg;
+        var b = o.querySelector('.hc-btn'), lb = o.querySelector('.hc-lb'), hint = o.querySelector('#hcH'), fg = o.querySelector('.fg');
+        var idle = 'กดค้างไว้เพื่อ' + label.replace(/^กดค้างเพื่อ/, ''); lb.textContent = idle; hint.textContent = 'กดค้าง 1.2 วินาทีให้วงเต็ม (ปล่อยก่อน = ยกเลิก) · คีย์บอร์ด: กด Space หรือ Enter ค้างไว้';
+        function paint(p) { fg.style.strokeDashoffset = String(100 - p * 100); lb.textContent = p > 0 ? 'กำลังยืนยัน ' + Math.round(p * 100) + '%' : idle; }
+        function done(v) { cancelAnimationFrame(raf); document.removeEventListener('keydown', esc, true); o.remove(); document.body.style.overflow = ''; if (prev && prev.focus) prev.focus(); res(v); }
+        function tick(now) { var p = Math.min(1, (now - t0) / HOLD); paint(p); if (p >= 1) { done(true); return; } raf = requestAnimationFrame(tick); }
+        function start() { if (t0) return; t0 = performance.now(); raf = requestAnimationFrame(tick); b.classList.add('holding'); }
+        function stop() { if (!t0) return; cancelAnimationFrame(raf); t0 = 0; paint(0); b.classList.remove('holding'); hint.textContent = 'ปล่อยก่อนครบ ยังไม่ทำอะไร — กดค้างใหม่ได้'; }
+        b.addEventListener('pointerdown', function (e) { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (x) {} b.focus(); start(); });
+        ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (ev) { b.addEventListener(ev, stop); });
+        b.addEventListener('keydown', function (e) { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (!e.repeat) start(); } });
+        b.addEventListener('keyup', function (e) { if (e.key === ' ' || e.key === 'Enter') stop(); });
+        b.addEventListener('blur', stop); b.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+        o.querySelector('.hc-no').onclick = function () { done(false); };
+        function esc(e) { if (e.key === 'Escape') { e.stopPropagation(); done(false); } } document.addEventListener('keydown', esc, true);
+        o.addEventListener('pointerdown', function (e) { if (e.target === o) done(false); });
+        document.body.appendChild(o); b.focus();
+      });
     }
 
     /* ---------- พิมพ์ เฉพาะสำเนาบัญชี / สำเนาคลังสินค้า ---------- */
     async function buildCopiesPdf(ids) {
       var out = new Array(ids.length), done = 0, next = 0;
-      busy(true, 'กำลังเตรียมเอกสาร 0/' + ids.length + '…');
+      busy(true, 'กำลังเตรียมเอกสาร 0/' + ids.length + '…', 0);
       async function worker() {   // ดึงไฟล์พร้อมกันหลายใบ (เดิมทีละใบ ช้า)
         while (next < ids.length) {
           var k = next++, f = await api('adminGetPdf', token, ids[k], 'signed'), bytes = b64ToBytes(f.base64);
           var n = (await PDFLib.PDFDocument.load(bytes, { updateMetadata: false })).getPageCount();
           out[k] = { bytes: bytes, idx: PdfLogic.copyPages(f.pageLabels, n) };
-          busy(true, 'กำลังเตรียมเอกสาร ' + (++done) + '/' + ids.length + '…');
+          busy(true, 'กำลังเตรียมเอกสาร ' + (++done) + '/' + ids.length + '…', done / ids.length);
         }
       }
       var ws = []; for (var w = 0; w < Math.min(4, ids.length); w++) ws.push(worker());
@@ -2197,10 +2276,10 @@ var DemoApi = (function () {
     $('btnPrintSel').onclick = function () { printCopies(Object.keys(selected), true).catch(function (e) { toast(e.message); }); };
 
     /* ---------- อัปโหลด ---------- */
-    async function ensureUploadCtx(throwErr) {
+    async function ensureUploadCtx(throwErr, silent) {
       if (upCtx) return upCtx;
       try {
-        upCtx = await api('adminUploadContext', token);
+        upCtx = await (silent ? api('adminUploadContext', token) : loading('กำลังเตรียมหน้าอัปโหลด…', api('adminUploadContext', token)));
         upCtx.manager = b64ToBytes(upCtx.managerPng);
         $('upCtx').innerHTML = '<div><img src="data:image/png;base64,' + upCtx.managerPng + '"> ผู้มีอำนาจลงนาม: ' + esc(upCtx.manager.fullName) + '</div>' +
           '<div class="muted" style="margin-top:6px">ช่อง “ผู้ส่งสินค้า/Deliver” จะให้ Admin/Manager เลือกผู้เซ็นตอนกด <b>ยืนยันเสร็จสมบูรณ์</b></div>';
@@ -2212,12 +2291,12 @@ var DemoApi = (function () {
     // ---- ความคืบหน้าการอัปโหลด: หลอดรวม (#upBatch) + หลอดรายไฟล์ ----
     function upRow(name) {
       var d = document.createElement('div'); d.className = 'upr';
-      d.innerHTML = '<div class="upr-top"><span class="upr-ic">⏳</span><span class="upr-name"></span><span class="upr-st">รอคิว</span></div><div class="pbar"><i></i></div><div class="upr-msg muted"></div>';
+      d.innerHTML = '<div class="upr-top"><span class="upr-ic">⏳</span><span class="upr-name"></span><span class="upr-st">รอคิว</span></div><div class="pbar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div><div class="upr-msg muted"></div>';
       d.querySelector('.upr-name').textContent = name; return d;
     }
     function upSet(d, ic, st, pct, cls, busy) {
       d.querySelector('.upr-ic').textContent = ic; d.querySelector('.upr-st').textContent = st;
-      var b = d.querySelector('.pbar'); b.className = 'pbar' + (cls ? ' ' + cls : '') + (busy ? ' busy' : ''); b.firstChild.style.width = pct + '%';
+      var b = d.querySelector('.pbar'); b.className = 'pbar' + (cls ? ' ' + cls : '') + (busy ? ' busy' : ''); b.firstChild.style.width = pct + '%'; b.setAttribute('aria-valuenow', pct); b.setAttribute('aria-label', st);
       if (upIsl) upIslSync();
     }
     var upIsl = null;   // เกาะลอยของการอัปโหลด: {rows,total,st}
@@ -2318,6 +2397,7 @@ var DemoApi = (function () {
     var upBusy = null;   // ปุ่มอัปโหลดที่กำลังเป็นแถบโหลดอยู่ — ไฟล์ที่เพิ่มระหว่างนั้นค่อยแสดงตอนเสร็จ
     function upBtnEnd(st) {
       var b = upBusy; if (!b || b.dataset.state !== 'loading') return;
+      if (!st.done) { upBusy = null; b.removeAttribute('aria-busy'); b.removeAttribute('data-state'); b.style.removeProperty('--p'); b.removeAttribute('aria-label'); stageRender(); return; }   // พลาด/ซ้ำ: ไม่โชว์ปุ่มแดง × ดูผลที่รายการด้านล่างแทน
       b.style.setProperty('--p', 1); b.removeAttribute('aria-busy');
       b.dataset.state = st.done ? 'done' : 'error'; b.setAttribute('aria-label', st.done ? 'อัปโหลดแล้ว' : 'อัปโหลดไม่สำเร็จ');
       if (!st.done) b.querySelector('.rg-upbtn__done').innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg>';
@@ -2353,8 +2433,19 @@ var DemoApi = (function () {
     drop.ondrop = function (e) { e.preventDefault(); drop.classList.remove('over'); stageAdd(Array.prototype.slice.call(e.dataTransfer.files)); };
 
     /* ---------- พนักงาน (Manager) ---------- */
+    var usersCache = null;
+    /** โหลดแท็บอื่นเตรียมไว้เบื้องหลังหลังเข้าหลังบ้านเสร็จ — กดไปแท็บอื่นแล้วเห็นทันที ไม่ต้องรอโหลดซ้ำ */
+    function warmTabs() {
+      ensureUploadCtx(false, true).catch(function () {});
+      if (me && me.canApprove && !usersCache) api('adminListUsers', token).then(function (u) { usersCache = u; }).catch(function () {});
+      if (!all.length || !fresh()) refreshAll().catch(function () {});
+    }
     async function loadUsers() {
-      try { renderUsers(await api('adminListUsers', token)); } catch (e) { toast(e.message); }
+      try {
+        if (usersCache) renderUsers(usersCache);   // มีของที่โหลดไว้แล้ว → โชว์ทันที แล้วรีเฟรชเบื้องหลัง ไม่มีหน้ากาก
+        var u = await (usersCache ? api('adminListUsers', token) : loading('กำลังโหลดรายชื่อพนักงาน…', api('adminListUsers', token)));
+        usersCache = u; renderUsers(u);
+      } catch (e) { toast(e.message); }
     }
     function renderUsers(users) {
       $('userRows').innerHTML = users.map(function (u) {
@@ -2370,18 +2461,20 @@ var DemoApi = (function () {
       var b = e.target.closest('button'); if (!b) return; var u = b.closest('tr').dataset.u;
       try {
         if (b.dataset.a === 'reset') {
-          if (!confirm('ล้างการลงทะเบียนของ ' + u + ' ?\nพนักงานต้องกด “ลงทะเบียน” ใหม่ (ชื่อ ตำแหน่ง ลายเซ็น)')) return;
+          if (!(await holdConfirm('ล้างการลงทะเบียนของ ' + u + ' ?', 'พนักงานต้องกด “ลงทะเบียน” ใหม่ (ชื่อ ตำแหน่ง ลายเซ็น)', 'กดค้างเพื่อล้าง'))) return;
           var role = b.closest('tr').children[1].textContent === 'Manager' ? 'MANAGER' : 'STAFF';
-          renderUsers(await api('adminSaveUser', token, u, role, true)); toast('รีเซ็ตแล้ว');
-        } else renderUsers(await api('adminSetUserActive', token, u, b.dataset.a === 'on'));
+          renderUsers(usersCache = await loading('กำลังบันทึก…', api('adminSaveUser', token, u, role, true))); toast('รีเซ็ตแล้ว');
+        } else renderUsers(usersCache = await loading('กำลังบันทึก…', api('adminSetUserActive', token, u, b.dataset.a === 'on')));
       } catch (err) { toast(err.message); }
     };
     $('nuSave').onclick = async function () {
-      try { renderUsers(await api('adminSaveUser', token, $('nuUser').value, $('nuRole').value, false)); $('nuUser').value = ''; toast('บันทึกแล้ว'); }
+      try { renderUsers(usersCache = await loading('กำลังบันทึก…', api('adminSaveUser', token, $('nuUser').value, $('nuRole').value, false))); $('nuUser').value = ''; toast('บันทึกแล้ว'); }
       catch (e) { toast(e.message); }
     };
 
-    if (token) api('staffMe', token).then(function (u) { me = u; route(); }).catch(function () { view('sLogin'); }); else view('sLogin');
+    if (token) { busy(true, 'กำลังเข้าสู่ระบบ…', 0);   // ขั้นตอนเปิดหลังบ้าน: 1) ตรวจสิทธิ์ 2) โหลดข้อมูลหน้าแรก — % นับจากขั้นที่เสร็จจริง
+      api('staffMe', token).then(function (u) { me = u; preStep = 1; preUsed = false; route(); if (!preUsed) busy(false); preStep = 0; }).catch(function () { busy(false); view('sLogin'); }); }
+    else view('sLogin');
   
 })();</script>
 </body>
