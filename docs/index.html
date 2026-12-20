@@ -633,7 +633,7 @@
   #staffApp .rg-upbtn__bar, #staffApp .rg-upbtn__done { opacity:0; transform:scale(.6); }
   #staffApp .rg-upbtn > .rg-upbtn__bar { position:absolute; inset:0; transform:none; background:var(--brand-soft); }
   #staffApp .rg-upbtn__bar::after { content:""; position:absolute; inset:0; width:calc(var(--p) * 100%); background:var(--brand); border-radius:inherit; transition:width .25s var(--ease-out); }
-  #staffApp button.rg-upbtn[data-state=loading] { background:var(--brand-soft); width:calc(var(--w) * 1.2); height:10px; box-shadow:none; cursor:progress; pointer-events:none; }
+  #staffApp button.rg-upbtn[data-state=loading] { display:none; }   /* ระหว่างอัปโหลดไม่โชว์แถบแดงซ้ำ — ดูความคืบหน้าจริงที่การ์ด "กำลังอัปโหลด" และแถบรายไฟล์ด้านล่าง */
   #staffApp .rg-upbtn[data-state=loading] .rg-upbtn__idle, #staffApp .rg-upbtn[data-state=done] .rg-upbtn__idle, #staffApp .rg-upbtn[data-state=error] .rg-upbtn__idle { opacity:0; transform:scale(.6); }
   #staffApp .rg-upbtn[data-state=loading] .rg-upbtn__bar { opacity:1; }
   #staffApp button.rg-upbtn[data-state=done] { width:52px; background:var(--success); box-shadow:0 6px 16px -6px color-mix(in srgb, var(--success) 60%, transparent); pointer-events:none; }
